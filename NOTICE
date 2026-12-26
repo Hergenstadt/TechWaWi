@@ -1,16 +1,16 @@
-TechWaWi – Copyright 2026 Hergenstadt. Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE).
+TechWaWi – Copyright 2026 Hergenstadt. License: PolyForm Noncommercial 1.0.0 (see LICENSE).
 
-Diese Lizenz gilt nur für den eigenen Code. Für folgende Bestandteile Dritter gelten deren Lizenzen.
+This license covers the project's own code only. The following third-party components are under their own licenses.
 
-Im Repository enthalten:
+Included in the repository:
 - pdf.js (Apache 2.0) – public/vendor/pdfjs, public/js/vendor/pdf*.js
 - html5-qrcode (Apache 2.0) – public/js/vendor
 - three.js (MIT) – public/js/vendor/three*
 - fflate (MIT) – public/js/vendor
-- Lucide-Symbole (ISC, Teile MIT) – public/js/app.js
-- Etikettendruck-Portierung Supvan (MIT, LZMA-Anteile gemäß Lizenzdatei) – public/js/vendor/supvan-LICENSE.txt
-- Schriften Outfit, Inter, Liberation (SIL Open Font License)
+- Lucide icons (ISC, parts MIT) – public/js/app.js
+- Supvan label printing port (MIT, LZMA parts as stated in the license file) – public/js/vendor/supvan-LICENSE.txt
+- Fonts Outfit, Inter, Liberation (SIL Open Font License)
 
-Über npm installiert (nicht im Repository):
-express, multer, qrcode, adm-zip, uuid, pdfkit, better-sqlite3 (MIT), sharp (Apache 2.0, nutzt libvips unter LGPL-3.0),
-lib-fints (LGPL-2.1-or-later) sowie deren Abhängigkeiten.
+Installed through npm (not part of the repository):
+express, multer, qrcode, adm-zip, uuid, pdfkit, better-sqlite3 (MIT), sharp (Apache 2.0, uses libvips under LGPL-3.0),
+lib-fints (LGPL-2.1-or-later) and their dependencies.

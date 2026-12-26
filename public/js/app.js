@@ -2405,7 +2405,7 @@ function mergeServerPrefs(sp) {
     return;
   }
   const next = { ...sp }; let reload = false;
-  if ((sp.lang || 'de') !== (window.WAWI_LANG || 'de')) reload = true;
+  if (sp.lang && sp.lang !== (window.WAWI_LANG || 'de')) reload = true;
   try { localStorage.setItem('wawi_prefs', JSON.stringify(next)); if (sp.theme) localStorage.setItem('wawi_theme', sp.theme); } catch (e) {}
   if (sp.theme && sp.theme !== th) applyTheme(sp.theme, false);
   if (window.WAWI_PREFS_APPLY) window.WAWI_PREFS_APPLY(next);

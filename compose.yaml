@@ -1,0 +1,20 @@
+services:
+  techwawi:
+    build: .
+    image: techwawi:local
+    container_name: techwawi
+    restart: unless-stopped
+    ports:
+      - "3000:3000"   # web interface
+      - "3443:3443"   # HTTPS with a self-signed certificate (camera scanner on phones)
+    environment:
+      TZ: Europe/Berlin
+      # ANTHROPIC_API_KEY: ""   # optional, only for the AI features
+      # TRUST_PROXY: "1"        # behind a reverse proxy
+    volumes:
+      - techwawi-data:/app/data
+      - techwawi-uploads:/app/public/uploads
+
+volumes:
+  techwawi-data:
+  techwawi-uploads:

@@ -1,5 +1,5 @@
-# Mitmachen
+# Contributing
 
-Fehler und Ideen bitte als Issue melden, Änderungen als Pull Request. Bitte keine echten Daten (Namen, Kunden, Rechnungen, Schlüssel) in Issues oder Code.
+Please report bugs and ideas as issues and send changes as pull requests. Do not put real data (names, customers, invoices, keys) into issues or code.
 
-Mit einem Beitrag erlaubst du Hergenstadt, ihn unter der [Lizenz](LICENSE) und auch unter anderen Bedingungen, einschließlich kommerzieller, zu nutzen und zu lizenzieren.
+By contributing you allow Hergenstadt to use and license your contribution under the [license](LICENSE) and under other terms, including commercial ones.

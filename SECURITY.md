@@ -1,9 +1,9 @@
-# Sicherheit
+# Security
 
-**Vor dem ersten Einsatz:** Die Startkonten `Admin` und `Nutzer` haben das Passwort `1234`. Sofort ändern (Einstellungen → Nutzer & Rechte → Passwort) oder das zweite Konto löschen.
+**Before first use:** the initial accounts `Admin` and `Nutzer` have the password `1234`. Change it immediately (*Settings → Users & permissions → Password*) or delete the second account.
 
-- Nicht ungeschützt ins Internet stellen. Am sichersten nur im eigenen Netz oder über VPN, sonst mit HTTPS und zusätzlichem Login davor.
-- Der Ordner `data/` enthält Datenbank, Dateien und Schlüssel. Sichern und nie weitergeben.
+- Do not expose the server to the internet unprotected. Safest is your own network or a VPN, otherwise HTTPS with an additional login in front.
+- The folder `data/` contains the database, files and keys. Back it up and never share it.
 
-## Lücken melden
-Bitte nicht als öffentliches Issue, sondern über „Security → Report a vulnerability“ in diesem Repository.
+## Reporting vulnerabilities
+Please do not open a public issue. Use **Security → Report a vulnerability** in this repository.

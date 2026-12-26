@@ -611,7 +611,7 @@ const LabelPrinter = (() => {
       labels = (lens.length ? lens : ['']).map(l => ({ code: 'cable', title: [pre, l].filter(Boolean).join(' ') || 'Etikett', lines: [pre, l] }));
     };
     if (cable) {
-      $('#lp-cb-len').value = cable.lengths || ''; $('#lp-cb-pre').value = LS('wawi_cb_pre') || cable.prefix || 'S-Event';
+      $('#lp-cb-len').value = cable.lengths || ''; $('#lp-cb-pre').value = LS('wawi_cb_pre') || cable.prefix || 'TechWaWi';
       $('#lp-cb-white').value = LS('wawi_cb_white') || '21'; $('#lp-cb-side').value = LS('wawi_cb_side') || 'left';
       cableLabels();
     }

@@ -4,7 +4,8 @@
 (function () {
   var root = document.documentElement, P = {};
   try { P = JSON.parse(localStorage.getItem('wawi_prefs') || '{}') || {}; } catch (e) { P = {}; }
-  var lang = P.lang === 'en' ? 'en' : 'de';
+  // Ohne gespeicherte Wahl entscheidet die Browsersprache: Deutsch für deutsche Browser, sonst Englisch.
+  var lang = P.lang === 'en' || P.lang === 'de' ? P.lang : (/^de/i.test(navigator.language || '') ? 'de' : 'en');
   function apply(p) {
     root.setAttribute('data-density', p.density === 'compact' ? 'compact' : 'normal');
     root.setAttribute('data-radius', p.radius === 'square' || p.radius === 'round' ? p.radius : 'normal');

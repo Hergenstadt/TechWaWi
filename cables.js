@@ -290,7 +290,7 @@ function register(app, { getDb, logger }) {
     items.forEach(i => { i.last_box_id = lastBox[i.id] && boxMap[lastBox[i.id]] ? lastBox[i.id] : null; if (!i.boxes.length && i.last_box_id) i.boxes = [{ box_id: i.last_box_id, qty: 0, name: boxMap[i.last_box_id].name, location_id: boxMap[i.last_box_id].location_id, location_name: boxMap[i.last_box_id].location_name, loose: boxMap[i.last_box_id].loose }]; });
     boxes.forEach(b => { b.total = byBox[b.id] || 0; const here = items.filter(i => (byItem[i.id] || []).some(x => x.box_id === b.id && x.qty > 0)); b.kinds = [...new Set(here.map(i => i.kind))]; b.n_items = here.length; });
     items.forEach(i => { if (i.class === 'adapter') { i.connectors = [i.a_conn, i.b_conn]; } if (i.class === 'cable') i.variant_user = userVariant(i); });
-    return { items, boxes, kinds: KINDS, mkinds: MKINDS, matkinds: matList(db), connectors: connList(db), label: { prefix: getSetting(db, 'label_prefix', 'S-Event'), white_mm: Number(getSetting(db, 'label_white_mm', '21')) } };
+    return { items, boxes, kinds: KINDS, mkinds: MKINDS, matkinds: matList(db), connectors: connList(db), label: { prefix: getSetting(db, 'label_prefix', 'TechWaWi'), white_mm: Number(getSetting(db, 'label_white_mm', '21')) } };
   }
   app.get('/api/cables', wrap((req, res) => res.json(overview(getDb(), req.user && req.user.userId))));
 
@@ -743,7 +743,7 @@ function register(app, { getDb, logger }) {
   app.put('/api/cables/settings', wrap((req, res) => {
     const db = getDb(), b = req.body || {};
     const set = (k, v) => db.prepare('INSERT INTO cable_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(k, String(v));
-    if (b.label_prefix !== undefined) set('label_prefix', String(b.label_prefix).trim().slice(0, 30) || 'S-Event');
+    if (b.label_prefix !== undefined) set('label_prefix', String(b.label_prefix).trim().slice(0, 30) || 'TechWaWi');
     if (b.label_white_mm !== undefined) { const w = Number(b.label_white_mm); if (Number.isFinite(w) && w >= 8 && w <= 42) set('label_white_mm', w); }
     res.json({ success: true });
   }));
