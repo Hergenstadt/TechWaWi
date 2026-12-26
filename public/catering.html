@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Crew-Verpflegung – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .cv-tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
+  .cv-tabs::-webkit-scrollbar { display: none; }
+  .cv-tabs button { flex: 1 0 auto; }
+  .cv-add { display: grid; grid-template-columns: 1fr 90px 120px auto; gap: 8px; margin-bottom: 14px; }
+  .cv-row { display: flex; align-items: center; gap: 10px; padding: 10px 4px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .cv-row:last-child { border-bottom: 0; }
+  .cv-main { flex: 1 1 160px; min-width: 0; }
+  .cv-main b { font-weight: 600; }
+  .cv-sub { font-size: 12.5px; color: var(--text-muted, #8e8e93); }
+  .cv-vote { min-width: 56px; min-height: 40px; border-radius: 999px; border: 1px solid var(--border-hover, var(--border)); background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; }
+  .cv-vote.on { background: var(--accent, #0a84ff); color: #fff; border-color: transparent; }
+  .cv-chk { width: 26px; height: 26px; flex: none; }
+  .cv-h { font-size: 13px; font-weight: 700; margin: 16px 0 4px; color: var(--text-muted, #8e8e93); }
+  .cv-gear { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+  .cv-gear button { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border-hover, var(--border)); background: var(--surface); color: var(--text); font-size: 14px; cursor: pointer; }
+  .cv-gear button.ort { background: #30d1581f; border-color: #30d158; }
+  .cv-gear button.mit { background: #0a84ff1f; border-color: #0a84ff; }
+  .cv-gear small { display: block; font-size: 11.5px; opacity: .75; }
+  .cv-cash { grid-template-columns: 1fr 110px auto; }
+  .cv-idea.no { opacity: .5; }
+  .cv-price { width: 84px; }
+  .cv-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .cv-kpi { padding: 12px; border-radius: 12px; background: var(--surface2, var(--surface)); border: 1px solid var(--border); }
+  .cv-kpi b { display: block; font-size: 22px; }
+  .cv-kpi label { display: block; }
+  @media (max-width: 640px) { .cv-add { grid-template-columns: 1fr 1fr; } .cv-add input:first-child { grid-column: 1 / -1; } .cv-add button { grid-column: 1 / -1; min-height: 44px; } .cv-cash { grid-template-columns: 1fr 1fr; } .cv-cash input:first-child { grid-column: 1 / -1; } .cv-row .btn { min-height: 38px; } }
+</style>
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:900px">
+    <div class="breadcrumb">
+      <a href="/projects.html" id="bc-back" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/projects.html" data-up>Projekte</a>
+      <span class="breadcrumb-sep">›</span>
+      <a href="/projects.html" id="bc-proj" data-up>Projekt</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-cur">Crew-Verpflegung</span>
+    </div>
+    <div class="topbar">
+      <div><h1 class="page-title">Crew-Verpflegung</h1><p class="page-subtitle" id="sub"></p></div>
+    </div>
+    <div class="segmented cv-tabs" role="tablist" id="tabs"></div>
+    <section class="card" id="view"></section>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const bcSet = (id, name) => { const u = '/project-detail.html?id=' + encodeURIComponent(id); document.getElementById('bc-back').href = u; const a = document.getElementById('bc-proj'); a.href = u; if (name) a.textContent = name; };
+  const pid = new URLSearchParams(location.search).get('project') || '';
+  const view = document.getElementById('view');
+  let D = null, tab = (new URLSearchParams(location.search).get('tab')) || 'wish', hideDone = true;
+  const TABS = [['wish', 'Wünsche'], ['buy', 'Einkauf'], ['idea', 'Ideen'], ['cash', 'Kasse']];
+  const eur = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  const GEAR = [['kuehl', 'Kühlschrank'], ['gefrier', 'Gefrierfach'], ['mikro', 'Mikrowelle'], ['kocher', 'Wasserkocher'], ['kaffee', 'Kaffeemaschine'], ['herd', 'Herd / Kochplatte'], ['ofen', 'Backofen'], ['toaster', 'Toaster'], ['grill', 'Grill'], ['kuehlbox', 'Kühlbox']];
+  // Ideenbibliothek: needs = benötigte Ausstattung (alle), leer = geht immer
+  const IDEAS = [
+    ['Frühstück', 'Brötchen, Aufschnitt, Käse', ['kuehl']], ['Frühstück', 'Müsli und Milch', ['kuehl']], ['Frühstück', 'Joghurt und Obst', ['kuehl']], ['Frühstück', 'Haferbrei (Porridge)', ['mikro']], ['Frühstück', 'Toast mit Aufstrich', []], ['Frühstück', 'Rührei', ['herd']], ['Frühstück', 'Kaffee, Tee, Zucker', ['kocher']],
+    ['Mittag/Abend', 'Fertiggerichte für die Mikrowelle', ['mikro']], ['Mittag/Abend', 'Suppen aus dem Glas', ['mikro']], ['Mittag/Abend', 'Reis- und Dosengerichte (Linsen-Eintopf, Chili)', ['mikro']], ['Mittag/Abend', 'Nudelsalat auf Vorrat', ['kuehl']], ['Mittag/Abend', 'Kartoffelsalat und Würstchen', ['kuehl']],
+    ['Mittag/Abend', 'Wraps mit Füllung', ['kuehl']], ['Mittag/Abend', 'Belegte Baguettes', ['kuehl']], ['Mittag/Abend', 'Instant-Nudeln und Pot Noodles', ['kocher']], ['Mittag/Abend', 'Couscous mit Gemüse', ['kocher']], ['Mittag/Abend', 'Tiefkühlpizza', ['gefrier', 'ofen']], ['Mittag/Abend', 'Nudeln mit Soße', ['herd']], ['Mittag/Abend', 'Käse-Schinken-Toast', ['toaster']], ['Mittag/Abend', 'Grillabend (Würstchen, Gemüse)', ['grill']],
+    ['Mittag/Abend', 'Gemeinsame Sammelbestellung (Lieferdienst, nachts nicht mehr losfahren)', []],
+    ['Snacks', 'Nüsse und Trockenobst', []], ['Snacks', 'Obst (Bananen, Äpfel)', []], ['Snacks', 'Müsliriegel', []], ['Snacks', 'Brezeln und Salzgebäck', []], ['Snacks', 'Gemüsesticks mit Hummus', ['kuehl']], ['Snacks', 'Käsewürfel und Salami', ['kuehl']], ['Snacks', 'Schokolade und Gummibärchen', []],
+    ['Getränke', 'Wasser (Kisten)', []], ['Getränke', 'Cola, Limo, Saftschorle', []], ['Getränke', 'Energy-Drinks für die Nacht', []], ['Getränke', 'Milch', ['kuehl']], ['Getränke', 'Kaltgetränke aus der Kühlbox', ['kuehlbox']],
+    ['Haushalt', 'Teller, Besteck, Becher', []], ['Haushalt', 'Küchenrolle und Müllbeutel', []], ['Haushalt', 'Spülmittel und Schwamm', []], ['Haushalt', 'Alu- und Frischhaltefolie', []], ['Haushalt', 'Salz, Pfeffer, Öl, Gewürze', []]
+  ];
+  const gname = k => (GEAR.find(g => g[0] === k) || [k, k])[1];
+  const toast = e => showToast(e.message || String(e), 'error');
+  async function load() {
+    if (!pid) { view.innerHTML = '<p class="text-muted">Bitte die Verpflegung aus einem Projekt öffnen.</p>'; return; }
+    try { D = await api.get('/api/catering/' + encodeURIComponent(pid)); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    bcSet(pid);
+    api.get('/api/projects/' + encodeURIComponent(pid)).then(p => { const pn = p.name || (p.project && p.project.name) || ''; bcSet(pid, pn); document.getElementById('sub').textContent = 'Essen und Trinken selbst organisieren'; }).catch(() => { });
+    render();
+  }
+  function tabs() { document.getElementById('tabs').innerHTML = TABS.map(([k, n]) => { const c = k === 'wish' ? D.items.filter(x => x.status === 'wunsch').length : k === 'buy' ? D.items.filter(x => x.status === 'einkauf').length : 0; return `<button class="segmented-item ${tab === k ? 'active' : ''}" onclick="setTab('${k}')">${n}${c ? ' (' + c + ')' : ''}</button>`; }).join(''); }
+  function setTab(k) { tab = k; render(); }
+  function render() { tabs(); view.innerHTML = tab === 'wish' ? vWish() : tab === 'buy' ? vBuy() : tab === 'idea' ? vIdea() : vCash(); }
+  const addForm = st => `<form class="cv-add" onsubmit="event.preventDefault();add(this,'${st}')"><input class="form-input" name="n" placeholder="${st === 'wunsch' ? 'Wunsch, z. B. Nudelsalat' : 'Artikel'}" maxlength="120" required><input class="form-input" name="q" placeholder="Menge" maxlength="40"><select class="form-input" name="c">${D.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select><button class="btn btn-primary">Hinzufügen</button></form>`;
+  async function add(f, st, extra) { try { await api.post('/api/catering/' + encodeURIComponent(pid) + '/items', Object.assign({ name: f.n.value, qty: f.q && f.q.value, cat: f.c && f.c.value, status: st }, extra || {})); await load(); } catch (e) { toast(e); } }
+  async function upd(id, b) { try { await api.put('/api/catering/items/' + id, b); await load(); } catch (e) { toast(e); } }
+  async function vote(id) { try { await api.post('/api/catering/items/' + id + '/vote', {}); await load(); } catch (e) { toast(e); } }
+  async function del(id) { if (!confirm('Eintrag löschen?')) return; try { await api.del('/api/catering/items/' + id); await load(); } catch (e) { toast(e); } }
+  const who = x => esc(x.created_name || '');
+
+  function vWish() {
+    const l = D.items.filter(x => x.status === 'wunsch').sort((a, b) => b.votes.length - a.votes.length);
+    return addForm('wunsch') + (l.length ? l.map(x => `<div class="cv-row"><button class="cv-vote ${x.votes.includes(D.me.id) ? 'on' : ''}" onclick="vote('${x.id}')" aria-label="Daumen hoch" title="Daumen hoch">+1 · ${x.votes.length}</button>
+      <div class="cv-main"><b>${esc(x.name)}</b>${x.qty ? ' <span class="cv-sub">· ' + esc(x.qty) + '</span>' : ''}<div class="cv-sub">${esc(x.cat)} · von ${who(x)}</div></div>
+      <button class="btn btn-secondary btn-sm" onclick="upd('${x.id}',{status:'einkauf'})">Auf die Einkaufsliste</button><button class="btn btn-ghost btn-sm" onclick="del('${x.id}')" aria-label="Löschen">×</button></div>`).join('') : '<p class="text-muted">Noch keine Wünsche. Trag etwas ein oder hol dir Ideen im Tab „Ideen“.</p>');
+  }
+  function vBuy() {
+    const l = D.items.filter(x => x.status === 'einkauf'), done = D.items.filter(x => x.status === 'gekauft');
+    const row = x => `<div class="cv-row"><input type="checkbox" class="cv-chk" onchange="upd('${x.id}',{status:'gekauft'})" aria-label="Gekauft">
+      <div class="cv-main"><b>${esc(x.name)}</b>${x.qty ? ' <span class="cv-sub">· ' + esc(x.qty) + '</span>' : ''}</div>
+      ${x.buyer_id ? `<button class="btn btn-ghost btn-sm" onclick="upd('${x.id}',{buyer:''})" title="Zuständigkeit freigeben">${esc(x.buyer_name)} ×</button>` : `<button class="btn btn-secondary btn-sm" onclick="upd('${x.id}',{buyer:'me'})">Ich kaufe das</button>`}
+      <button class="btn btn-ghost btn-sm" onclick="upd('${x.id}',{status:'wunsch'})" title="Zurück zu den Wünschen">↩</button></div>`;
+    let h = addForm('einkauf').replace("add(this,'einkauf')", "add(this,'einkauf')");
+    const by = {}; l.forEach(x => (by[x.cat] = by[x.cat] || []).push(x));
+    h += D.cats.filter(c => by[c]).map(c => `<div class="cv-h">${esc(c)}</div>` + by[c].map(row).join('')).join('') || '';
+    if (!l.length) h += '<p class="text-muted">Die Einkaufsliste ist leer. Übernimm Wünsche mit den meisten +1.</p>';
+    if (done.length) h += `<div class="cv-h">Gekauft (${done.length}) <button class="btn btn-ghost btn-sm" onclick="hideDone=!hideDone;render()">${hideDone ? 'anzeigen' : 'ausblenden'}</button></div>` + (hideDone ? '' : done.map(x => `<div class="cv-row"><input type="checkbox" class="cv-chk" checked onchange="upd('${x.id}',{status:'einkauf'})" aria-label="Doch nicht gekauft"><div class="cv-main"><b>${esc(x.name)}</b><div class="cv-sub">${esc(x.buyer_name || '')}${x.price_cents != null ? ' · ' + eur(x.price_cents) : ''}</div></div></div>`).join(''));
+    return h;
+  }
+  async function toggleGear(k) {
+    const g = Object.assign({}, D.cfg.gear), c = g[k]; if (!c) g[k] = 'ort'; else if (c === 'ort') g[k] = 'mit'; else delete g[k];
+    try { const r = await api.put('/api/catering/' + encodeURIComponent(pid) + '/cfg', { gear: g }); D.cfg = r.cfg; render(); } catch (e) { toast(e); }
+  }
+  function vIdea() {
+    const g = D.cfg.gear, have = k => !!g[k], names = new Set(D.items.map(x => x.name.toLowerCase()));
+    const gear = GEAR.map(([k, n]) => `<button class="${g[k] || ''}" onclick="toggleGear('${k}')">${n}<small>${g[k] === 'ort' ? 'vor Ort vorhanden' : g[k] === 'mit' ? 'bringen wir mit' : 'nicht da'}</small></button>`).join('');
+    const ok = IDEAS.filter(i => i[2].every(have)), no = IDEAS.filter(i => !i[2].every(have));
+    const idea = (i, dim) => { const used = names.has(i[1].toLowerCase()); return `<div class="cv-row cv-idea ${dim ? 'no' : ''}"><div class="cv-main"><b>${esc(i[1])}</b><div class="cv-sub">${esc(i[0])}${dim ? ' · braucht ' + i[2].filter(k => !have(k)).map(gname).join(', ') : ''}</div></div><button class="btn btn-secondary btn-sm" ${used ? 'disabled' : ''} onclick="addIdea(${IDEAS.indexOf(i)})">${used ? 'Schon drin' : '+ Wunsch'}</button></div>`; };
+    return `<div class="cv-h" style="margin-top:0">Was haben wir? Antippen: vor Ort, mitbringen, nicht da</div><div class="cv-gear">${gear}</div>
+      <div class="cv-h">Passt zu eurer Ausstattung (${ok.length})</div>${ok.map(i => idea(i, false)).join('')}
+      <div class="cv-h">Braucht noch etwas (${no.length})</div>${no.map(i => idea(i, true)).join('')}`;
+  }
+  async function addIdea(i) { const x = IDEAS[i]; try { await api.post('/api/catering/' + encodeURIComponent(pid) + '/items', { name: x[1], cat: x[0] }); await load(); } catch (e) { toast(e); } }
+  function vCash() {
+    const done = D.items.filter(x => x.status === 'gekauft'), tot = done.reduce((a, x) => a + (x.price_cents || 0), 0), n = D.cfg.persons, share = n ? tot / n : 0;
+    const paid = {}; done.forEach(x => { const k = x.buyer_name || '?'; paid[k] = (paid[k] || 0) + (x.price_cents || 0); });
+    const names = Object.keys(paid);
+    return `<div class="cv-kpis"><div class="cv-kpi"><b>${eur(tot)}</b>ausgelegt</div><div class="cv-kpi"><b>${n ? eur(share) : '–'}</b>pro Person</div>
+      <div class="cv-kpi"><label class="cv-sub">Personen<input class="form-input" type="number" min="0" max="999" value="${n || ''}" onchange="setPersons(this.value)" style="margin-top:6px;min-height:40px;width:100%;background:var(--surface);border:1px solid var(--border)"></label></div></div>
+      ${names.length ? `<div class="cv-h" style="margin-top:0">Wer hat ausgelegt</div>` + names.map(k => { const d = n ? paid[k] - share : null; return `<div class="cv-row"><div class="cv-main"><b>${esc(k)}</b></div><span>${eur(paid[k])}</span>${d != null ? `<span class="cv-sub" style="min-width:150px;text-align:right">${d >= 0 ? 'bekommt ' + eur(d) + ' zurück' : 'schuldet ' + eur(-d)}</span>` : ''}</div>`; }).join('') : ''}
+      <div class="cv-h">Einkäufe und Auslagen</div>
+      <form class="cv-add cv-cash" onsubmit="event.preventDefault();add(this,'gekauft',{price:this.p.value})"><input class="form-input" name="n" placeholder="Auslage, z. B. Großeinkauf Lidl" maxlength="120" required><input class="form-input" name="p" inputmode="decimal" placeholder="Betrag €" required><button class="btn btn-primary">Eintragen</button></form>
+      ${done.length ? done.map(x => `<div class="cv-row"><div class="cv-main"><b>${esc(x.name)}</b><div class="cv-sub">${esc(x.buyer_name || '')}</div></div><input class="form-input cv-price" inputmode="decimal" value="${x.price_cents != null ? (x.price_cents / 100).toFixed(2).replace('.', ',') : ''}" placeholder="€" onchange="upd('${x.id}',{price:this.value})" aria-label="Betrag"><button class="btn btn-ghost btn-sm" onclick="del('${x.id}')" aria-label="Löschen">×</button></div>`).join('') : '<p class="text-muted">Noch nichts gekauft. Hake Artikel auf der Einkaufsliste ab und trage hier den Betrag ein.</p>'}`;
+  }
+  async function setPersons(v) { try { const r = await api.put('/api/catering/' + encodeURIComponent(pid) + '/cfg', { persons: v }); D.cfg = r.cfg; render(); } catch (e) { toast(e); } }
+  load();
+</script>
+</body>
+</html>

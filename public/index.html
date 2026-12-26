@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Übersicht – TechWaWi</title>
+  <meta name="description" content="Übersicht über alle Tech-Artikel, Cases und Ausleihen." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in dash-fit">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Übersicht</h1>
+        <p class="page-subtitle" id="greeting">Alles auf einen Blick</p>
+      </div>
+      <div class="topbar-actions" id="dash-actions">
+        <button type="button" class="btn btn-secondary" onclick="pinProject()" title="Projekt auf die Übersicht"><i data-icon="plus"></i> Projekt</button>
+        <button type="button" class="btn btn-secondary btn-icon" onclick="toggleEdit(true)" title="Übersicht anpassen" aria-label="Übersicht anpassen"><i data-icon="sliders"></i></button>
+      </div>
+      <div class="topbar-actions" id="dash-edit-actions" hidden>
+        <button type="button" class="btn btn-secondary" onclick="pinProject()"><i data-icon="plus"></i> Projekt</button>
+        <button type="button" class="btn btn-ghost" onclick="resetLayout()">Standard wiederherstellen</button>
+        <button type="button" class="btn btn-primary" onclick="toggleEdit(false)"><i data-icon="check"></i> Fertig</button>
+      </div>
+    </div>
+    <div class="dash-edit-hint" id="dash-edit-hint" hidden>Tippe bei einem Platz auf <b>Ändern</b>, um aus der Galerie zu wählen – oder ziehe Plätze per Drag &amp; Drop, um sie zu tauschen. Mit „Live“ markierte Karten bewegen sich und aktualisieren sich selbst. Wird automatisch gespeichert und gilt nur für dich.</div>
+
+    <div class="stats-grid stagger" id="stats-grid">
+      <div class="stat-card"><div class="skeleton" style="height:66px"></div></div>
+      <div class="stat-card"><div class="skeleton" style="height:66px"></div></div>
+      <div class="stat-card"><div class="skeleton" style="height:66px"></div></div>
+      <div class="stat-card"><div class="skeleton" style="height:66px"></div></div>
+      <div class="stat-card"><div class="skeleton" style="height:66px"></div></div>
+    </div>
+
+    <div class="dash-grid" id="dash-grid"></div>
+
+    <div class="brand-foot"><img src="/icons/logo.svg?v=4" alt=""><span class="wordmark"><i>Tech</i><b>WaWi</b></span></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/greetings.js"></script>
+<script src="/js/dash-live.js"></script>
+<script src="/js/dash-fun.js"></script>
+<script src="/js/dash-shop.js"></script>
+<script>
+  initSidebar('dashboard');
+
+  const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const eur = (c) => ((c || 0) / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: (c || 0) % 100 ? 2 : 0 });
+  const today = () => new Date().toLocaleDateString('sv-SE');
+  const emptyMsg = (t) => `<div class="empty-inline">${t}</div>`;
+  const listGroup = (rows) => `<div class="list-group flush">${rows.join('')}</div>`;
+
+  function dateChip(dateStr) {
+    const d = parseDate(dateStr);
+    if (!d) return '<span class="date-chip"><span class="date-chip-month">–</span><span class="date-chip-day">?</span></span>';
+    return `<span class="date-chip" aria-hidden="true"><span class="date-chip-month" style="display:block">${MONTHS[d.getMonth()]}</span><span class="date-chip-day" style="display:block">${d.getDate()}</span></span>`;
+  }
+  function dayLabel(day) {
+    const t = today(), tm = new Date(Date.now() + 86400000).toLocaleDateString('sv-SE');
+    if (day === t) return 'Heute';
+    if (day === tm) return 'Morgen';
+    const d = parseDate(day);
+    return d ? d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) : day;
+  }
+
+  // ═══ KLEINE KACHELN (Zahlen) ═══════════════════════════════════════════
+  const DL_num = (n) => Number(n || 0).toLocaleString('de-DE');
+  const T = (c) => ({ tint: `var(--${c}-text)`, tintSoft: `var(--${c}-soft)` });
+  const TA = { tint: 'var(--accent-text)', tintSoft: 'var(--accent-soft)' };
+  const SMALL = [
+    ['moves_today', 'Bewegungen heute', d => { const mv = (d.dyn && d.dyn.moves) || []; const t = mv[mv.length - 1] || { out: 0, back: 0 }; return { href: '/history.html', label: `Bewegungen heute`, value: t.out + t.back, iconName: 'history', ...TA, spark: mv.slice(-14).map(x => x.out + x.back) }; }],
+    ['items_total', 'Artikel im Bestand', d => ({ href: '/items.html', value: d.stats.totalItems, iconName: 'tag', ...TA })],
+    ['available', 'Verfügbar', d => { const r = d.stats.totalItems ? d.stats.available / d.stats.totalItems : 0; return { href: '/items.html?status=available', label: `Verfügbar · ${Math.round(r * 100)} %`, value: d.stats.available, iconName: 'check', ...T('green'), meter: r }; }],
+    ['checked_out', 'Ausgeliehen', d => ({ href: '/items.html?status=checkedout', value: d.stats.checkedOut, iconName: 'arrowOut', ...T('orange') })],
+    ['my_out', 'Bei mir ausgeliehen', d => ({ href: '/items.html?status=checkedout', value: d.stats.myOut, iconName: 'user', ...T('orange') })],
+    ['projects_active', 'Laufende Projekte', d => ({ href: '/projects.html', label: d.stats.soonProjects ? `Laufende Projekte · ${d.stats.soonProjects} folgen` : 'Laufende Projekte', value: d.stats.activeProjects, iconName: 'project', ...T('indigo') })],
+    ['projects_soon', 'Kommende Projekte', d => ({ href: '/projects.html', value: d.stats.soonProjects, iconName: 'calendar', ...T('indigo') })],
+    ['defective', 'Defekt', d => ({ href: '/repairs.html', value: d.stats.defective, iconName: 'wrench', ...T('red') })],
+    ['overdue', 'Lange weg (> 14 Tage)', d => ({ href: '/items.html?status=checkedout', value: d.stats.overdueCount, iconName: 'clock', ...T('orange') })],
+    ['cases_total', 'Cases', d => ({ href: '/cases.html', value: d.stats.casesTotal, iconName: 'case', ...TA })],
+    ['cases_out', 'Cases unterwegs', d => ({ href: '/cases.html', value: d.stats.casesOut, iconName: 'case', ...T('orange') })],
+    ['fixed', 'Fest verbaut / Privat', d => ({ href: '/items.html', value: d.stats.fixedInstalled, iconName: 'lock', ...T('indigo') })],
+    ['external', 'Fremdbestand', d => ({ href: '/items.html', value: d.stats.external, iconName: 'external', ...T('indigo') })],
+    ['new_month', 'Neu diesen Monat', d => ({ href: '/items.html', value: d.stats.newThisMonth, iconName: 'sparkles', ...T('green') })],
+    ['locations', 'Lagerorte', d => ({ href: '/settings.html', value: d.stats.locations, iconName: 'pin', ...TA })],
+    ['res_active', 'Laufende Vormerkungen', d => ({ href: '/calendar.html', value: d.stats.reservationsActive, iconName: 'calendar', ...T('green') })],
+    ['events_week', 'Termine in 7 Tagen', d => ({ href: '/calendar.html', value: d.stats.eventsWeek, iconName: 'calendar', ...TA })],
+    ['tickets_open', 'Offene Tickets', d => ({ href: '/settings.html#feedback', value: d.stats.openTickets, iconName: 'list', ...TA })],
+    ['tickets_mine', 'Meine Tickets', d => ({ href: '/settings.html#feedback', value: d.stats.myTickets, iconName: 'user', ...T('indigo') })],
+    ['bill_open', 'Offene Rechnungen', d => ({ href: '/documents.html', label: `Offen · ${d.billing.openCount} Rechnung${d.billing.openCount === 1 ? '' : 'en'}`, value: eur(d.billing.openCents), iconName: 'receipt', ...T('orange') }), 'billing'],
+    ['bill_overdue', 'Überfällige Rechnungen', d => ({ href: '/documents.html', value: d.billing.overdueCount, iconName: 'alert', ...T('red') }), 'billing'],
+    ['bill_month', 'Umsatz diesen Monat', d => ({ href: '/billing-stats.html', label: 'Umsatz netto · Monat', value: eur(d.billing.revenueMonth), iconName: 'euro', ...T('green') }), 'billing'],
+    ['bill_year', 'Umsatz dieses Jahr', d => ({ href: '/billing-stats.html', label: 'Umsatz netto · Jahr', value: eur(d.billing.revenueYear), iconName: 'chart', ...T('green') }), 'billing'],
+    ['bill_drafts', 'Beleg-Entwürfe', d => ({ href: '/documents.html', value: d.billing.drafts, iconName: 'file', ...TA }), 'billing'],
+    ['fin_profit_year', 'Gewinn dieses Jahr', d => ({ href: '/finances.html', label: `Gewinn · ${d.fin.year}`, value: eur(d.fin.totals.gewinn), iconName: 'chart', ...T(d.fin.totals.gewinn < 0 ? 'red' : 'green') }), 'fin'],
+    ['fin_income_year', 'Einnahmen dieses Jahr', d => ({ href: '/finances.html', label: `Einnahmen · ${d.fin.year}`, value: eur(d.fin.totals.einnahme), iconName: 'arrowIn', ...T('green') }), 'fin'],
+    ['fin_expense_year', 'Ausgaben dieses Jahr', d => ({ href: '/finances.html', label: `Ausgaben · ${d.fin.year}`, value: eur(d.fin.totals.ausgabe), iconName: 'arrowOut', ...T('orange') }), 'fin'],
+    ['fin_profit_month', 'Gewinn diesen Monat', d => ({ href: '/finances.html', label: `Gewinn · ${MONTHS[d.fin.month - 1]}`, value: eur(d.fin.thisMonth.gewinn), iconName: 'euro', ...T(d.fin.thisMonth.gewinn < 0 ? 'red' : 'green') }), 'fin'],
+    ['fin_receipts', 'Fehlende Belege', d => ({ href: '/finances.html', label: `Ausgaben ohne Beleg · ${d.fin.year}`, value: d.fin.missingReceipts, iconName: 'receipt', ...T(d.fin.missingReceipts ? 'orange' : 'green') }), 'fin'],
+    ['fl_count', 'Dateien gemeinsam', d => ({ href: '/files.html', label: 'Dateien · gemeinsam', value: DL_num(d.files.team), iconName: 'navfiles', ...TA }), 'files'],
+    ['fl_mine', 'Meine privaten Dateien', d => ({ href: '/files.html#@me', label: 'Dateien · nur für mich', value: DL_num(d.files.mine), iconName: 'lock', ...T('indigo') }), 'files'],
+    ['fl_quota', 'Mein privater Speicher', d => { const u = d.files.myBytes, q = d.files.quota || 1, p = u / q, f = (b) => b >= 1073741824 ? (b / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : Math.round(b / 1048576).toLocaleString('de-DE') + ' MB'; return { href: '/files.html#@me', label: `von ${f(q)} belegt`, value: f(u), meter: Math.min(1, p), iconName: 'lock', ...T(p >= 0.9 ? 'red' : p >= 0.7 ? 'orange' : 'indigo') }; }, 'files'],
+    ['fl_size', 'Speicher durch Dateien', d => { const b = d.files.bytes; return { href: '/files.html', label: 'Speicher durch Dateien', value: b >= 1073741824 ? (b / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : Math.round(b / 1048576).toLocaleString('de-DE') + ' MB', iconName: 'database', ...T('orange') }; }, 'files'],
+    ['fl_new', 'Neue Dateien', d => ({ href: '/files.html', label: 'Neue Dateien · 7 Tage', value: DL_num(d.files.week), iconName: 'file', ...T('green') }), 'files'],
+    ['fl_links', 'Aktive Freigabe-Links', d => ({ href: '/files.html', label: 'Aktive Freigabe-Links', value: DL_num(d.files.links), iconName: 'external', ...T('red') }), 'files'],
+    ['f_cable_m', 'Kabelmeter im Lager', d => ({ href: '/cables.html', label: 'Meter Kabel', value: DL_num(Math.round(((d.fun || {}).cable || {}).meters || 0)), iconName: 'cable', ...TA })],
+    ['f_longest', 'Längster Ausflug', d => { const l = (d.fun || {}).longest; return { href: '/items.html?status=checkedout', label: l ? `Tage weg · ${l.name}` : 'Längster Ausflug', value: l ? DF.days(l.t) : '–', iconName: 'clock', ...T('orange') }; }],
+    ['f_streak', 'Aktiv-Serie', d => ({ href: '/history.html', label: 'Tage in Folge Bewegung', value: DF.streak(d), iconName: 'sparkles', ...T('green') })],
+    ['f_night', 'Nachteulen', d => ({ href: '/history.html', label: 'Buchungen nachts · 90 Tage', value: DL_num((d.fun || {}).night || 0), iconName: 'clock', ...T('indigo') })],
+    ['f_oldest', 'Dienstältestes Gerät', d => { const o = (d.fun || {}).oldest; return { href: '/items.html', label: o ? `Tage im Bestand · ${o.name}` : 'Dienstältestes Gerät', value: o ? DF.days(o.created_at) : '–', iconName: 'tag', ...TA }; }],
+    ['ops_partial', 'Teilrückgaben offen', d => ({ href: '/projects.html', label: 'Projekte teilweise zurück', value: ((d.ops || {}).counts || {}).partial || 0, iconName: 'arrowIn', ...T('orange') })],
+    ['ops_adv', 'Advancing offen', d => ({ href: '/projects.html', label: 'Acts ohne Angaben', value: ((d.ops || {}).counts || {}).adv || 0, iconName: 'user', ...T('indigo') })],
+    ['ops_handover', 'Offene Übergaben', d => ({ href: '/projects.html', label: 'Übergabe-Protokolle offen', value: ((d.ops || {}).counts || {}).handover || 0, iconName: 'file', ...TA })],
+    ['ops_abs', 'Heute abwesend', d => ({ href: '/absences.html', label: 'Heute abwesend', value: (d.ops || {}).absToday || 0, iconName: 'calendar', ...T('red') })],
+    ['f_early', 'Frühaufsteher', d => ({ href: '/history.html', label: 'Buchungen 4–7 Uhr · 90 Tage', value: DL_num((d.fun || {}).early || 0), iconName: 'sparkles', ...T('orange') })],
+    ['f_weekend', 'Wochenend-Anteil', d => { const w = (d.fun || {}).weekday || [], t = w.reduce((a, b) => a + b, 0); return { href: '/history.html', label: 'Buchungen am Wochenende', value: t ? Math.round((w[0] + w[6]) / t * 100) + ' %' : '–', iconName: 'calendar', ...T('indigo') }; }],
+    ['f_record', 'Rekordtag', d => { const mv = (d.dyn && d.dyn.moves) || []; const b = mv.reduce((m, x) => (x.out + x.back > m ? x.out + x.back : m), 0); return { href: '/history.html', label: 'Bewegungen an einem Tag · 30 Tage', value: DL_num(b), iconName: 'chart', ...T('green') }; }],
+    ['f_projdays', 'Projekttage im Jahr', d => ({ href: '/projects.html', label: 'Projekttage ' + new Date().getFullYear(), value: DL_num(Math.round((d.fun || {}).projectDays || 0)), iconName: 'project', ...TA })],
+    ['f_cable_pcs', 'Kabelstücke im Lager', d => ({ href: '/cables.html', label: 'Kabel auf Lager (Stück)', value: DL_num(((d.fun || {}).cable || {}).pieces || 0), iconName: 'cable', ...T('green') })],
+    ['f_adapters', 'Adapter im Lager', d => ({ href: '/cables.html', label: 'Adapter auf Lager', value: DL_num(((d.fun || {}).cable || {}).adapters || 0), iconName: 'plug', ...T('indigo') })]
+  ].map(([id, name, get, needs]) => ({ id, name, get, needs }));
+
+  function statCard({ href, label, value, iconName, tint, tintSoft, meter, spark }) {
+    return `
+      <a class="stat-card" href="${href}" style="--tint:${tint};--tint-soft:${tintSoft}">
+        <div class="stat-top"><span class="stat-icon">${icon(iconName)}</span></div>
+        <div class="stat-value">${value}</div>
+        <div class="stat-label">${esc(label)}</div>
+        ${meter !== undefined ? `<div class="stat-meter"><span style="width:${Math.round(meter * 100)}%"></span></div>` : ''}
+        ${spark ? DL.spark(spark) : ''}
+      </a>`;
+  }
+
+  // ═══ KARTEN (große & mittlere Plätze) ══════════════════════════════════
+  function wMine(d) {
+    const items = d.myItems, cases = d.myCases;
+    const rows = [
+      ...cases.map(c => `
+        <div class="list-row">
+          <span class="thumb" style="background:${esc(c.color)}22">${caseIconHtml(c)}</span>
+          <a class="list-row-main" href="/case-detail.html?id=${esc(c.id)}">
+            <div class="list-row-title">${esc(c.name)}</div>
+            <div class="list-row-sub">Case · ${c.item_count} Artikel · ${timeAgo(c.checked_out_at)}</div>
+          </a>
+          <button class="btn btn-success btn-sm" onclick="returnThing('case', ${jsStr(c.id)}, ${jsStr(c.name)})">Zurückgeben</button>
+        </div>`),
+      ...items.map(i => `
+        <div class="list-row">
+          ${itemThumb(i)}
+          <a class="list-row-main" href="/item-detail.html?id=${esc(i.id)}">
+            <div class="list-row-title">${esc(i.name)}</div>
+            <div class="list-row-sub">${i.case_name ? 'im Case ' + esc(i.case_name) + ' · ' : ''}${timeAgo(i.checked_out_at)}</div>
+          </a>
+          ${i.case_name && cases.some(c => c.id === i.case_id) ? '' : `<button class="btn btn-success btn-sm" onclick="returnThing('item', ${jsStr(i.id)}, ${jsStr(i.name)})">Zurückgeben</button>`}
+        </div>`)
+    ];
+    return (rows.length ? listGroup(rows) : emptyMsg('Du hast gerade nichts ausgeliehen.')) + '<div class="dash-sub">Wer hat was?</div>' + wUsersInner(d);
+  }
+  function wUsersInner(d) {
+    return `<div class="dash-users">${d.byUser.map(u => {
+      const total = u.item_count + u.case_count;
+      return `<a class="dash-user ${total ? 'has' : ''}" href="/items.html?status=checkedout" title="${esc(u.name)}: ${total ? total + ' ausgeliehen' : 'nichts ausgeliehen'}">
+        ${renderAvatar(u, 24)}<span>${esc(u.name)}</span><b>${total || '–'}</b></a>`;
+    }).join('')}</div>`;
+  }
+  function wAgenda(d) {
+    const list = d.agenda;
+    if (!list.length) return emptyMsg('Keine anstehenden Termine.');
+    const t = today();
+    return listGroup(list.map(e => {
+      const when = dayLabel(e.day);
+      if (e.type === 'event') return `
+        <a class="list-row" href="${e.project_id ? `/project-detail.html?id=${esc(e.project_id)}` : '/calendar.html'}">
+          ${dateChip(e.day)}
+          <div class="list-row-main"><div class="list-row-title">${esc(e.title)}</div>
+            <div class="list-row-sub">${esc(when)} · ${esc(eventTimeText(e))}${e.project_name ? ' · ' + esc(e.project_name) : ''}</div></div>
+        </a>`;
+      return `
+        <a class="list-row" href="/calendar.html">
+          ${dateChip(e.day)}
+          <div class="list-row-main"><div class="list-row-title">${esc(e.title || e.target || 'Vormerkung')}</div>
+            <div class="list-row-sub">${esc(when)} · Vormerkung${e.target && e.title ? ' · ' + esc(e.target) : ''}${e.user_name ? ' · ' + esc(e.user_name) : ''}</div></div>
+          ${e.start_date <= t ? '<span class="badge badge-success">Läuft</span>' : ''}
+        </a>`;
+    }));
+  }
+  function wProjects(d) {
+    const list = d.projects;
+    if (!list.length) return emptyMsg('Keine laufenden oder kommenden Projekte.');
+    const t = today();
+    return listGroup(list.map(p => {
+      const running = p.start_date <= t;
+      const pct = p.total_items ? Math.round(p.returned_items / p.total_items * 100) : 0;
+      const days = Math.round((parseDate(p.start_date) - parseDate(t)) / 86400000);
+      const badge = running ? '<span class="badge badge-success">Läuft</span>' : `<span class="badge badge-info">${days === 1 ? 'Morgen' : 'in ' + days + ' Tagen'}</span>`;
+      const sub = `${formatDate(p.start_date)}${p.end_date && p.end_date !== p.start_date ? ' – ' + formatDate(p.end_date) : ''} · ${p.total_items} Artikel${p.event_count ? ` · ${p.event_count} ${p.event_count === 1 ? 'Termin' : 'Termine'}` : ''}`;
+      return `
+        <a class="list-row" href="/project-detail.html?id=${esc(p.id)}">
+          <span class="thumb">${icon('project')}</span>
+          <div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">${sub}</div>
+            ${p.total_items && running ? `<div class="stat-meter" style="margin-top:6px" title="${p.returned_items} von ${p.total_items} zurück"><span style="width:${pct}%"></span></div>` : ''}</div>
+          ${badge}
+        </a>`;
+    }));
+  }
+  function wProject(p) {
+    const t = today(), running = p.start_date && p.start_date <= t && (!p.end_date || p.end_date >= t), over = p.end_date && p.end_date < t || (p.start_date && !p.end_date && p.start_date < t);
+    const days = p.start_date ? Math.round((parseDate(p.start_date) - parseDate(t)) / 86400000) : null;
+    const badge = p.status !== 'active' ? '<span class="badge">Abgeschlossen</span>' : running ? '<span class="badge badge-success">Läuft</span>' : over ? '<span class="badge badge-warning">Vorbei</span>' : days != null ? `<span class="badge badge-info">${days === 0 ? 'Heute' : days === 1 ? 'Morgen' : 'in ' + days + ' Tagen'}</span>` : '';
+    const pct = p.total_items ? Math.round(p.returned_items / p.total_items * 100) : 0;
+    const when = p.start_date ? formatDate(p.start_date) + (p.end_date && p.end_date !== p.start_date ? ' – ' + formatDate(p.end_date) : '') : 'Ohne Datum';
+    const id = esc(p.id);
+    return `<div class="dash-proj">
+      <div class="dash-proj-top">${badge}<span class="dash-proj-when">${when}</span></div>
+      ${p.description ? `<div class="dash-proj-desc">${esc(p.description)}</div>` : ''}
+      <div class="dash-proj-nums"><div><b>${p.total_items}</b><span>Artikel</span></div><div><b>${p.returned_items}</b><span>zurück</span></div><div><b>${p.event_count}</b><span>${p.event_count === 1 ? 'Termin' : 'Termine'}</span></div></div>
+      ${p.total_items ? `<div class="stat-meter" title="${p.returned_items} von ${p.total_items} zurück"><span style="width:${pct}%"></span></div>` : ''}
+      <div class="dash-proj-links"><a class="btn btn-secondary btn-sm" href="/project-detail.html?id=${id}">Projekt</a><a class="btn btn-secondary btn-sm" href="/handover.html?project=${id}">Übergabe</a></div>
+    </div>`;
+  }
+  function wAttention(d) {
+    const att = d.attention, sp = d.specs || { pending: [] }, rows = [];
+    if (att.asks) rows.push(`<a class="list-row" href="/my-day.html"><span class="thumb">${icon('calendar')}</span><div class="list-row-main"><div class="list-row-title">${att.asks === 1 ? 'Kannst du? 1 Schicht wartet auf deine Antwort' : 'Kannst du? ' + att.asks + ' Schichten warten auf deine Antwort'}</div><div class="list-row-sub">Mein Tag</div></div><span class="badge badge-warning">Antwort offen</span></a>`);
+    (att.endedOpen || []).forEach(p => rows.push(`
+      <a class="list-row" href="/project-detail.html?id=${esc(p.id)}"><span class="thumb">${icon('project')}</span>
+        <div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">Ende ${formatDate(p.end_date)} · ${p.open_items} Artikel offen</div></div>
+        <span class="badge badge-warning">Rückgabe offen</span></a>`));
+    (sp.pending || []).slice(0, 4).forEach(p => rows.push(`
+      <a class="list-row" href="/item-detail.html?id=${esc(p.id)}#specs">
+        ${p.image ? `<span class="thumb"><img src="${esc(p.image)}" alt="" loading="lazy" /></span>` : `<span class="thumb">${icon('sparkles')}</span>`}
+        <div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">Produktdaten gefunden${p.product_name ? ': ' + esc(p.product_name) : ''} – prüfen</div></div>
+        <span class="badge badge-info">Vorschlag</span></a>`));
+    (att.live || []).forEach(l => rows.push(`<a class="list-row" href="/live.html?project=${esc(l.project_id)}"><span class="thumb">${icon('alert')}</span><div class="list-row-main"><div class="list-row-title">${esc(l.text)}</div><div class="list-row-sub">${esc(l.project)}</div></div><span class="badge ${l.kind === 'tech' ? 'badge-warning' : 'badge-danger'}">${esc(l.label)}</span></a>`));
+    (att.offers || []).forEach(o => rows.push(`<a class="list-row" href="/document.html?id=${esc(o.id)}"><span class="thumb">${icon('receipt')}</span><div class="list-row-main"><div class="list-row-title">${esc(o.customer)}</div><div class="list-row-sub">${esc(o.number || 'Angebot')}</div></div><span class="badge ${o.state === 'accepted' ? 'badge-success' : 'badge-warning'}">${{ accepted: 'Angenommen', wish: 'Auswahl da', declined: 'Abgesagt', question: 'Frage' }[o.state]}</span></a>`));
+    if (att.reports) rows.push(`<a class="list-row" href="/repairs.html"><span class="thumb">${icon('wrench')}</span><div class="list-row-main"><div class="list-row-title">${att.reports === 1 ? '1 Problem gemeldet' : att.reports + ' Probleme gemeldet'}</div><div class="list-row-sub">über eine Kurzanleitung</div></div><span class="badge badge-warning">Neu</span></a>`);
+    (att.tasks || []).forEach(t => rows.push(`<a class="list-row" href="/project-detail.html?id=${esc(t.project_id)}"><span class="thumb">${icon('check')}</span><div class="list-row-main"><div class="list-row-title">${esc(t.title)}</div><div class="list-row-sub">${esc(t.project_name)}</div></div><span class="badge ${t.late ? 'badge-danger' : 'badge-warning'}">${t.late ? 'Überfällig' : esc(t.due.split('-').reverse().join('.'))}</span></a>`));
+    if (att.lateChecks) rows.push(`<a class="list-row" href="/checks.html"><span class="thumb">${icon('check')}</span><div class="list-row-main"><div class="list-row-title">${att.lateChecks === 1 ? '1 Prüfung überfällig' : att.lateChecks + ' Prüfungen überfällig'}</div><div class="list-row-sub">Werkstatt, Prüfungen</div></div><span class="badge badge-danger">Fällig</span></a>`);
+    att.overdue.forEach(o => rows.push(`
+      <a class="list-row" href="/item-detail.html?id=${esc(o.id)}"><span class="thumb">${icon('clock')}</span>
+        <div class="list-row-main"><div class="list-row-title">${esc(o.name)}</div><div class="list-row-sub">seit ${timeAgo(o.checked_out_at).replace('vor ', '')} bei ${esc(o.user_name)}</div></div>
+        <span class="badge badge-warning">Lange weg</span></a>`));
+    att.defective.forEach(x => rows.push(`
+      <a class="list-row" href="/item-detail.html?id=${esc(x.id)}"><span class="thumb">${icon('wrench')}</span>
+        <div class="list-row-main"><div class="list-row-title">${esc(x.name)}</div><div class="list-row-sub">als defekt markiert</div></div>
+        <span class="badge badge-danger">Defekt</span></a>`));
+    return rows.length ? listGroup(rows) : emptyMsg(`${icon('check')} Alles in Ordnung – nichts defekt, nichts lange weg, keine offenen Rückgaben.`);
+  }
+  function wRecent(d) {
+    if (!d.recent.length) return emptyMsg('Noch keine Aktivitäten.');
+    return listGroup(d.recent.map(h => {
+      const name = h.item_name || h.case_name || 'Gelöschter Eintrag';
+      const href = h.item_id ? `/item-detail.html?id=${esc(h.item_id)}` : (h.case_id ? `/case-detail.html?id=${esc(h.case_id)}` : '/history.html');
+      const out = h.action === 'checkout';
+      return `
+        <a class="list-row" href="${href}">
+          <span class="thumb" style="color:${out ? 'var(--orange-text)' : 'var(--green-text)'}">${icon(out ? 'arrowOut' : 'arrowIn')}</span>
+          <div class="list-row-main"><div class="list-row-title">${esc(name)}</div><div class="list-row-sub">${out ? 'ausgeliehen' : 'zurückgegeben'} von ${esc(h.user_name || 'unbekannt')}</div></div>
+          <span style="font-size:12px;color:var(--text-muted);white-space:nowrap" title="${esc(formatDateTime(h.created_at))}">${timeAgo(h.created_at)}</span>
+        </a>`;
+    }));
+  }
+  function bars(list, label) {
+    if (!list.length) return emptyMsg('Noch keine Artikel.');
+    const max = Math.max(1, ...list.map(c => c.count));
+    return `<div class="bar-list">${list.map(c => `
+      <div class="bar-row">
+        <span>${label(c)}</span>
+        <span class="bar-value">${c.count}${c.out ? ` · ${c.out} weg` : ''}</span>
+        <div class="bar-track" title="${c.count} Artikel, ${c.out || 0} ausgeliehen">
+          <div class="bar-fill" style="width:${((c.count - (c.out || 0)) / max) * 100}%"></div>
+          <div class="bar-fill out" style="width:${((c.out || 0) / max) * 100}%"></div>
+        </div>
+      </div>`).join('')}</div>
+      <div class="legend"><span><span class="legend-dot" style="background:var(--accent)"></span>Da</span><span><span class="legend-dot" style="background:var(--orange)"></span>Ausgeliehen</span></div>`;
+  }
+  const FB_PRIO_C = { 2: '#ff453a', 1: '#ff9f0a', 0: '#8e8e93' };
+  const FB_ST = { open: 'Geplant', progress: 'In Arbeit', review: 'Zu prüfen', talk: 'Rücksprache' };
+  function wTickets(d) {
+    if (!d.tickets.length) return emptyMsg('Keine offenen Tickets.');
+    const me = (getCurrentUser() || {}).userId;
+    return listGroup(d.tickets.map(t => `
+      <a class="list-row" href="/settings.html#feedback">
+        <span class="thumb"><span class="rm-dot" style="background:${FB_PRIO_C[t.priority ?? 1]};width:10px;height:10px"></span></span>
+        <div class="list-row-main"><div class="list-row-title">${esc(t.text)}</div><div class="list-row-sub">#${t.number || '–'} · ${FB_ST[t.status] || 'Geplant'}${t.assigned_to === me ? ' · dir zugewiesen' : ''}</div></div>
+      </a>`));
+  }
+  function wOps(d) {
+    const o = d.ops || {}, rows = [];
+    (o.partial || []).forEach(p => rows.push(`<a class="list-row" href="/project-detail.html?id=${esc(p.id)}"><span class="thumb" style="color:var(--orange-text)">${icon('arrowIn')}</span><div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">Teilrückgabe · ${p.open_n} von ${p.total_n} fehlen noch</div></div></a>`));
+    (o.handover || []).forEach(h => rows.push(`<a class="list-row" href="/project-detail.html?id=${esc(h.project_id)}"><span class="thumb">${icon('file')}</span><div class="list-row-main"><div class="list-row-title">${esc(h.partner || 'Übergabe')}</div><div class="list-row-sub">offen · ${esc(h.project_name)}</div></div></a>`));
+    (o.adv || []).forEach(a => rows.push(`<a class="list-row" href="/project-detail.html?id=${esc(a.project_id)}"><span class="thumb" style="color:var(--indigo-text)">${icon('user')}</span><div class="list-row-main"><div class="list-row-title">${esc(a.name)}</div><div class="list-row-sub">Advancing offen · ${esc(a.project_name)}${a.day ? ' · ' + formatDate(a.day) : ''}</div></div></a>`));
+    const t = today();
+    (o.abs || []).forEach(a => rows.push(`<a class="list-row" href="/absences.html"><span class="thumb" style="color:var(--red-text)">${icon('calendar')}</span><div class="list-row-main"><div class="list-row-title">${esc(a.name)}</div><div class="list-row-sub">${esc(a.kind)} · ${a.d_from <= t ? 'bis ' + formatDate(a.d_to) : formatDate(a.d_from) + (a.d_to !== a.d_from ? ' – ' + formatDate(a.d_to) : '')}</div></div>${a.d_from <= t ? '<span class="badge badge-warning">Heute</span>' : ''}</a>`));
+    return rows.length ? listGroup(rows) : emptyMsg('Nichts offen: keine Teilrückgaben, Übergaben, Advancing-Acts oder Abwesenheiten.');
+  }
+  function wRecords(d) {
+    const f = d.fun || {}, w = f.weekday || [], tw = w.reduce((a, b) => a + b, 0), mv = (d.dyn && d.dyn.moves) || [];
+    const best = mv.reduce((m, x) => (x.out + x.back > m.n ? { n: x.out + x.back, day: x.d || '' } : m), { n: 0, day: '' });
+    const names = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], top = w.indexOf(Math.max(0, ...w));
+    const rows = [
+      ['clock', 'Längster Ausflug', f.longest ? `${esc(f.longest.name)} · ${DF.days(f.longest.t)} Tage` : '–'],
+      ['tag', 'Dienstältestes Gerät', f.oldest ? `${esc(f.oldest.name)} · ${DF.days(f.oldest.created_at)} Tage` : '–'],
+      ['chart', 'Rekordtag (30 Tage)', best.n ? `${best.n} Bewegungen${best.day ? ' · ' + formatDate(best.day) : ''}` : '–'],
+      ['calendar', 'Stärkster Wochentag', tw ? `${names[top]} · ${Math.round(w[top] / tw * 100)} %` : '–'],
+      ['sparkles', 'Nachteulen / Frühaufsteher', `${DL_num(f.night || 0)} nachts · ${DL_num(f.early || 0)} früh`],
+      ['cable', 'Kabel im Lager', `${DL_num(Math.round((f.cable || {}).meters || 0))} m · ${DL_num((f.cable || {}).pieces || 0)} Stück`],
+      ['project', 'Projekttage ' + new Date().getFullYear(), DL_num(Math.round(f.projectDays || 0))]
+    ];
+    return listGroup(rows.map(([ic, t, v]) => `<div class="list-row"><span class="thumb">${icon(ic)}</span><div class="list-row-main"><div class="list-row-title">${t}</div><div class="list-row-sub">${v}</div></div></div>`));
+  }
+  function wReservations(d) {
+    if (!d.reservations.length) return emptyMsg('Keine Vormerkungen.');
+    const t = today();
+    return listGroup(d.reservations.map(r => `
+      <a class="list-row" href="/calendar.html">
+        ${dateChip(r.start_date)}
+        <div class="list-row-main"><div class="list-row-title">${esc(r.title || r.target || 'Vormerkung')}</div>
+          <div class="list-row-sub">${formatDate(r.start_date)}${r.end_date !== r.start_date ? ' – ' + formatDate(r.end_date) : ''}${r.target && r.title ? ' · ' + esc(r.target) : ''}${r.user_name ? ' · ' + esc(r.user_name) : ''}</div></div>
+        ${r.start_date <= t ? '<span class="badge badge-success">Läuft</span>' : ''}
+      </a>`));
+  }
+  function wItemList(list, sub, empty, badge) {
+    if (!list.length) return emptyMsg(empty);
+    return listGroup(list.map(i => `
+      <a class="list-row" href="/item-detail.html?id=${esc(i.id)}">
+        ${itemThumb(i)}
+        <div class="list-row-main"><div class="list-row-title">${esc(i.name)}</div><div class="list-row-sub">${sub(i)}</div></div>${badge || ''}
+      </a>`));
+  }
+  function wInvoices(d) {
+    const b = d.billing;
+    if (!b.openList.length) return emptyMsg(`${icon('check')} Alle Rechnungen sind bezahlt.`);
+    return listGroup(b.openList.map(r => `
+      <a class="list-row" href="/document.html?id=${esc(r.id)}">
+        <span class="thumb">${icon('receipt')}</span>
+        <div class="list-row-main"><div class="list-row-title">${esc(r.number)} · ${esc(r.customer_name || '–')}</div><div class="list-row-sub">${r.due_date ? 'fällig ' + formatDate(r.due_date) : 'ohne Fälligkeit'}</div></div>
+        <span class="badge ${r.overdue ? 'badge-danger' : 'badge-warning'}">${eur(r.open_cents)}</span>
+      </a>`));
+  }
+  function wRevenue(d) {
+    const b = d.billing;
+    const cell = (l, v, h) => `<a class="dash-kpi" href="${h}"><span>${l}</span><b>${v}</b></a>`;
+    return `<div class="dash-kpis">
+      ${cell('Monat (netto)', eur(b.revenueMonth), '/billing-stats.html')}${cell('Jahr (netto)', eur(b.revenueYear), '/billing-stats.html')}
+      ${cell('Offen', eur(b.openCents), '/documents.html')}${cell('Überfällig', b.overdueCount, '/documents.html')}
+      ${cell('Entwürfe', b.drafts, '/documents.html')}${cell('Angebote', b.openOffers, '/documents.html')}</div>`;
+  }
+  function wFinSummary(d) {
+    const f = d.fin, t = f.totals;
+    const cell = (l, v, cls = '') => `<a class="dash-kpi" href="/finances.html"><span>${l}</span><b class="${cls}">${v}</b></a>`;
+    const diff = f.prev.einnahme ? Math.round(((t.einnahme - f.prev.einnahme) / f.prev.einnahme) * 100) : null;
+    return `<div class="dash-kpis">
+      ${cell('Einnahmen', eur(t.einnahme))}${cell('Ausgaben', eur(t.ausgabe))}${cell('Gewinn', eur(t.gewinn), t.gewinn < 0 ? 'neg' : '')}
+      ${cell('Gewinn ' + MONTHS[f.month - 1], eur(f.thisMonth.gewinn), f.thisMonth.gewinn < 0 ? 'neg' : '')}${cell('Nach Privat', eur(t.saldo), t.saldo < 0 ? 'neg' : '')}${cell('Zum Vorjahr', diff === null ? '–' : `${diff >= 0 ? '+' : ''}${diff} %`)}</div>
+      ${f.missingReceipts ? `<a class="dash-note" href="/finances.html">${icon('alert')}<span>${f.missingReceipts} Ausgabe${f.missingReceipts === 1 ? '' : 'n'} ohne Beleg</span></a>` : ''}`;
+  }
+  function wQuick() {
+    const a = (h, ic, l) => `<a class="dash-quick" href="${h}">${icon(ic)}<span>${l}</span></a>`;
+    return `<div class="dash-quicks">${a('/scan.html', 'scan', 'Scannen')}${a('/add-item.html', 'plus', 'Artikel anlegen')}${a('/projects.html', 'project', 'Projekte')}${a('/calendar.html', 'calendar', 'Vormerken')}${a('/cases.html', 'case', 'Cases')}${canSee('documents') ? a('/documents.html', 'receipt', 'Belege') : a('/history.html', 'history', 'Verlauf')}</div>`;
+  }
+  function canSee(tab) { try { return getPerm(tab) >= 1; } catch (e) { return true; } }
+
+  const CARDS = [
+    ['pulse', 'Bestand live', 'chart', '/items.html', 'Artikel', DL.pulse],
+    ['activity', 'Bewegungen · 30 Tage', 'history', '/history.html', 'Verlauf', DL.activity],
+    ['load', 'Belegung · 14 Tage', 'calendar', '/calendar.html', 'Kalender', DL.load],
+    ['countdown', 'Countdown', 'clock', '/projects.html', 'Projekte', DL.countdown],
+    ['live', 'Live-Aktivität', 'sparkles', '/history.html', 'Verlauf', DL.live],
+    ['top', 'Meistgenutzt · 90 Tage', 'tag', '/items.html', 'Artikel', DL.top],
+    ['revenue_chart', 'Umsatz · 12 Monate', 'euro', '/billing-stats.html', 'Statistik', DL.revenue, 'billing'],
+    ['agenda', 'Nächste Termine', 'calendar', '/calendar.html', 'Kalender', wAgenda],
+    ['projects', 'Projekte', 'project', '/projects.html', 'Alle Projekte', wProjects],
+    ['attention', 'Braucht Aufmerksamkeit', 'alert', '', '', wAttention],
+    ['mine', 'Ausleihen', 'user', '/items.html?status=checkedout', 'Alle', wMine],
+    ['who', 'Wer hat was?', 'users', '/items.html?status=checkedout', 'Alle', wUsersInner],
+    ['recent', 'Letzte Aktivitäten', 'history', '/history.html', 'Verlauf', wRecent],
+    ['categories', 'Bestand nach Kategorie', 'tag', '/items.html', 'Artikel', d => bars(d.byCategory, c => `${catIcon(c.icon)} ${esc(c.name)}`)],
+    ['locations', 'Bestand nach Lagerort', 'pin', '/items.html', 'Artikel', d => bars(d.byLocation, c => `${icon('pin')} ${esc(c.name)}`)],
+    ['reservations', 'Vormerkungen', 'calendar', '/calendar.html', 'Kalender', wReservations],
+    ['ops', 'Offene Vorgänge', 'alert', '/projects.html', 'Projekte', wOps],
+    ['tickets', 'Tickets & Aufgaben', 'list', '/settings.html#feedback', 'Roadmap', wTickets],
+    ['new_items', 'Neu im Bestand', 'sparkles', '/items.html', 'Artikel', d => wItemList(d.newItems, i => 'angelegt ' + timeAgo(i.created_at), 'Noch keine Artikel.')],
+    ['defective_list', 'Defekte Geräte', 'wrench', '/repairs.html', 'Alle', d => wItemList(d.defectiveList, () => 'als defekt markiert', 'Nichts defekt.', '<span class="badge badge-danger">Defekt</span>')],
+    ['shop', 'Merkliste', 'cart', '', '', DS.render],
+    ['fun_mood', 'Lager-Laune', 'sparkles', '', '', DF.mood],
+    ['fun_cable', 'Kabel in Eiffeltürmen', 'cable', '/cables.html', 'Kabel', DF.cable],
+    ['fun_clock', 'Ausleih-Zähler', 'clock', '/items.html?status=checkedout', 'Ausgeliehen', DF.clock],
+    ['fun_podium', 'Ausleih-Podium', 'users', '/history.html', 'Verlauf', DF.podium],
+    ['fun_week', 'Chaos-Wochentag', 'calendar', '/history.html', 'Verlauf', DF.week],
+    ['fun_records', 'Lager-Rekorde', 'sparkles', '', '', wRecords],
+    ['fun_dice', 'Gerät des Tages', 'tag', '', '', DF.dice],
+    ['quick', 'Schnellzugriff', 'grid', '', '', wQuick],
+    ['invoices', 'Offene Rechnungen', 'receipt', '/documents.html', 'Belege', wInvoices, 'billing'],
+    ['revenue', 'Umsatz & Belege', 'euro', '/billing-stats.html', 'Statistik', wRevenue, 'billing'],
+    ['fin_chart', 'Einnahmen & Ausgaben', 'euro', '/finances.html', 'Finanzen', DL.finChart, 'fin'],
+    ['fin_cats', 'Ausgaben nach Kategorie', 'tag', '/finances.html', 'Finanzen', DL.finCats, 'fin'],
+    ['fin_summary', 'Finanz-Überblick', 'euro', '/finances.html', 'Finanzen', wFinSummary, 'fin']
+  ].map(([id, title, ic, href, action, render, needs]) => ({ id, title, ic, href, action, render, needs }));
+
+  // ═══ LAYOUT ════════════════════════════════════════════════════════════
+  const DEFAULT = { small: ['items_total', 'available', 'checked_out', 'moves_today', 'defective'], large: ['agenda', 'countdown', 'activity'], medium: ['mine', 'pulse', 'attention'] };
+
+  // Galerie: Gruppe, Beschreibung, Vorschau-Art, Live-Kennzeichen
+  const META = {
+    pulse: ['live', 'Ring-Diagramm: verfügbar, ausgeliehen, defekt, fest verbaut – Zahlen zählen live hoch.', 'donut', 1],
+    activity: ['live', 'Ausleihen und Rückgaben pro Tag als Kurve, mit Fadenkreuz zum Nachlesen.', 'line', 1],
+    load: ['live', 'Wie viele Geräte an den nächsten 14 Tagen in Projekten stecken, dazu Vormerkungen.', 'bars', 1],
+    countdown: ['live', 'Tickender Countdown bis zum nächsten Projekt, mit Pack- bzw. Rückgabe-Fortschritt.', 'countdown', 1],
+    live: ['live', 'Was gerade passiert: neue Ausleihen und Rückgaben gleiten automatisch herein.', 'feed', 1],
+    top: ['live', 'Die beliebtesten Geräte der letzten 90 Tage als wachsende Balken.', 'hbars', 1],
+    revenue_chart: ['billing', 'Netto-Umsatz der letzten 12 Monate, Vorjahr als Markierung.', 'bars', 1],
+    agenda: ['list', 'Termine und Vormerkungen der nächsten Tage, nach Tagen gruppiert.', 'list'],
+    projects: ['list', 'Laufende und bald startende Projekte mit Fortschritt.', 'list'],
+    attention: ['list', 'Defekte, lange Ausgeliehenes, offene Rückgaben und Datenvorschläge.', 'list'],
+    mine: ['list', 'Was du gerade ausgeliehen hast – mit „Zurückgeben“.', 'list'],
+    who: ['list', 'Wer gerade wie viel Equipment hat.', 'chips'],
+    recent: ['list', 'Die letzten Ausleihen und Rückgaben.', 'list'],
+    categories: ['list', 'Bestand je Hauptkategorie, Anteil ausgeliehen.', 'stack'],
+    locations: ['list', 'Bestand je Lagerort, Anteil ausgeliehen.', 'stack'],
+    reservations: ['list', 'Laufende und kommende Vormerkungen.', 'list'],
+    ops: ['list', 'Teilrückgaben, offene Übergaben, Advancing-Acts ohne Angaben und Abwesenheiten der nächsten 7 Tage.', 'list'],
+    tickets: ['list', 'Offene Tickets der Roadmap, deine zuerst.', 'list'],
+    new_items: ['list', 'Zuletzt angelegte Artikel.', 'list'],
+    defective_list: ['list', 'Alle als defekt markierten Geräte.', 'list'],
+    shop: ['list', 'Einkauf und Wünsche: Eintippen, Link einfügen, abhaken. Für alles, was fehlt oder wieder gebraucht wird.', 'list'],
+    fun_mood: ['fun', 'Wie gestresst ist das Lager? Emoji und Stress-Skala aus Ausleihen, Defekten und Überfälligem.', 'donut', 1],
+    fun_cable: ['fun', 'Alle Kabelmeter im Vergleich: Fußballfeld, Eiffelturm, Burj Khalifa, Zugspitze.', 'hbars', 1],
+    fun_clock: ['fun', 'Wie lange alles Ausgeliehene zusammengerechnet schon draußen ist – tickt live.', 'countdown', 1],
+    fun_podium: ['fun', 'Siegertreppchen: wer in 30 Tagen am meisten gebucht hat.', 'bars', 1],
+    fun_week: ['fun', 'An welchem Wochentag das Chaos am größten ist.', 'bars', 1],
+    fun_records: ['fun', 'Rekorde auf einen Blick: längster Ausflug, ältestes Gerät, Rekordtag, stärkster Wochentag, Nachteulen.', 'list'],
+    fun_dice: ['fun', 'Würfelt ein Gerät aus dem Bestand – zum Anschauen, Abstauben, Wundern.', 'feed', 1],
+    quick: ['list', 'Schnelle Wege: Scannen, Artikel anlegen, Vormerken …', 'grid'],
+    invoices: ['billing', 'Offene Rechnungen nach Fälligkeit.', 'list'],
+    revenue: ['billing', 'Umsatz Monat/Jahr, offene Angebote und Entwürfe.', 'grid'],
+    fin_chart: ['fin', 'Einnahmen und Ausgaben je Monat aus dem Reiter Finanzen, mit Gewinn und Vorjahresvergleich.', 'bars', 1],
+    fin_cats: ['fin', 'Wohin das Geld geht: die größten Ausgaben-Kategorien dieses Jahres.', 'hbars', 1],
+    fin_summary: ['fin', 'Einnahmen, Ausgaben, Gewinn, Saldo nach Privat und fehlende Belege auf einen Blick.', 'grid']
+  };
+  const SMALL_GROUP = { items_total: 'stock', available: 'stock', checked_out: 'stock', my_out: 'stock', defective: 'stock', overdue: 'stock', cases_total: 'stock', cases_out: 'stock', fixed: 'stock', external: 'stock', new_month: 'stock', locations: 'stock', moves_today: 'stock',
+    f_cable_m: 'fun', f_early: 'fun', f_weekend: 'fun', f_record: 'fun', f_projdays: 'fun', f_cable_pcs: 'fun', f_longest: 'fun', f_streak: 'fun', f_night: 'fun', f_oldest: 'fun', f_adapters: 'fun',
+    projects_active: 'plan', projects_soon: 'plan', ops_partial: 'plan', ops_adv: 'plan', ops_handover: 'plan', ops_abs: 'plan', res_active: 'plan', events_week: 'plan', tickets_open: 'plan', tickets_mine: 'plan' };
+  let layout = JSON.parse(JSON.stringify(DEFAULT)), data = null, editing = false, saveTimer = null;
+  const normLayout = (l) => {
+    const out = {};
+    Object.keys(DEFAULT).forEach(k => { out[k] = DEFAULT[k].map((def, i) => (l && Array.isArray(l[k]) && l[k][i]) || def); });
+    // Zusätzliche Karten (angeheftete Projekte) hinter den festen Plätzen
+    if (l && Array.isArray(l.medium)) l.medium.slice(DEFAULT.medium.length).forEach(id => { if (id && !out.medium.includes(id)) out.medium.push(id); });
+    return out;
+  };
+  const projOf = id => /^proj_/.test(id) && data && (data.projectAll || []).find(p => 'proj_' + p.id === id.replace(/[^a-z0-9_-]/gi, ''));
+  // Modul-Karten zu einem Projekt (temporär hinlegen): pm_<adv|ctl|ho>_<Projekt-ID>, Daten werden beim ersten Zeigen geladen
+  const PM = {}, PMOD = {
+    adv: { t: 'Advancing', ic: 'user', url: (id) => '/api/adv/' + id, href: (id) => '/project-detail.html?id=' + id },
+    ctl: { t: 'Controlling', ic: 'euro', url: (id) => '/api/controlling/' + id, href: (id) => '/project-detail.html?id=' + id },
+    ho: { t: 'Übergabe', ic: 'file', url: (id) => '/api/handover/' + id, href: (id) => '/handover.html?project=' + id }
+  };
+  function wPM(mod, pid) {
+    const k = mod + '_' + pid, c = PM[k];
+    if (!c) { PM[k] = { loading: true }; api.get(PMOD[mod].url(pid)).then(r => { PM[k] = { r }; render(); }).catch(e => { PM[k] = { err: e.message || 'Fehler' }; render(); }); return emptyMsg('Lädt …'); }
+    if (c.loading) return emptyMsg('Lädt …');
+    if (c.err) return emptyMsg(esc(c.err));
+    const r = c.r, st = (x) => ({ offen: 'badge-warning', eingegangen: 'badge-info', 'geprüft': 'badge-success' }[x] || '');
+    if (mod === 'adv') {
+      const a = r.acts || [], n = (s) => a.filter(x => x.status === s).length;
+      if (!a.length) return emptyMsg('Noch kein Act angelegt.');
+      return `<div class="dash-proj-nums"><div><b>${n('offen')}</b><span>offen</span></div><div><b>${n('eingegangen')}</b><span>eingegangen</span></div><div><b>${n('geprüft')}</b><span>geprüft</span></div></div>` + listGroup(a.slice(0, 8).map(x => `<a class="list-row" href="/project-detail.html?id=${esc(pid)}"><div class="list-row-main"><div class="list-row-title">${esc(x.name)}</div><div class="list-row-sub">${x.day ? formatDate(x.day) : 'ohne Tag'}${x.slot ? ' · ' + esc(x.slot) : ''}</div></div><span class="badge ${st(x.status)}">${esc(x.status)}</span></a>`));
+    }
+    if (mod === 'ctl') {
+      const m = r.margin_cents, pos = m >= 0;
+      return `<div class="dash-proj-nums"><div><b style="color:var(--${pos ? 'green' : 'red'}-text)">${eur(m)}</b><span>Deckungsbeitrag${r.margin_pct != null ? ' · ' + String(r.margin_pct).replace('.', ',') + ' %' : ''}</span></div><div><b>${eur(r.revenue_cents || r.plan_revenue_cents)}</b><span>Erlös${r.revenue_cents ? '' : ' (Plan)'}</span></div><div><b>${eur(r.cost_cents)}</b><span>Kosten</span></div></div>` + (r.no_rate && r.no_rate.length ? `<div class="empty-inline">Ohne Stundensatz: ${esc(r.no_rate.join(', '))}</div>` : '');
+    }
+    const h = r.items || [];
+    if (!h.length) return emptyMsg('Noch keine Übergabe.');
+    return listGroup(h.slice(0, 8).map(x => `<a class="list-row" href="/handover.html?project=${esc(pid)}"><div class="list-row-main"><div class="list-row-title">#${x.nr || ''} ${esc(x.kind_label || '')}</div><div class="list-row-sub">${esc(x.partner || 'ohne Gegenstelle')}</div></div><span class="badge ${x.status === 'offen' ? 'badge-warning' : 'badge-success'}">${esc(x.status)}</span></a>`));
+  }
+  const pmOf = id => { const m = /^pm_(adv|ctl|ho)_([a-z0-9-]+)$/i.exec(id || ''); if (!m || !data) return null; const p = (data.projectAll || []).find(x => x.id === m[2]); return p ? { mod: m[1], pid: m[2], p } : null; };
+  const cardOf = id => CARDS.find(x => x.id === id) || (() => { const q = pmOf(id); return q ? { id, title: PMOD[q.mod].t + ' · ' + q.p.name, ic: PMOD[q.mod].ic, href: PMOD[q.mod].href(q.pid), action: 'Öffnen', render: () => wPM(q.mod, q.pid), proj: q.p } : null; })() || (() => { const p = projOf(id); return p ? { id, title: p.name, ic: 'project', href: '/project-detail.html?id=' + p.id, action: 'Öffnen', render: () => wProject(p), proj: p } : null; })();
+  const avail = (w) => !w.needs || (w.needs === 'billing' && data && data.billing) || (w.needs === 'fin' && data && data.fin) || (w.needs === 'files' && data && data.files);
+  // Plätze mit Widgets, die man nicht (mehr) sehen darf – z. B. Finanz-Widgets ohne Finanzrecht – mit erlaubten füllen
+  function fixLayout() {
+    const fill = (kinds, cat) => {
+      const used = new Set(kinds.flatMap(k => layout[k]));
+      const spare = [...kinds.flatMap(k => DEFAULT[k]), ...cat.map(w => w.id)].filter((id, i, a) => a.indexOf(id) === i && cat.some(w => w.id === id && avail(w)));
+      const seen = new Set();
+      kinds.forEach(k => layout[k].forEach((id, i) => {
+        const w = cat.find(x => x.id === id) || cardOf(id);
+        if (w && avail(w) && !seen.has(id)) { seen.add(id); return; }
+        if (i >= DEFAULT[k].length) return;
+        const next = spare.find(x => !used.has(x)); if (!next) return;
+        used.add(next); seen.add(next); layout[k][i] = next;
+      }));
+    };
+    fill(['small'], SMALL); fill(['large', 'medium'], CARDS);
+    layout.medium = layout.medium.filter((id, i) => i < DEFAULT.medium.length || cardOf(id));
+  }
+
+  const KIND_LABEL = { small: 'Kleine Kachel', large: 'Große Karte', medium: 'Mittlere Karte' };
+  const editBar = (kind, i) => `<div class="dash-edit-bar"><span class="dash-drag" title="Ziehen, um Plätze zu tauschen" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><g fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g></svg></span><button type="button" class="btn btn-primary btn-sm" onclick="openGallery('${kind}', ${i})">${icon('edit')} Ändern</button>${kind === 'medium' && i >= DEFAULT.medium.length ? `<button type="button" class="btn btn-ghost btn-sm" onclick="unpinCard('medium', ${i})">Entfernen</button>` : ''}</div>`;
+
+  // Nur Plätze neu zeichnen, deren Inhalt sich geändert hat – so laufen Animationen nicht bei jeder Aktualisierung erneut
+  function patch(box, parts, sig) {
+    if (box.dataset.sig !== sig || box.children.length !== parts.length) {
+      box.innerHTML = parts.join(''); box.dataset.sig = sig;
+      [...box.children].forEach((el, k) => { el._h = parts[k]; });
+      return [...box.children];
+    }
+    const changed = [];
+    parts.forEach((h, k) => {
+      const el = box.children[k];
+      if (el._h === h) return;
+      const t = document.createElement('template'); t.innerHTML = h.trim();
+      const n = t.content.firstElementChild; n._h = h; el.replaceWith(n); changed.push(n);
+    });
+    return changed;
+  }
+
+  function render() {
+    if (!data) return;
+    const sg = document.getElementById('stats-grid');
+    const smallParts = layout.small.map((id, i) => {
+      const w = SMALL.find(x => x.id === id) || SMALL[0];
+      const v = avail(w) ? w.get(data) : { href: '#', value: '–', iconName: 'lock', ...TA };
+      const html = statCard({ label: w.name, ...v });
+      return `<div class="dash-slot" data-slot="small:${i}" data-key="s${i}:${w.id}" ${editing ? 'draggable="true"' : ''}>${html}${editing ? editBar('small', i) : ''}</div>`;
+    });
+    const sChanged = patch(sg, smallParts, 'small' + editing + layout.small.join());
+    sChanged.forEach(el => { const v = el.querySelector('.stat-value'); if (v) DL.countUp(v, el.dataset.key); });
+
+    const grid = document.getElementById('dash-grid');
+    const cardParts = [...layout.large.map((id, i) => ['large', i, id]), ...layout.medium.map((id, i) => ['medium', i, id])].map(([kind, i, id]) => {
+      const w = cardOf(id) || CARDS[0];
+      let body;
+      try { body = avail(w) ? w.render(data) : emptyMsg('Für diese Karte fehlt dir die Berechtigung.'); } catch (e) { console.error(e); body = emptyMsg('Konnte nicht geladen werden.'); }
+      const live = META[w.id] && META[w.id][3];
+      return `<section class="card dash-card dash-${kind}${live ? ' dash-live' : ''}" data-slot="${kind}:${i}" ${editing ? 'draggable="true"' : ''}>
+        <div class="card-header">
+          <h2 class="card-title">${icon(w.ic)} ${esc(w.title)}</h2>
+          ${w.proj && !editing ? `<button type="button" class="btn btn-ghost btn-sm btn-icon dash-unpin" title="Von der Übersicht entfernen" aria-label="Entfernen" onclick="unpinCard('${kind}', ${i})">×</button>` : w.href && !editing ? `<a href="${w.href}" class="card-action">${esc(w.action)}</a>` : ''}
+        </div>
+        ${editing ? editBar(kind, i) : ''}
+        <div class="dash-body">${body}</div>
+      </section>`;
+    });
+    // Live-Feed & Zeitangaben ändern sich ständig: die Signatur der Karte ohne „vor x Min“ vergleichen
+    document.querySelector('main').classList.toggle('dash-more', cardParts.length > 6);
+    const cChanged = patch(grid, cardParts.map(h => h.replace(/<span class="dl-ago"[^>]*>[^<]*<\/span>/g, '').replace(/ dl-new/g, '')), 'cards' + editing + layout.large.join() + layout.medium.join());
+    cChanged.forEach(el => {
+      const k = [...grid.children].indexOf(el); const full = cardParts[k];
+      if (full !== el._h) { const t = document.createElement('template'); t.innerHTML = full.trim(); const n = t.content.firstElementChild; n._h = el._h; el.replaceWith(n); el = n; }
+      el.querySelectorAll('[data-count]').forEach((c, j) => DL.countUp(c, (el.dataset.slot || '') + j));
+    });
+    DL.bind(grid); DL.tick();
+    fitDashboard();
+    setTimeout(fitDashboard, 250);
+  }
+
+  async function saveLayout() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+      try { await api.put('/api/me/dashboard', { layout }); } catch (e) { showToast('Speichern fehlgeschlagen: ' + e.message, 'error'); }
+    }, 300);
+  }
+  // Platz belegen; ist das Widget schon an einem anderen Platz derselben Gruppe, werden die beiden getauscht
+  function setSlot(kind, i, id) {
+    const group = kind === 'small' ? ['small'] : ['large', 'medium'];
+    const old = layout[kind][i];
+    group.forEach(g => layout[g].forEach((x, j) => { if (x === id && !(g === kind && j === i)) layout[g][j] = old; }));
+    layout[kind][i] = id;
+    render(); saveLayout();
+  }
+  function swapSlots(a, b) {
+    const [ka, ia] = a.split(':'), [kb, ib] = b.split(':');
+    if ((ka === 'small') !== (kb === 'small') || a === b) return;
+    const t = layout[ka][+ia]; layout[ka][+ia] = layout[kb][+ib]; layout[kb][+ib] = t;
+    render(); saveLayout();
+  }
+
+  function unpinCard(kind, i) { if (kind !== 'medium' || i < DEFAULT.medium.length) return; layout.medium.splice(i, 1); render(); saveLayout(); }
+  function pinProject() {
+    const list = (data.projectAll || []).filter(p => !layout.medium.includes('proj_' + p.id) && !layout.large.includes('proj_' + p.id));
+    const row = p => `<button type="button" class="list-row" data-id="${esc(p.id)}" style="width:100%;text-align:left;border:0;background:none;cursor:pointer"><span class="thumb">${icon('project')}</span><div class="list-row-main"><div class="list-row-title">${esc(p.name)}</div><div class="list-row-sub">${p.start_date ? formatDate(p.start_date) : 'Ohne Datum'} · ${p.total_items} Artikel${p.status !== 'active' ? ' · abgeschlossen' : ''}</div></div>${icon('plus')}</button>`;
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Projekt auf die Übersicht</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="wg-tools"><input type="search" class="form-input" id="pp-q" placeholder="Projekt suchen …" autocomplete="off" /></div>
+      <div id="pp-list" style="max-height:60vh;overflow:auto">${list.length ? list.map(row).join('') : '<div class="empty-inline">Alle Projekte sind schon auf der Übersicht.</div>'}</div>`);
+    m.querySelector('#pp-q').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); m.querySelectorAll('#pp-list .list-row').forEach(el => { el.hidden = q && !el.textContent.toLowerCase().includes(q); }); });
+    m.querySelector('#pp-list').addEventListener('click', e => {
+      const b = e.target.closest('[data-id]'); if (!b) return;
+      if (!b.dataset.pid) { // Schritt 2: was soll auf die Übersicht?
+        const pid = b.dataset.id, pr = (data.projectAll || []).find(x => x.id === pid), opt = (id, ic, t, sub) => `<button type="button" class="list-row" data-id="${id}" data-pid="${esc(pid)}" style="width:100%;text-align:left;border:0;background:none;cursor:pointer"><span class="thumb">${icon(ic)}</span><div class="list-row-main"><div class="list-row-title">${t}</div><div class="list-row-sub">${sub}</div></div>${icon('plus')}</button>`;
+        m.querySelector('.modal-title').textContent = pr ? pr.name : 'Projekt'; m.querySelector('.wg-tools').hidden = true;
+        m.querySelector('#pp-list').innerHTML = [['proj_' + pid, 'project', 'Projekt-Übersicht', 'Zeitraum, Fortschritt, Links'], ['pm_adv_' + pid, 'user', 'Advancing', 'Status der Acts'], ['pm_ctl_' + pid, 'euro', 'Controlling', 'Deckungsbeitrag, Erlös, Kosten'], ['pm_ho_' + pid, 'file', 'Übergabe', 'Protokolle und Status']].filter(o => !layout.medium.includes(o[0]) && !layout.large.includes(o[0])).map(o => opt(...o)).join('') || '<div class="empty-inline">Alles davon ist schon auf der Übersicht.</div>';
+        return;
+      }
+      layout.medium.push(b.dataset.id); close(); render(); saveLayout(); showToast('Karte hinzugefügt', 'success'); setTimeout(() => { const g = document.getElementById('dash-grid'); if (g && g.lastElementChild) g.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, 100); });
+    setTimeout(() => m.querySelector('#pp-q').focus(), 60);
+  }
+  window.pinProject = pinProject; window.unpinCard = unpinCard;
+
+  // ═══ GALERIE ═══════════════════════════════════════════════════════════
+  function openGallery(kind, i) {
+    const small = kind === 'small';
+    const list = (small ? SMALL : CARDS.concat((data.projectAll || []).map(p => cardOf('proj_' + p.id)).filter(Boolean))).filter(avail);
+    const cur = layout[kind][i];
+    const used = new Set(small ? layout.small : [...layout.large, ...layout.medium]);
+    const groups = small
+      ? [['all', 'Alle'], ['stock', 'Bestand'], ['plan', 'Projekte, Termine & Tickets'], ['fun', 'Spaß'], ...(data.billing ? [['billing', 'Geschäft']] : []), ...(data.fin ? [['fin', 'Finanzen']] : []), ...(data.files ? [['files', 'Dateien']] : [])]
+      : [['all', 'Alle'], ['live', 'Live & Diagramme'], ['list', 'Listen'], ['proj', 'Einzelne Projekte'], ['fun', 'Spaß'], ...(data.billing ? [['billing', 'Geschäft']] : []), ...(data.fin ? [['fin', 'Finanzen']] : []), ...(data.files ? [['files', 'Dateien']] : [])];
+    const grp = (w) => w.proj ? 'proj' : small ? (w.needs === 'billing' ? 'billing' : w.needs === 'fin' ? 'fin' : w.needs === 'files' ? 'files' : SMALL_GROUP[w.id] || 'stock') : ((META[w.id] || [])[0] || 'list');
+    const prev = (w) => {
+      if (small) { try { return `<div class="wg-stat">${statCard({ label: w.name, ...w.get(data) }).replace(/^\s*<a /, '<div ').replace(/<\/a>\s*$/, '</div>')}</div>`; } catch (e) { return ''; } }
+      return `<div class="wg-art">${DL.PREV[(META[w.id] || [])[2] || 'list']}</div>`;
+    };
+    const item = (w) => {
+      const meta = w.proj ? ['proj', (w.proj.start_date ? formatDate(w.proj.start_date) + ' · ' : '') + w.proj.total_items + ' Artikel'] : (META[w.id] || []);
+      return `<button type="button" class="wg-item${w.id === cur ? ' current' : ''}" data-id="${w.id}" data-g="${grp(w)}" data-q="${esc((w.name || w.title) + ' ' + (meta[1] || '')).toLowerCase()}">
+        <div class="wg-prev">${prev(w)}</div>
+        <div class="wg-text"><div class="wg-title">${esc(w.name || w.title)}</div>${meta[1] ? `<div class="wg-desc">${esc(meta[1])}</div>` : ''}
+        <div class="wg-tags">${w.id === cur ? '<span class="wg-tag cur">Aktuell</span>' : used.has(w.id) ? '<span class="wg-tag" title="Wählst du es hier, tauschen die beiden Plätze">Schon auf der Übersicht</span>' : ''}${meta[3] ? '<span class="wg-tag live"><i></i>Live</span>' : ''}</div></div>
+      </button>`;
+    };
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div><div class="modal-title">Inhalt wählen</div><div class="wg-sub">${KIND_LABEL[kind]} ${i + 1} · ${small ? 'Zahl mit Link' : 'Karte mit Inhalt'}</div></div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="wg-tools">
+        <input type="search" class="form-input" id="wg-q" placeholder="Suchen …" autocomplete="off" aria-label="Widgets durchsuchen" />
+        <div class="chip-row chip-row-scroll" id="wg-f" role="group" aria-label="Filter">${groups.map(([g, l], k) => `<button type="button" class="chip${k === 0 ? ' active' : ''}" data-g="${g}">${l}</button>`).join('')}</div>
+      </div>
+      <div class="wg-grid${small ? ' small' : ''}" id="wg-grid">${list.map(item).join('')}</div>
+      <div class="empty-inline" id="wg-empty" hidden>Nichts gefunden.</div>`);
+    const modal = m.querySelector('.modal'); modal.style.maxWidth = small ? '880px' : '920px'; modal.classList.add('wg-modal');
+    let g = 'all';
+    const filter = () => {
+      const q = m.querySelector('#wg-q').value.trim().toLowerCase(); let n = 0;
+      m.querySelectorAll('.wg-item').forEach(el => { const on = (g === 'all' || el.dataset.g === g) && (!q || el.dataset.q.includes(q)); el.hidden = !on; if (on) n++; });
+      m.querySelector('#wg-empty').hidden = !!n;
+    };
+    m.querySelector('#wg-q').addEventListener('input', filter);
+    m.querySelector('#wg-f').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; g = b.dataset.g; m.querySelectorAll('#wg-f .chip').forEach(c => c.classList.toggle('active', c === b)); filter(); });
+    m.querySelector('#wg-grid').addEventListener('click', e => { const b = e.target.closest('.wg-item'); if (!b) return; setSlot(kind, i, b.dataset.id); close(); });
+    setTimeout(() => { const c = m.querySelector('.wg-item.current'); if (c) c.focus(); }, 60);
+  }
+
+  // Drag & Drop zum Tauschen im Anpassen-Modus
+  (function dashDnd() {
+    let from = null;
+    ['stats-grid', 'dash-grid'].forEach(boxId => {
+      const box = document.getElementById(boxId);
+      box.addEventListener('dragstart', e => { const s = e.target.closest('[data-slot]'); if (!editing || !s) return; from = s.dataset.slot; s.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', from); });
+      box.addEventListener('dragend', () => { from = null; document.querySelectorAll('.dragging,.drop-target').forEach(x => x.classList.remove('dragging', 'drop-target')); });
+      box.addEventListener('dragover', e => { const s = e.target.closest('[data-slot]'); if (!from || !s || (from.startsWith('small')) !== (s.dataset.slot.startsWith('small'))) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; document.querySelectorAll('.drop-target').forEach(x => x !== s && x.classList.remove('drop-target')); if (s.dataset.slot !== from) s.classList.add('drop-target'); });
+      box.addEventListener('drop', e => { const s = e.target.closest('[data-slot]'); if (!from || !s) return; e.preventDefault(); const a = from; from = null; swapSlots(a, s.dataset.slot); });
+    });
+  })();
+
+  function toggleEdit(on) {
+    editing = on;
+    document.querySelector('main').classList.toggle('dash-editing', on);
+    document.getElementById('dash-actions').hidden = on;
+    document.getElementById('dash-edit-actions').hidden = !on;
+    document.getElementById('dash-edit-hint').hidden = !on;
+    document.getElementById('stats-grid').dataset.sig = ''; document.getElementById('dash-grid').dataset.sig = '';
+    render();
+    if (!on) showToast('Übersicht gespeichert', 'success');
+  }
+  async function resetLayout() {
+    layout = normLayout(null);
+    try { await api.put('/api/me/dashboard', { layout: null }); } catch (e) {}
+    render();
+    showToast('Standard wiederhergestellt', 'success');
+  }
+
+  async function returnThing(type, id, name) {
+    try {
+      if (!(await returnWithCheck(type, id, name))) return;
+      showToast(`„${name}“ zurückgegeben`, 'success');
+      loadDashboard();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // So viele Einträge zeigen, wie ohne Scrollen in die Karte passen (mindestens 1)
+  function fitDashboard() {
+    const rowsAll = document.querySelectorAll('.dash-fit .list-row');
+    if (editing || !window.matchMedia('(min-width: 1100px) and (min-height: 640px)').matches) {
+      // Handy/Tablet: Karten untereinander – je Liste höchstens 5 Einträge, damit die Seite nicht endlos wird
+      document.querySelectorAll('#dash-grid .dash-body').forEach(box => box.querySelectorAll('.list-group > .list-row').forEach((r, i) => { r.style.display = i < 5 || editing ? '' : 'none'; }));
+      return;
+    }
+    document.querySelectorAll('#dash-grid .dash-body').forEach(box => {
+      const rows = [...box.querySelectorAll('.list-group > .list-row')];
+      rows.forEach(r => { r.style.display = ''; });
+      let shown = rows.length;
+      while (shown > 1 && box.scrollHeight > box.clientHeight + 1) { rows[--shown].style.display = 'none'; }
+    });
+  }
+  let fitTimer = null;
+  window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(fitDashboard, 80); });
+
+  let layoutLoaded = false, greetText = '';
+  async function loadDashboard(silent) {
+    try {
+      const me = getCurrentUser();
+      const [d, sp, lay] = await Promise.all([
+        api.get('/api/dashboard'),
+        api.get('/api/specs/status').catch(() => ({ pending: [] })),
+        layoutLoaded ? Promise.resolve(null) : api.get('/api/me/dashboard').catch(() => ({ layout: null }))
+      ]);
+      if (lay) { layout = normLayout(lay.layout); layoutLoaded = true; }
+      d.specs = sp;
+      data = d;
+      fixLayout();
+      const td = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+      if (me) { // Spruch einmal pro Seitenaufruf wählen, damit er beim stillen Aktualisieren nicht wechselt
+        if (!greetText) { const hour = new Date().getHours(); try { greetText = window.WAWI_GREET.pick({ name: me.name, projects: d.projects || [] }); } catch (e) { greetText = (hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hallo' : 'Guten Abend') + ', ' + me.name; } }
+        document.getElementById('greeting').textContent = `${greetText} · ${td}`;
+      }
+      render();
+    } catch (e) {
+      if (!silent) showToast('Fehler beim Laden: ' + e.message, 'error');
+    }
+  }
+
+  loadDashboard();
+  // Beim Zurückkehren zur Seite (z. B. vom Scanner) aktuell halten
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !editing) loadDashboard(); });
+  // Live: alle 30 Sekunden still aktualisieren (nicht im Anpassen-Modus und nicht bei offenem Fenster)
+  setInterval(() => { if (!document.hidden && !editing && !document.querySelector('.modal-overlay') && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.ds-root'))) loadDashboard(true); }, 30000);
+</script>
+</body>
+</html>

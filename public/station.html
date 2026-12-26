@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Lager-Station – TechWaWi</title>
+  <meta name="description" content="Artikel per Scan aus dem Lager aus- oder einbuchen." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/vendor/html5-qrcode.min.js"></script><!-- html5-qrcode 2.3.8 (Apache-2.0), lokal statt CDN -->
+  <style>
+    .st-wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .st-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .st-loc { flex: 1; min-width: 0; }
+    .st-loc h1 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
+    .st-loc .muted { font-size: 13px; }
+    .st-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .st-mode button { border: 2px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius); padding: 16px 10px; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .st-mode button .icon { width: 22px; height: 22px; }
+    .st-mode button[data-mode="out"].active { background: var(--orange-soft, #ff9f0a22); border-color: var(--orange, #ff9f0a); color: var(--orange-text, #b86e00); }
+    .st-mode button[data-mode="in"].active { background: var(--green-soft, #30d15822); border-color: var(--green, #30d158); color: var(--green-text, #1e8e3e); }
+    .st-cam { border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
+    #st-reader { width: 100%; }
+    #st-reader video { border-radius: var(--radius); }
+    .st-input { display: flex; gap: 8px; }
+    .st-input input { flex: 1; font-size: 17px; min-height: 48px; }
+    .st-banner { border-radius: var(--radius); padding: 16px; display: flex; gap: 14px; align-items: center; background: var(--surface2); min-height: 76px; border: 2px solid transparent; }
+    .st-banner.ok { background: var(--green-soft, #30d15822); border-color: var(--green, #30d158); }
+    .st-banner.warn { background: var(--orange-soft, #ff9f0a22); border-color: var(--orange, #ff9f0a); }
+    .st-banner.error { background: var(--red-soft, #ff453a22); border-color: var(--red, #ff453a); }
+    .st-banner .st-ic { width: 40px; height: 40px; flex: none; display: flex; align-items: center; justify-content: center; }
+    .st-banner .st-ic svg { width: 34px; height: 34px; }
+    .st-banner .st-t { font-weight: 700; font-size: 17px; overflow-wrap: anywhere; }
+    .st-banner .st-m { font-size: 14px; color: var(--text-dim, var(--text-muted)); }
+    .st-banner.pulse { animation: stPulse .35s ease-out; }
+    @keyframes stPulse { from { transform: scale(.97); } to { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .st-banner.pulse { animation: none; } }
+    .st-log { display: flex; flex-direction: column; gap: 6px; }
+    .st-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); font-size: 14px; }
+    .st-row .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .st-row.ok .dot { background: var(--green, #30d158); } .st-row.warn .dot { background: var(--orange, #ff9f0a); } .st-row.error .dot { background: var(--red, #ff453a); }
+    .st-row .n { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+    .st-row .s { font-size: 12px; color: var(--text-muted); }
+    .st-sum { display: flex; gap: 8px; flex-wrap: wrap; }
+    .st-opts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .st-opts label { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+    .st-opts select { flex: 1; min-width: 180px; font-size: 16px; min-height: 44px; }
+    .st-prog { height: 8px; border-radius: 4px; background: var(--fill, var(--surface2)); overflow: hidden; }
+    .st-prog span { display: block; height: 100%; background: var(--green, #30d158); transition: width .3s; }
+    .st-list { display: flex; flex-direction: column; gap: 6px; }
+    .st-list .st-row .tag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; flex: none; }
+    .st-row.s-open .tag { background: var(--fill, #8883); color: var(--text-muted); }
+    .st-row.s-packed .tag { background: var(--orange-soft, #ff9f0a22); color: var(--orange-text, #b86e00); }
+    .st-row.s-back .tag { background: var(--green-soft, #30d15822); color: var(--green-text, #1e8e3e); }
+    .st-row.s-back { opacity: .65; }
+  </style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="st-wrap" id="st-root"><div class="loading-overlay"><div class="loading-spinner"></div></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('scan');
+  const qs = new URLSearchParams(location.search);
+  const locId = qs.get('loc'), projId = qs.get('project');
+  let project = null, projects = [], locations = [], projectId = projId || '', retLoc = '';
+  try { retLoc = localStorage.getItem('wawi_return_loc') || ''; } catch (e) {}
+  let loc = null, mode = 'out', scanner = null, scanning = false, last = { code: '', t: 0 }, busy = false, log = [];
+  try { mode = sessionStorage.getItem('wawi_station_mode') === 'in' ? 'in' : 'out'; } catch (e) {}
+
+  function beep(ok) {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      const ctx = beep.ctx || (beep.ctx = new C()), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = ok === 'ok' ? 880 : ok === 'warn' ? 520 : 220; g.gain.value = 0.08;
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + (ok === 'error' ? 0.35 : 0.14));
+    } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(ok === 'ok' ? 50 : [90, 50, 90]);
+  }
+
+  async function init() {
+    try {
+      if (projId) {
+        [project, locations] = await Promise.all([api.get(`/api/projects/${encodeURIComponent(projId)}`), api.get('/api/locations')]);
+        if (!locations.some(l => l.id === retLoc)) retLoc = '';
+        document.title = `${project.name} – Packen & Zurück`;
+      } else {
+        loc = await api.get(`/api/locations/${encodeURIComponent(locId || '')}/station`);
+        try { projects = (await api.get('/api/projects')).filter(p => p.status === 'active'); } catch (e) {}
+        document.title = `${loc.name} – Lager-Station`;
+      }
+    } catch (e) { document.getElementById('st-root').innerHTML = `<div class="empty-state"><div class="empty-title">${projId ? 'Projekt' : 'Lager'} nicht gefunden</div><div class="empty-text">${esc(e.message)}</div><a href="/scan.html" class="btn btn-secondary">Zum Scanner</a></div>`; return; }
+    try { log = JSON.parse(sessionStorage.getItem(LOGK) || '[]'); } catch (e) { log = []; }
+    renderShell(); refreshBanner();
+  }
+
+  const OUT = () => project ? 'Packen' : 'Ausbuchen', IN = () => project ? 'Zurückbuchen' : 'Einbuchen';
+  const optHtml = (list, sel, empty) => `<option value="">${esc(empty)}</option>` + list.map(x => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+  function renderOpts() {
+    const el = document.getElementById('st-opts'); if (!el) return;
+    if (project && mode === 'in') {
+      el.innerHTML = `<label for="ret-loc">Einbuchen in:</label><select class="form-select" id="ret-loc" onchange="setRetLoc(this.value)">${optHtml(locations, retLoc, 'Lager wählen …')}</select>`;
+    } else if (!project && mode === 'out' && projects.length) {
+      el.innerHTML = `<label for="for-proj">Für Projekt:</label><select class="form-select" id="for-proj" onchange="projectId=this.value">${optHtml(projects, projectId, 'ohne Projekt')}</select>`;
+    } else el.innerHTML = '';
+  }
+  function setRetLoc(v) { retLoc = v; try { localStorage.setItem('wawi_return_loc', v); } catch (e) {} const i = document.getElementById('st-code'); if (i) i.focus(); }
+
+  function renderShell() {
+    const me = getCurrentUser();
+    document.getElementById('st-root').innerHTML = `
+      <div class="st-head">
+        <span class="avatar-emoji" style="width:48px;height:48px;flex:none;background:var(--accent-soft, var(--fill));color:var(--accent)">${icon(project ? 'project' : 'pin')}</span>
+        <div class="st-loc"><h1>${esc(project ? project.name : loc.name)}</h1><div class="muted" id="st-count"></div></div>
+        <div title="Angemeldet als ${esc(me ? me.name : '')}" style="display:flex;align-items:center;gap:8px">${me ? renderUserChip(me) : ''}</div>
+      </div>
+      ${project ? `<a class="link" style="font-size:13px" href="/project-detail.html?id=${encodeURIComponent(project.id)}">← Zum Projekt</a>` : ''}
+      ${project ? '<div class="st-prog" aria-hidden="true"><span id="st-prog" style="width:0"></span></div>' : ''}
+      <div class="st-mode" role="group" aria-label="Buchungsart">
+        <button type="button" data-mode="out" onclick="setMode('out')">${icon('arrowOut')} ${OUT()}</button>
+        <button type="button" data-mode="in" onclick="setMode('in')">${icon('arrowIn')} ${IN()}</button>
+      </div>
+      <div class="st-opts" id="st-opts"></div>
+      <div class="st-banner" id="st-banner" role="status" aria-live="polite"><span class="st-ic" style="color:var(--text-muted)">${icon('scan')}</span><div><div class="st-t" id="st-t">Bereit</div><div class="st-m" id="st-m"></div></div><button type="button" class="btn btn-secondary btn-sm" id="st-undo" style="display:none;margin-left:auto;flex:none" onclick="undoScan(0)">Rückgängig</button></div>
+      <form class="st-input" onsubmit="onManual(event)">
+        <input class="form-input" id="st-code" placeholder="Scannen oder Code / Seriennummer eingeben" autocomplete="off" autocapitalize="off" enterkeyhint="send" inputmode="none" aria-label="Code" />
+        <button class="btn btn-secondary btn-icon" type="button" onclick="showKeyboard()" title="Tastatur einblenden" aria-label="Tastatur einblenden">${icon('keyboard')}</button>
+        <button class="btn btn-primary" type="submit">OK</button>
+      </form>
+      <div>
+        <div style="display:flex;gap:10px;margin-bottom:10px">
+          <button class="btn btn-secondary" id="cam-btn" onclick="toggleCam()">${icon('scan')} Kamera starten</button>
+          <span class="form-hint" style="align-self:center">Funktioniert auch mit USB-/Bluetooth-Scannern im Eingabefeld.</span>
+        </div>
+        <div class="st-cam" id="cam-wrap" style="display:none"><div id="st-reader"></div></div>
+      </div>
+      <div class="st-sum" id="st-sum"></div>
+      <div class="st-list" id="st-plist"></div>
+      <div class="st-log" id="st-log"></div>`;
+    setMode(mode, true);
+    renderLog();
+    document.getElementById('st-code').focus();
+  }
+
+  function projState(pi) { return pi.return_status === 'returned' ? 'back' : (pi.out_by && pi.out_project === project.id ? 'packed' : 'open'); }
+  // Freie Positionen haben keinen QR-Code: hier antippen statt scannen
+  const frees = () => (project.entries || []).filter(e => e.kind === 'material');
+  const freeState = e => !e.state ? 'open' : e.state === 'out' ? 'packed' : 'back';
+  async function tapFree(id, state) {
+    if (busy) return; busy = true;
+    try { await api.post(`/api/projects/${encodeURIComponent(project.id)}/entries/${encodeURIComponent(id)}/state`, { state }); project = await api.get(`/api/projects/${encodeURIComponent(project.id)}`); beep('ok'); refreshBanner(); }
+    catch (e) { showToast(e.message, 'error'); }
+    busy = false;
+  }
+  function refreshBanner() {
+    if (project) {
+      const its = [...(project.items || []), ...frees()], c = { open: 0, packed: 0, back: 0 };
+      its.forEach(pi => c[pi.kind ? freeState(pi) : projState(pi)]++);
+      const cnt = document.getElementById('st-count');
+      cnt.textContent = !its.length ? 'Noch nichts auf der Packliste – gescannte Artikel werden als Nachtrag ergänzt.' : mode === 'out' ? `${c.packed} von ${its.length} gepackt` : `${c.back} von ${c.packed + c.back} zurück`;
+      const done = mode === 'out' ? c.packed : c.back, tot = mode === 'out' ? its.length : (c.packed + c.back);
+      document.getElementById('st-prog').style.width = (tot ? Math.round(done / tot * 100) : 0) + '%';
+      const order = { open: mode === 'out' ? 0 : 2, packed: mode === 'out' ? 1 : 0, back: 3 };
+      const lab = { open: 'offen', packed: 'gepackt', back: 'zurück' };
+      document.getElementById('st-plist').innerHTML = (project.items || []).slice().sort((a, b) => order[projState(a)] - order[projState(b)] || String(a.item_name || a.case_name).localeCompare(String(b.item_name || b.case_name), 'de')).map(pi => {
+        const st = projState(pi);
+        return `<div class="st-row s-${st}"><span class="n">${esc(pi.item_name || pi.case_name || 'Eintrag')}${pi.is_extra ? ' <span class="badge badge-warning">Nachtrag</span>' : ''}${pi.serial_number ? `<span class="s" style="display:block;font-weight:400">SN ${esc(pi.serial_number)}</span>` : ''}</span><span class="tag">${lab[st]}</span></div>`;
+      }).join('') + (frees().length ? `<div class="form-hint" style="margin-top:8px">Freie Positionen (nicht im System): antippen statt scannen</div>` + frees().map(e => {
+        const st = freeState(e), next = mode === 'out' ? (st === 'open' ? ['out', 'Packen'] : null) : (st === 'packed' ? ['returned', 'Zurück'] : null);
+        return `<div class="st-row s-${st}"><span class="n">${e.qty > 1 ? e.qty + '× ' : ''}${esc(e.title)}${e.body ? `<span class="s" style="display:block;font-weight:400">${esc(e.body)}</span>` : ''}</span>${next ? `<button type="button" class="btn btn-primary btn-sm" onclick="tapFree('${esc(e.id)}', '${next[0]}')">${next[1]}</button>` : `<span class="tag">${lab[st]}</span>`}</div>`;
+      }).join('') : '');
+    } else {
+      document.getElementById('st-count').textContent = `${loc.in_stock} im Lager · ${loc.item_count} zugeordnet${loc.owner_name ? ' · ' + loc.owner_name : ''}`;
+    }
+    renderOpts();
+  }
+
+  function setMode(m, silent) {
+    mode = m; try { sessionStorage.setItem('wawi_station_mode', m); } catch (e) {}
+    document.querySelectorAll('.st-mode button').forEach(b => { b.classList.toggle('active', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
+    const msg = project
+      ? (m === 'out' ? 'Artikel oder Cases scannen – sie werden auf dieses Projekt gepackt.' : 'Zuerst oben das Lager wählen, dann scannen – die Artikel werden dort eingebucht.')
+      : (m === 'out' ? 'Artikel oder Cases scannen – sie werden auf dich ausgebucht.' : 'Artikel oder Cases scannen – sie werden eingebucht und diesem Lager zugeordnet.');
+    show({ level: '', title: m === 'out' ? OUT() : IN(), message: msg }, true);
+    if (typeof refreshBanner === 'function' && (project || loc)) refreshBanner();
+    const i = document.getElementById('st-code'); if (i && !silent) i.focus();
+  }
+
+  function show(r, quiet) {
+    const b = document.getElementById('st-banner'); if (!b) return;
+    b.className = 'st-banner ' + (r.level || '');
+    const ic = r.level === 'ok' ? 'check' : r.level === 'warn' ? 'alert' : r.level === 'error' ? 'x' : 'scan';
+    const col = r.level === 'ok' ? 'var(--green-text, #1e8e3e)' : r.level === 'warn' ? 'var(--orange-text, #b86e00)' : r.level === 'error' ? 'var(--red-text, #d70015)' : 'var(--text-muted)';
+    b.querySelector('.st-ic').style.color = col; b.querySelector('.st-ic').innerHTML = icon(ic);
+    document.getElementById('st-t').textContent = r.title; document.getElementById('st-m').textContent = r.message || '';
+    document.getElementById('st-undo').style.display = r.undo ? '' : 'none';
+    if (!quiet && r.level) { void b.offsetWidth; b.classList.add('pulse'); }
+  }
+
+  function renderLog() {
+    const done = l => l.level !== 'error' && !l.undone && !/^(Schon|Liegt im|Nicht mitgenommen|Nicht gebucht|Davon ist)/.test(l.message || '');
+    const out = log.filter(l => l.mode === 'out' && done(l)).length, inn = log.filter(l => l.mode === 'in' && done(l)).length;
+    document.getElementById('st-sum').innerHTML = log.length ? `<span class="status-badge status-checkedout">${out} ${project ? 'gepackt' : 'ausgebucht'}</span><span class="status-badge status-available">${inn} ${project ? 'zurück' : 'eingebucht'}</span>` : '';
+    document.getElementById('st-log').innerHTML = log.slice(0, 40).map((l, k) => `<div class="st-row ${l.level}" ${l.undone ? 'style="opacity:.55"' : ''}><span class="dot"></span><span class="n">${esc(l.title)}<span class="s" style="display:block;font-weight:400">${esc(l.mode === 'out' ? (project || l.packed ? 'Gepackt' : 'Ausgebucht') : (project ? 'Zurück' : 'Eingebucht'))} · ${l.undone ? 'zurückgenommen' : esc(l.message)}</span></span>${l.undo ? `<button type="button" class="btn btn-ghost btn-sm" onclick="undoScan(${k})">Rückgängig</button>` : ''}<span class="s">${esc(l.time)}</span></div>`).join('');
+  }
+
+  async function post(code, flags) {
+    const body = { code, mode, ...flags };
+    if (project) { body.project_id = project.id; if (mode === 'in') body.location_id = retLoc; }
+    else if (mode === 'out' && projectId) body.project_id = projectId;
+    return api.post(`/api/locations/${encodeURIComponent(loc ? loc.id : '_')}/station`, body);
+  }
+  async function handle(code) {
+    code = String(code || '').trim(); if (!code || busy) return;
+    if (project && mode === 'in' && !retLoc) { show({ level: 'error', title: 'Lager wählen', message: 'Bitte oben zuerst das Lager wählen, in das eingebucht wird.' }); beep('error'); return; }
+    const now = Date.now(); const key = mode + '|' + code; if (key === last.code && now - last.t < 2500) return; // Doppel-Scan unterdrücken
+    last = { code: key, t: now }; busy = true;
+    try {
+      const flags = {}; let r = await post(code, flags);
+      while (r.level === 'ask' || r.level === 'qty') { // mehrere Rückfragen nacheinander möglich (Nachtrag, defekt, Menge)
+        beep('warn');
+        if (r.level === 'qty') { const n = await askQty(r); if (!n) { r = { level: 'warn', title: r.title, message: 'Nicht gebucht.' }; break; } flags.qty = n; }
+        else if (await askConfirm(`${r.title}\n\n${r.message}`)) flags[r.confirm || 'add_extra'] = true;
+        else { r = { level: 'warn', title: r.title, message: 'Nicht mitgenommen.' }; break; }
+        r = await post(code, flags);
+      }
+      show(r); beep(r.level);
+      log.unshift({ ...r, mode, time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }); renderLog();
+      if (project) project = await api.get(`/api/projects/${encodeURIComponent(project.id)}`);
+      else loc = { ...loc, ...(await api.get(`/api/locations/${encodeURIComponent(loc.id)}/station`)) };
+      refreshBanner();
+    } catch (e) { show({ level: 'error', title: code, message: e.message }); beep('error'); }
+    busy = false; saveLog();
+  }
+  function askQty(r) {
+    return new Promise(done => {
+      const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${esc(r.title)}</div><button class="modal-close" aria-label="Schließen" data-x>×</button></div>
+        <form class="modal-form"><div class="form-group"><label class="form-label" for="aq">${mode === 'out' ? 'Wie viele mitnehmen?' : 'Wie viele kommen zurück?'}</label><input class="form-input" id="aq" type="number" inputmode="numeric" min="1" max="${r.max}" value="${r.value}"><div class="form-hint">${esc(r.message)}</div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-x>Abbrechen</button><button class="btn btn-primary" type="submit">Buchen</button></div></form>`);
+      let fin = false; const end = v => { if (fin) return; fin = true; clearInterval(t); done(v); if (m.isConnected) close(); };
+      m.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', () => end(0)));
+      m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); end(parseInt(m.querySelector('#aq').value, 10) || 0); });
+      const t = setInterval(() => { if (!m.isConnected || !m.classList.contains('open') && fin) end(0); }, 300); // Escape oder Tippen daneben
+      setTimeout(() => m.querySelector('#aq').select(), 60);
+    });
+  }
+  // Scanliste übersteht das Neuladen (nur dieses Gerät, bis zum Schließen des Tabs)
+  const LOGK = 'wawi_station_log_' + (projId || locId || '');
+  function saveLog() { try { sessionStorage.setItem(LOGK, JSON.stringify(log.slice(0, 40))); } catch (e) {} }
+  async function undoScan(k) {
+    const l = log[k]; if (!l || !l.undo || busy) return; busy = true;
+    try {
+      await api.post(`/api/locations/${encodeURIComponent(loc ? loc.id : '_')}/station/undo`, { undo: l.undo });
+      l.undo = null; l.undone = true; last = { code: '', t: 0 }; show({ level: 'ok', title: l.title, message: 'Scan zurückgenommen.' }); beep('ok');
+      if (project) project = await api.get(`/api/projects/${encodeURIComponent(project.id)}`); else loc = { ...loc, ...(await api.get(`/api/locations/${encodeURIComponent(loc.id)}/station`)) };
+      refreshBanner();
+    } catch (e) { if (e.status === 410 || e.status === 409) l.undo = null; showToast(e.message, 'error', 6000); }
+    busy = false; renderLog(); saveLog(); const i = document.getElementById('st-code'); if (i) i.focus();
+  }
+  // Standardmäßig keine Bildschirmtastatur (Scanner-Eingabe läuft trotzdem); per Button bei Bedarf einblenden
+  function showKeyboard() { const i = document.getElementById('st-code'); i.setAttribute('inputmode', 'text'); i.blur(); setTimeout(() => i.focus(), 30); }
+  function onManual(e) { e.preventDefault(); const i = document.getElementById('st-code'); const v = i.value; i.value = ''; handle(v); i.focus(); }
+
+  async function toggleCam() {
+    const btn = document.getElementById('cam-btn'), wrap = document.getElementById('cam-wrap');
+    if (scanning) { try { await scanner.stop(); } catch (e) {} scanning = false; wrap.style.display = 'none'; btn.innerHTML = `${icon('scan')} Kamera starten`; return; }
+    if (typeof Html5Qrcode === 'undefined') { showToast('Die Scanner-Komponente konnte nicht geladen werden.', 'error'); return; }
+    try {
+      wrap.style.display = ''; scanner = new Html5Qrcode('st-reader');
+      await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 240 } }, t => handle(t), () => {});
+      scanning = true; btn.innerHTML = `${icon('x')} Kamera stoppen`;
+    } catch (e) { wrap.style.display = 'none'; showToast('Kamera konnte nicht gestartet werden: ' + (e && e.message ? e.message : e), 'error', 6000); }
+  }
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Case-Detail – TechWaWi</title>
+  <meta name="description" content="Details und Inhalt eines Cases." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="breadcrumb">
+      <a href="/cases.html" data-cl-tpl="{p}">Cases</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-name">Laden...</span>
+    </div>
+    <div id="page-content">
+      <div class="loading-overlay"><div class="loading-spinner"></div> Laden...</div>
+    </div>
+  </main>
+</div>
+
+
+<!-- Add item to case modal -->
+<div class="modal-overlay" id="add-item-modal" onclick="if(event.target===this)closeAddItem()">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title">Artikel hinzufügen</div>
+      <button class="modal-close" onclick="closeAddItem()">×</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px" data-cl-tpl="Wähle einen Artikel, der zu diesem {s} gehören soll:">Wähle einen Artikel:</p>
+    <div class="search-input-wrapper" style="margin-bottom:12px">
+      <span class="search-icon"><i data-icon="search"></i></span>
+      <input type="search" class="search-input" id="add-item-search" placeholder="Artikel suchen..." oninput="filterAddItems()" />
+    </div>
+    <div id="add-item-list" style="max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:8px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeAddItem()">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/bulk-card.js"></script>
+<script src="/js/reserve.js"></script>
+<script src="/js/labelprinter.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/rental-card.js"></script>
+<script>
+  initSidebar('cases');
+  const caseId = new URLSearchParams(window.location.search).get('id');
+  let currentCase = null;
+  let freeItems = [];
+  PartsUI.reload = () => loadCase();
+
+  DocsUI.reload = () => loadCase();
+  async function loadCase() {
+    try {
+      const c = await api.get(`/api/cases/${caseId}`);
+      currentCase = c;
+      document.getElementById('bc-name').textContent = c.name;
+      document.title = `${c.name} – TechWaWi`;
+      renderCase(c);
+      RentalCard.mount('rental-card', 'case', c.id);
+      drawReservations(document.getElementById('res-list'), 'case', c.id); showGuideCard(document.getElementById('guide-card'), 'case', c.id);
+    } catch(e) {
+      document.getElementById('page-content').innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-icon="case"></i></div><div class="empty-title">Nicht gefunden</div><a href="/cases.html" class="btn btn-secondary">Zurück</a></div>`;
+    }
+  }
+
+  function renderCase(c) {
+    const st = getCaseStatus(c);
+    document.getElementById('page-content').innerHTML = `
+      <div class="detail-header">
+        <div class="detail-type-icon ${c.image_path ? 'case-has-img' : ''}" style="background:${esc(c.color)}26;color:${esc(c.color)}">${caseIconHtml(c)}</div>
+        <div style="flex:1">
+          <h1 class="detail-title">${esc(c.name)}</h1>
+          ${c.product_name ? `<div class="detail-sub">${esc(c.product_name)}</div>` : ''}
+          <div class="detail-sub">${c.location_name ? esc('Lagerort: ' + c.location_name) : 'Kein Lagerort – bitte über „Bearbeiten“ festlegen'}</div>
+          <span class="status-badge ${st.cls}">${st.label}</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" onclick="openReserve({ case_id: currentCase.id, name: currentCase.name }, () => drawReservations(document.getElementById('res-list'), 'case', currentCase.id))"><i data-icon="calendar"></i> Vormerken</button>
+          <a class="btn btn-secondary btn-sm" data-write href="/cases.html?edit=${encodeURIComponent(c.id)}"><i data-icon="edit"></i> Bearbeiten</a>
+        </div>
+      </div>
+      <div id="res-list"></div>
+
+      <div class="detail-layout">
+        <div>
+          <!-- Actions -->
+          <div class="card" style="margin-bottom:20px">
+            <div class="section-title" style="margin-bottom:16px">Schnellaktionen</div>
+            ${c.checked_out_by ? `
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px">Ausgecheckt von</div>
+                  ${renderUserChip(userFrom(c, 'checked_out_by_'))}
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:4px">seit ${timeAgo(c.checked_out_at)}</div>
+                </div>
+                <button class="btn btn-success btn-lg" onclick="returnCase()">Alles zurückgeben</button>
+              </div>
+            ` : `
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+                <span class="status-badge status-available" style="font-size:14px;padding:8px 16px">Verfügbar</span>
+                <button class="btn btn-primary btn-lg" onclick="checkoutCase()">Alles ausleihen</button>
+              </div>
+            `}
+          </div>
+
+          ${c.rack_u ? `<div class="card" style="margin-bottom:20px"><div class="section-header" style="margin-bottom:8px"><div class="section-title">Rack-Belegung · ${c.rack_u} HE${c.rack_depth ? ' · ' + c.rack_depth + ' cm' : ''}${c.rack_wheels ? ' · Rollen' : ''}</div><a class="btn btn-secondary btn-sm" href="/case-rack.html?id=${encodeURIComponent(c.id)}">Bearbeiten ›</a></div><iframe src="/case-rack.html?embed=1&id=${encodeURIComponent(c.id)}" title="Rack 3D" loading="lazy" style="width:100%;height:min(62vh,520px);border:0;border-radius:12px;background:var(--fill)"></iframe></div>` : ''}
+
+          <!-- Items in case -->
+          <div class="card">
+            <div class="section-header" style="margin-bottom:16px">
+              <div class="section-title">Artikel (${c.items.length + (c.bulk_items || []).reduce((n, b) => n + b.qty, 0)})</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="addBulk()">+ Menge</button><button class="btn btn-secondary btn-sm" onclick="openAddItem()">+ Artikel hinzufügen</button></div>
+            </div>
+            ${c.items.length === 0 && !(c.bulk_items || []).length
+              ? `<div class="empty-state" style="padding:20px"><div class="empty-icon"><i data-icon="box"></i></div><div class="empty-text">Noch keine Artikel enthalten.</div><button class="btn btn-primary" onclick="openAddItem()">+ Artikel hinzufügen</button></div>`
+              : `<div style="display:flex;flex-direction:column;gap:10px">
+                ${c.items.map(item => {
+                  const st = getItemStatus(item);
+                  return `
+                    <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface2);border-radius:var(--radius-sm);cursor:pointer" onclick="location.href='/item-detail.html?id=${esc(item.id)}'">
+                      ${itemThumb(item)}
+                      <div style="flex:1">
+                        <div style="font-weight:600;font-size:14px">${esc(item.name)}</div>
+                        ${item.serial_number ? `<div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)">SN: ${esc(item.serial_number)}</div>` : ''}
+                        ${(item.parts || []).length ? `<div style="font-size:12px;color:var(--text-muted);margin-top:2px">inkl. ${item.parts.map(p => (p.missing ? '⚠ ' : '') + partLabel(p)).join(', ')}</div>` : ''}
+                      </div>
+                      <span class="status-badge ${st.cls}">${st.label}</span>
+                      <button class="btn btn-secondary btn-sm btn-icon" onclick="event.stopPropagation();removeFromCase(${jsStr(item.id)}, ${jsStr(item.name)})" title="Entfernen" aria-label="Entfernen">${icon('x')}</button>
+                    </div>`;
+                }).join('')}
+                ${(c.bulk_items || []).map(b => `
+                    <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface2);border-radius:var(--radius-sm);cursor:pointer" onclick="location.href='/item-detail.html?id=${esc(b.item_id)}'">
+                      <div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(b.name)}</div><div style="font-size:12px;color:var(--text-muted)">Menge im ${esc(CL().s)}${b.out_for_case ? ` · ${b.out_for_case} unterwegs` : ''}</div></div>
+                      <span style="font-weight:700;font-size:16px">${b.qty}×</span>
+                      <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();bulkQty(${jsStr(b.item_id)}, ${jsStr(b.name)}, ${b.qty}, ${b.qty_total})">Ändern</button>
+                    </div>`).join('')}
+              </div>`
+            }
+          </div>
+
+          <div style="margin-top:20px">${PartsUI.card('case', c.id, c.parts || [], { title: 'Zubehör ohne QR-Code', placeholder: 'z. B. Gaffer-Tape, Putztuch', hint: 'Gehört zu diesem Set, ist aber kein Artikel. Geht mit raus und wird bei der Rückgabe auf Vollständigkeit geprüft.' })}</div>
+
+          <div style="margin-top:20px">${DocsUI.card('case', c.id, c.docs || [])}</div>
+
+          <div class="card" style="margin-top:20px">
+            <div class="section-title" style="margin-bottom:16px">Verlauf</div>
+            ${verlaufHtml(c.history, c.changes, 'Noch nie ausgeliehen oder geändert')}
+          </div>
+        </div>
+
+        <!-- QR Code sidebar -->
+        <div>
+          <div class="card" style="text-align:center">
+            <div class="section-title" style="margin-bottom:16px">QR-Code</div>
+            <div class="qr-container" style="margin:0 auto">
+              <img src="/api/qr/${encodeURIComponent(c.qr_code)}" alt="QR-Code" />
+              <div class="qr-label">${esc(c.qr_code)}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+              <button class="btn btn-secondary btn-sm" onclick="printQR()"><i data-icon="printer"></i> Etikett drucken</button>
+              ${c.rack_u ? `<a href="/case-rack.html?id=${encodeURIComponent(c.id)}" class="btn btn-primary btn-sm"><i data-icon="layers"></i> Rack-Belegung (${c.rack_u} HE)</a>` : ''}
+              <a href="/case-label.html?id=${encodeURIComponent(c.id)}" class="btn btn-secondary btn-sm"><i data-icon="tag"></i> Tour-Label gestalten</a>
+              <a href="/api/qr/${encodeURIComponent(c.qr_code)}/png" download="${esc(exportStable('png', 'QR-Code', c.qr_code, c.name))}" class="btn btn-secondary btn-sm"><i data-icon="download"></i> PNG herunterladen</a>
+            </div>
+          </div>
+
+          ${c.description ? `
+          <div class="card" style="margin-top:16px">
+            <div class="section-title" style="margin-bottom:8px">Beschreibung</div>
+            <p style="font-size:14px;color:var(--text-dim);line-height:1.6;white-space:pre-line">${esc(c.description)}</p>
+          </div>` : ''}
+          <div id="guide-card" style="margin-top:16px"></div>
+          <div id="rental-card" style="margin-top:16px"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  async function checkoutCase() {
+    openCheckoutModal(currentCase.name, async (userId) => {
+      try {
+        await api.post(`/api/cases/${caseId}/checkout`, { user_id: userId });
+        showToast(CL().s + ' ausgeliehen', 'success');
+        loadCase();
+      } catch(e) { showToast(e.message, 'error'); }
+    });
+  }
+
+  async function returnCase() {
+    try {
+      if (!(await returnWithCheck('case', caseId, currentCase.name))) return;
+      showToast(CL().s + ' zurückgegeben', 'success');
+      loadCase();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function removeFromCase(itemId, itemName) {
+    if (!await askConfirm(`„${itemName}“ aus ${CL().s} entfernen?`)) return;
+    try {
+      await api.put(`/api/items/${itemId}`, { case_id: null });
+      showToast('Entfernt', 'success');
+      loadCase();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function bulkQty(itemId, name, cur, total) {
+    const v = await askQty(`${name}: Menge im Case`, cur, total, 0);
+    if (v == null) return;
+    try { await api.put(`/api/items/${encodeURIComponent(itemId)}/bulk/case`, { case_id: caseId, qty: v }); loadCase(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  function askQty(title, def, max, min) {
+    return new Promise(res => {
+      const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${esc(title)}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+        <form class="modal-form"><div class="form-hint" style="text-align:center">Im Bestand sind ${max}. 0 nimmt die Menge heraus.</div>
+        <input class="form-input" id="aq" type="number" inputmode="numeric" min="${min}" max="${max}" value="${def}" style="text-align:center;font-size:22px;font-weight:700;margin:8px 0">
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div></form>`);
+      let done = false;
+      m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); done = true; const n = parseInt(m.querySelector('#aq').value, 10); close(); res(n >= 0 ? n : null); });
+      m.addEventListener('click', () => { if (!done) setTimeout(() => { if (!document.body.contains(m)) res(null); }, 300); });
+      setTimeout(() => m.querySelector('#aq').select(), 60);
+    });
+  }
+  async function addBulk() {
+    let list = []; try { list = (await api.get('/api/items?bulk=1')).filter(i => i.bulk && !i.deleted_at); } catch (e) { showToast(e.message, 'error'); return; }
+    if (!list.length) return showToast('Noch kein Mengenartikel angelegt. Beim Anlegen „Als Menge, ein QR“ wählen.', 'info');
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Mengenartikel hinzufügen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form"><div style="max-height:50vh;overflow:auto">${list.map(i => `<div style="display:flex;justify-content:space-between;padding:10px 4px;cursor:pointer;border-top:1px solid var(--border)" data-i="${esc(i.id)}"><span>${esc(i.name)}</span><span class="muted">${i.qty_total}×</span></div>`).join('')}</div></div>`);
+    m.addEventListener('click', async (e) => { const r = e.target.closest('[data-i]'); if (!r) return; close(); const it = list.find(x => x.id === r.dataset.i); const ex = (currentCase.bulk_items || []).find(b => b.item_id === it.id); const v = await askQty(`${it.name}: Menge im Case`, ex ? ex.qty : 1, it.qty_total, 0); if (v == null) return; try { await api.put(`/api/items/${encodeURIComponent(it.id)}/bulk/case`, { case_id: caseId, qty: v }); loadCase(); } catch (err) { showToast(err.message, 'error'); } });
+  }
+
+  async function openAddItem() {
+    try {
+      freeItems = await api.get('/api/items');
+    } catch (e) { showToast(e.message, 'error'); return; }
+    // Exclude items already in this case
+    freeItems = freeItems.filter(i => i.case_id !== caseId && !i.bulk);
+    document.getElementById('add-item-search').value = '';
+    renderAddItems(freeItems);
+    document.getElementById('add-item-modal').classList.add('open');
+  }
+
+  function filterAddItems() {
+    const q = document.getElementById('add-item-search').value.toLowerCase();
+    renderAddItems(freeItems.filter(i => i.name.toLowerCase().includes(q) || (i.serial_number || '').toLowerCase().includes(q)));
+  }
+
+  function renderAddItems(items) {
+    const list = document.getElementById('add-item-list');
+    if (items.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">Keine Artikel gefunden</div>';
+      return;
+    }
+    list.innerHTML = items.map(item => `
+      <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:var(--radius-sm)">
+        ${itemThumb(item)}
+        <div style="flex:1">
+          <div style="font-weight:600;font-size:14px">${esc(item.name)}</div>
+          <div style="font-size:11px;color:var(--text-muted)">${esc(item.category_name || '')} ${item.serial_number ? '· SN: ' + esc(item.serial_number) : ''}${item.case_name ? ' · aktuell in ' + esc(item.case_name) : ''}</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addItemToCase(${jsStr(item.id)}, ${jsStr(item.name)})">Hinzufügen</button>
+      </div>
+    `).join('');
+  }
+
+  async function addItemToCase(itemId, itemName) {
+    try {
+      await api.put(`/api/items/${itemId}`, { case_id: caseId });
+      freeItems = freeItems.filter(i => i.id !== itemId);
+      renderAddItems(freeItems);
+      showToast(`„${itemName}“ hinzugefügt`, 'success');
+      loadCase();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  function closeAddItem() { document.getElementById('add-item-modal').classList.remove('open'); }
+
+  function printQR() {
+    const c = currentCase;
+    LabelPrinter.open([{ code: c.qr_code, title: c.name, nr: '', sub: c.product_name ? String(c.product_name).slice(0, 40) : '' }], { legacy: legacyPrintQR });
+  }
+  function legacyPrintQR() {
+    const win = window.open('', '_blank');
+    win.document.write(`
+      <html><head><title>QR – ${esc(currentCase.name)}</title>
+      <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; padding: 20px; }
+        .label { border: 2px solid #ccc; padding: 16px; border-radius: 12px; text-align: center; width: 220px; }
+        img { width: 180px; height: 180px; }
+        h2 { font-size: 14px; margin: 8px 0 4px; }
+        p { font-size: 10px; color: #666; margin: 0; font-family: monospace; }
+      </style></head>
+      <body>
+        <div class="label">
+          <img src="/api/qr/${encodeURIComponent(currentCase.qr_code)}/png" />
+          <h2>${esc((currentCase.icon ? currentCase.icon + ' ' : '') + currentCase.name)}</h2>
+          <p>${esc(currentCase.qr_code)}</p>
+          <p>${currentCase.items.length} Artikel</p>
+        </div>
+        <script>window.onload = () => window.print();<\/script>
+      </body></html>
+    `);
+  }
+
+  loadCase();
+</script>
+</body>
+</html>

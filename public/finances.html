@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Finanzen – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<style>
+  :root { --series-1: #2a78d6; --series-2: #eb6834; }
+  [data-theme="dark"] { --series-1: #3987e5; --series-2: #d95926; }
+  .fin-form { display: grid; grid-template-columns: 140px 176px 104px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+  .fin-form .form-label { font-size: 11.5px; }
+  /* Art der Buchung: drei gleich breite Felder, nie ein Scrollbalken – egal bei welcher Breite oder Schriftart */
+  #f-type { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; width: 100%; }
+  #f-type .segmented-item { min-width: 0; padding: 6px 4px; overflow: hidden; text-overflow: ellipsis; }
+  .fin-more { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; align-items: center; }
+  .amt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; text-align: right; }
+  .amt.in { color: var(--green-text); }
+  .type-pill { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 6px; background: var(--fill); color: var(--text-dim); white-space: nowrap; }
+  .type-pill.einnahme { background: var(--green-soft); color: var(--green-text); }
+  .type-pill.privatentnahme, .type-pill.privateinlage { background: var(--indigo-soft, var(--fill)); color: var(--indigo-text, var(--text-dim)); }
+  .month-head td { background: var(--surface2); font-weight: 650; font-size: 12.5px; padding-top: 9px; padding-bottom: 9px; }
+  .fin-table td { vertical-align: middle; }
+  .fin-table select { font: inherit; font-size: 12.5px; border: 1px solid transparent; background: transparent; color: var(--text-dim); border-radius: 6px; padding: 3px 4px; max-width: 180px; }
+  .fin-table select:hover, .fin-table select:focus { border-color: var(--border-hover); background: var(--surface); }
+  .bulkbar { position: sticky; bottom: 12px; z-index: 5; display: none; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 12px; background: var(--material-strong, var(--surface)); border: 1px solid var(--border-hover); box-shadow: var(--shadow); margin-top: 12px; }
+  .bulkbar.show { display: flex; }
+  .legend-inline .sw.s1 { background: var(--series-1); } .legend-inline .sw.s2 { background: var(--series-2); }
+  .chart .bar.s1, .chart .hit:hover + .bar.s1 { fill: var(--series-1); } .chart .bar.s2, .chart .hit:hover + .bar.s2 { fill: var(--series-2); }
+  .chart .hit:hover ~ .bar { opacity: 1; }
+  .cat-bars .meter > span { background: var(--series-1); } .cat-bars.out .meter > span { background: var(--series-2); }
+  .cat-bars.out .meter { background: color-mix(in srgb, var(--series-2) 14%, transparent); }
+  .imp-table td, .imp-table th { padding: 6px 8px; font-size: 12.5px; }
+  @media (max-width: 1100px) { .fin-form { grid-template-columns: 1fr 1fr; } .fin-form .span2 { grid-column: 1 / -1; } }
+  @media (max-width: 560px) { .fin-form > .form-group:nth-child(2) { grid-column: 1 / -1; } }
+  @media print {
+    .sidebar, .topbar-actions, .tabs-scroll, .toolbar, #entry-card, .bulkbar, .no-print, .mobile-nav { display: none !important; }
+    .main-content { margin: 0 !important; padding: 0 !important; max-width: none !important; }
+    .card, .kpi { box-shadow: none !important; break-inside: avoid; }
+  }
+</style>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:1400px">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Finanzen</h1>
+        <p class="page-subtitle" id="subtitle">Einnahmen-Überschuss-Rechnung</p>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-secondary" href="/team.html">Team-Kasse</a>
+        <select class="filter-select" id="year" aria-label="Jahr"></select>
+        <div class="menu-wrap">
+          <button class="btn btn-secondary btn-icon" id="more-btn" aria-label="Weitere Aktionen"><i data-icon="menu"></i></button>
+          <div class="menu" id="more-menu">
+            <button onclick="openImport()"><i data-icon="upload"></i> Excel importieren …</button>
+            <button onclick="openCategories()"><i data-icon="tag"></i> Kategorien …</button>
+            <button onclick="exportCsv()"><i data-icon="download"></i> CSV-Export (Jahr)</button>
+            <button onclick="printSummary()"><i data-icon="printer"></i> Jahresübersicht drucken</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-row" id="kpis"></div>
+
+    <div class="tabs-scroll">
+      <div class="segmented" role="tablist" id="tabs">
+        <button class="segmented-item active" data-tab="entries" role="tab">Buchungen</button>
+        <button class="segmented-item" data-tab="report" role="tab">Auswertung</button>
+      </div>
+    </div>
+
+    <section id="tab-entries">
+      <div class="card" id="entry-card" style="margin-bottom:16px">
+        <form id="entry-form" autocomplete="off">
+          <div class="fin-form">
+            <div class="form-group"><label class="form-label" for="f-date">Datum</label><input type="date" class="form-input" id="f-date" required /></div>
+            <div class="form-group"><label class="form-label">Art</label>
+              <div class="segmented" id="f-type" style="width:100%">
+                <button type="button" class="segmented-item" data-t="einnahme">Ein</button>
+                <button type="button" class="segmented-item active" data-t="ausgabe">Aus</button>
+                <button type="button" class="segmented-item" data-t="privatentnahme" title="Privatentnahme">Privat</button>
+              </div></div>
+            <div class="form-group"><label class="form-label" for="f-amount">Betrag (€)</label><input class="form-input" id="f-amount" inputmode="decimal" placeholder="0,00" required style="text-align:right" /></div>
+            <div class="form-group span2"><label class="form-label" for="f-desc">Beschreibung</label><input class="form-input" id="f-desc" placeholder="z. B. Rechnung 2025-014, Tanken" /></div>
+            <div class="form-group"><label class="form-label" for="f-cp">Shop / Kunde</label><input class="form-input" id="f-cp" list="cp-list" /></div>
+            <div class="form-group"><label class="form-label" for="f-cat">Kategorie</label><select class="form-select" id="f-cat"></select></div>
+            <button type="submit" class="btn btn-primary" id="f-save" style="margin-bottom:1px"><i data-icon="plus"></i> Buchen</button>
+          </div>
+          <div class="fin-more">
+            <input class="form-input" id="f-note" placeholder="Anmerkung (optional)" />
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;white-space:nowrap"><i data-icon="upload"></i> <span id="f-file-label">Beleg anhängen</span><input type="file" id="f-file" accept="application/pdf,image/*" hidden /></label>
+          </div>
+        </form>
+        <datalist id="cp-list"></datalist>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-input-wrapper grow">
+          <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+          <input type="search" class="search-input" id="q" placeholder="Beschreibung, Shop, Anmerkung …" />
+        </div>
+        <select class="filter-select" id="f-month" aria-label="Monat"><option value="">Alle Monate</option></select>
+        <select class="filter-select" id="f-ftype" aria-label="Art"><option value="">Alle Arten</option><option value="einnahme">Einnahmen</option><option value="ausgabe">Ausgaben</option><option value="privatentnahme">Privatentnahmen</option><option value="privateinlage">Privateinlagen</option></select>
+        <select class="filter-select" id="f-fcat" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
+      </div>
+      <div id="list"><div class="loading-overlay"><div class="loading-spinner"></div> Laden …</div></div>
+      <div class="bulkbar" id="bulkbar">
+        <strong id="bulk-count"></strong>
+        <select class="form-select" id="bulk-cat" style="width:auto"></select>
+        <button class="btn btn-secondary btn-sm" onclick="bulkCategory()">Kategorie setzen</button>
+        <button class="btn btn-secondary btn-sm" onclick="bulkType('privatentnahme')">Als Privatentnahme</button>
+        <button class="btn btn-secondary btn-sm" onclick="bulkType('ausgabe')">Als Ausgabe</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearSel()">Auswahl aufheben</button>
+      </div>
+    </section>
+
+    <section id="tab-report" hidden></section>
+  </main>
+</div>
+
+<!-- Bearbeiten -->
+<div class="modal-overlay" id="edit-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:560px">
+    <div class="modal-header"><div class="modal-title">Buchung bearbeiten</div><button class="modal-close" aria-label="Schließen" onclick="closeM('edit-modal')">×</button></div>
+    <form class="modal-form" id="edit-form"></form>
+  </div>
+</div>
+
+<!-- Import -->
+<div class="modal-overlay" id="import-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:980px">
+    <div class="modal-header"><div class="modal-title">Excel importieren</div><button class="modal-close" aria-label="Schließen" onclick="closeM('import-modal')">×</button></div>
+    <div id="import-body"></div>
+  </div>
+</div>
+
+<!-- Kategorien -->
+<div class="modal-overlay" id="cat-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:640px">
+    <div class="modal-header"><div class="modal-title">Kategorien</div><button class="modal-close" aria-label="Schließen" onclick="closeM('cat-modal')">×</button></div>
+    <p class="form-hint" style="margin-bottom:10px">Stichwörter (mit | getrennt) ordnen neue und importierte Buchungen automatisch zu. Wurde ein Shop schon einmal zugeordnet, gilt das für ihn künftig zuerst.</p>
+    <div id="cat-body"></div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('finances');
+  const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const TYPE = { einnahme: 'Einnahme', ausgabe: 'Ausgabe', privatentnahme: 'Privatentnahme', privateinlage: 'Privateinlage' };
+  const M = Billing.money;
+  let meta = null, entries = [], sum = null, year = String(new Date().getFullYear()), tab = 'entries', fType = 'ausgabe', sel = new Set(), catTouched = false;
+
+  const closeM = (id) => document.getElementById(id).classList.remove('open');
+  const openM = (id) => document.getElementById(id).classList.add('open');
+  const locked = () => meta && meta.locked_years.includes(year);
+  const catsOf = (t) => meta.categories.filter(c => c.type === t && !c.archived);
+  const catOptions = (t, selId, withEmpty) => (withEmpty ? '<option value="">– Kategorie –</option>' : '') + catsOf(t).map(c => `<option value="${esc(c.id)}" ${c.id === selId ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  const signed = (e) => (e.type === 'einnahme' || e.type === 'privateinlage' ? '+' : '−') + M(e.amount_cents).replace('−', '');
+
+  async function loadMeta() {
+    meta = await api.get('/api/finance/meta');
+    const ys = document.getElementById('year');
+    ys.innerHTML = meta.years.map(y => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('');
+    document.getElementById('cp-list').innerHTML = meta.counterparties.map(c => `<option value="${esc(c)}">`).join('');
+    document.getElementById('f-fcat').innerHTML = '<option value="">Alle Kategorien</option>' + ['einnahme', 'ausgabe', 'privatentnahme', 'privateinlage'].map(t => `<optgroup label="${TYPE[t]}">${catOptions(t)}</optgroup>`).join('');
+    fillFormCats();
+  }
+  function fillFormCats() { const keep = document.getElementById('f-cat').value; document.getElementById('f-cat').innerHTML = catOptions(fType, keep); }
+
+  async function load() {
+    const qs = new URLSearchParams({ year });
+    const m = document.getElementById('f-month').value, t = document.getElementById('f-ftype').value, c = document.getElementById('f-fcat').value, q = document.getElementById('q').value.trim();
+    if (m) qs.set('month', m); if (t) qs.set('type', t); if (c) qs.set('category_id', c); if (q) qs.set('q', q);
+    const [e, s] = await Promise.all([api.get('/api/finance/entries?' + qs), api.get('/api/finance/summary?year=' + year)]);
+    entries = e; sum = s;
+    renderKpis(); renderList(); if (tab === 'report') renderReport();
+    document.getElementById('entry-card').style.display = locked() ? 'none' : '';
+    document.getElementById('subtitle').innerHTML = `Einnahmen-Überschuss-Rechnung ${esc(year)}${locked() ? ' · <span class="badge badge-subtle">abgeschlossen</span>' : ''}`;
+  }
+
+  function renderKpis() {
+    const t = sum.totals;
+    const priv = t.privatentnahme - t.privateinlage;
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><div class="kpi-label">Einnahmen</div><div class="kpi-value">${M(t.einnahme)}</div><div class="kpi-sub">${sum.prev.einnahme ? `Vorjahr ${M(sum.prev.einnahme)}` : '&nbsp;'}</div></div>
+      <div class="kpi"><div class="kpi-label">Ausgaben</div><div class="kpi-value">${M(t.ausgabe)}</div><div class="kpi-sub">${sum.prev.ausgabe ? `Vorjahr ${M(sum.prev.ausgabe)}` : '&nbsp;'}</div></div>
+      <div class="kpi"><div class="kpi-label">${t.gewinn >= 0 ? 'Gewinn' : 'Verlust'}</div><div class="kpi-value" style="color:${t.gewinn < 0 ? 'var(--red-text)' : 'inherit'}">${M(t.gewinn)}</div><div class="kpi-sub">Einnahmen − Ausgaben</div></div>
+      <div class="kpi"><div class="kpi-label">Privat (Saldo)</div><div class="kpi-value">${M(priv)}</div><div class="kpi-sub">Entnahmen − Einlagen</div></div>
+      <div class="kpi"><div class="kpi-label">Belege fehlen</div><div class="kpi-value" style="color:${sum.missingReceipts ? 'var(--orange-text)' : 'inherit'}">${sum.missingReceipts}</div><div class="kpi-sub">bei Ausgaben ${esc(year)}</div></div>`;
+  }
+
+  function renderList() {
+    const el = document.getElementById('list');
+    if (!entries.length) {
+      el.innerHTML = `<div class="card"><div class="empty-state"><div class="empty-icon"><i data-icon="wallet"></i></div><div class="empty-title">Noch keine Buchungen ${esc(year)}</div>
+        <div class="empty-text">Oben direkt buchen oder die bisherige Excel-Datei importieren.</div><button class="btn btn-secondary" onclick="openImport()"><i data-icon="upload"></i> Excel importieren</button></div></div>`;
+      updateBulk(); return;
+    }
+    const groups = new Map();
+    entries.forEach(e => { const k = e.date.slice(0, 7); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+    let html = '';
+    for (const [k, list] of groups) {
+      const inc = list.filter(e => e.type === 'einnahme').reduce((a, e) => a + e.amount_cents, 0), out = list.filter(e => e.type === 'ausgabe').reduce((a, e) => a + e.amount_cents, 0);
+      html += `<tr class="month-head"><td colspan="3">${MONTHS[Number(k.slice(5, 7)) - 1]} ${k.slice(0, 4)}</td><td colspan="2" class="muted" style="font-weight:500">${list.length} ${list.length === 1 ? 'Buchung' : 'Buchungen'}</td>
+        <td colspan="3" class="num" style="font-weight:500">Ein ${M(inc)} · Aus ${M(out)} · <strong>${M(inc - out)}</strong></td></tr>`;
+      html += list.map(e => `<tr data-id="${esc(e.id)}">
+        <td style="width:28px">${locked() ? '' : `<input type="checkbox" class="sel" ${sel.has(e.id) ? 'checked' : ''} aria-label="auswählen" />`}</td>
+        <td class="nowrap">${Billing.dateDE(e.date)}</td>
+        <td><div style="font-weight:600">${esc(e.description || '–')}</div>${e.note ? `<div class="muted" style="font-size:12px">${esc(e.note)}</div>` : ''}</td>
+        <td>${esc(e.counterparty || '')}</td>
+        <td><span class="type-pill ${e.type}">${TYPE[e.type]}</span>${e.source === 'payment' ? ' <span class="badge badge-info" title="aus Rechnungszahlung">Rechnung</span>' : ''}</td>
+        <td>${locked() ? esc(e.category_name || '') : `<select class="cat-sel" aria-label="Kategorie">${catOptions(e.type, e.category_id, !e.category_id)}</select>`}</td>
+        <td class="amt ${e.type === 'einnahme' ? 'in' : ''}">${signed(e)}</td>
+        <td class="nowrap" style="text-align:right">
+          ${e.has_receipt ? `<button class="icon-btn" title="Beleg ansehen" aria-label="Beleg ansehen" onclick="viewReceipt(${jsStr(e.id)})">${icon('external')}</button>` : (locked() ? '' : `<label class="icon-btn" title="Beleg anhängen" aria-label="Beleg anhängen" style="cursor:pointer;${e.type === 'ausgabe' && e.source !== 'payment' ? 'color:var(--orange-text)' : ''}">${icon('upload')}<input type="file" hidden accept="application/pdf,image/*" onchange="uploadReceipt(${jsStr(e.id)}, this)" /></label>`)}
+          ${locked() ? '' : `<button class="icon-btn" title="Bearbeiten" aria-label="Bearbeiten" onclick="editEntry(${jsStr(e.id)})">${icon('edit')}</button>`}
+        </td></tr>`).join('');
+    }
+    el.innerHTML = `<div class="table-wrapper"><table class="doc-table fin-table"><thead><tr><th></th><th>Datum</th><th>Beschreibung</th><th>Shop / Kunde</th><th>Art</th><th>Kategorie</th><th class="num">Betrag</th><th></th></tr></thead><tbody>${html}</tbody></table></div>`;
+    el.querySelectorAll('tr[data-id]').forEach(tr => {
+      const id = tr.dataset.id;
+      const s = tr.querySelector('.cat-sel');
+      if (s) s.addEventListener('change', async () => { try { await api.put(`/api/finance/entries/${id}`, { category_id: s.value || null }); showToast('Kategorie gespeichert', 'success', 1400); load(); } catch (e) { showToast(e.message, 'error'); } });
+      const cb = tr.querySelector('.sel');
+      if (cb) cb.addEventListener('change', () => { cb.checked ? sel.add(id) : sel.delete(id); updateBulk(); });
+    });
+    updateBulk();
+  }
+
+  function updateBulk() {
+    const bar = document.getElementById('bulkbar');
+    bar.classList.toggle('show', sel.size > 0);
+    document.getElementById('bulk-count').textContent = `${sel.size} ausgewählt`;
+    const types = new Set(entries.filter(e => sel.has(e.id)).map(e => e.type));
+    const t = types.size === 1 ? [...types][0] : 'ausgabe';
+    document.getElementById('bulk-cat').innerHTML = catOptions(t);
+  }
+  function clearSel() { sel.clear(); renderList(); }
+  async function bulkCategory() { try { const r = await api.post('/api/finance/entries/bulk', { ids: [...sel], category_id: document.getElementById('bulk-cat').value }); showToast(`${r.updated} geändert`, 'success'); sel.clear(); load(); } catch (e) { showToast(e.message, 'error'); } }
+  async function bulkType(t) { try { const r = await api.post('/api/finance/entries/bulk', { ids: [...sel], type: t }); showToast(`${r.updated} als ${TYPE[t]} gebucht`, 'success'); sel.clear(); load(); } catch (e) { showToast(e.message, 'error'); } }
+
+  // ─── Schnellerfassung ────────────────────────────────────────────────────
+  document.querySelectorAll('#f-type .segmented-item').forEach(b => b.addEventListener('click', () => {
+    fType = b.dataset.t; document.querySelectorAll('#f-type .segmented-item').forEach(x => x.classList.toggle('active', x === b)); catTouched = false; fillFormCats(); suggest();
+  }));
+  document.getElementById('f-cat').addEventListener('change', () => { catTouched = true; });
+  let sugT; const suggest = () => { if (catTouched) return; clearTimeout(sugT); sugT = setTimeout(async () => {
+    const r = await api.get(`/api/finance/suggest?type=${fType}&counterparty=${encodeURIComponent(document.getElementById('f-cp').value)}&text=${encodeURIComponent(document.getElementById('f-desc').value + ' ' + document.getElementById('f-note').value)}`).catch(() => null);
+    if (r && r.category_id) document.getElementById('f-cat').value = r.category_id;
+  }, 250); };
+  ['f-cp', 'f-desc'].forEach(id => document.getElementById(id).addEventListener('input', suggest));
+  document.getElementById('f-file').addEventListener('change', (e) => { document.getElementById('f-file-label').textContent = e.target.files[0] ? e.target.files[0].name.slice(0, 24) : 'Beleg anhängen'; });
+  document.getElementById('entry-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const v = (id) => document.getElementById(id).value.trim();
+    const btn = document.getElementById('f-save'); btn.disabled = true;
+    try {
+      const e = await api.post('/api/finance/entries', { date: v('f-date'), type: fType, amount: v('f-amount'), description: v('f-desc'), counterparty: v('f-cp'), note: v('f-note'), category_id: v('f-cat') || null });
+      const f = document.getElementById('f-file').files[0];
+      if (f) { const fd = new FormData(); fd.append('file', f); await api.upload(`/api/finance/entries/${e.id}/receipt`, fd); }
+      showToast(`${TYPE[e.type]} ${M(e.amount_cents)} gebucht`, 'success');
+      ['f-amount', 'f-desc', 'f-note'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('f-file').value = ''; document.getElementById('f-file-label').textContent = 'Beleg anhängen'; catTouched = false;
+      if (e.date.slice(0, 4) !== year) { year = e.date.slice(0, 4); await loadMeta(); }
+      await load();
+      document.getElementById('f-amount').focus();
+    } catch (err) { showToast(err.message, 'error'); }
+    btn.disabled = false;
+  });
+
+  // ─── Bearbeiten / Belege ─────────────────────────────────────────────────
+  function editEntry(id) {
+    const e = entries.find(x => x.id === id); if (!e) return;
+    const pay = e.source === 'payment';
+    const f = document.getElementById('edit-form');
+    f.innerHTML = `
+      ${pay ? '<div class="notice notice-info">Diese Einnahme kommt aus einer Rechnungszahlung. Betrag und Datum ändern sich nur über die Zahlung in der Rechnung.</div>' : ''}
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Datum</label><input type="date" class="form-input" name="date" value="${esc(e.date)}" ${pay ? 'disabled' : ''} /></div>
+        <div class="form-group"><label class="form-label">Art</label><select class="form-select" name="type" ${pay ? 'disabled' : ''}>${Object.entries(TYPE).map(([k, l]) => `<option value="${k}" ${k === e.type ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Betrag (€)</label><input class="form-input" name="amount" value="${esc(Billing.moneyInput(e.amount_cents))}" inputmode="decimal" ${pay ? 'disabled' : ''} /></div>
+        <div class="form-group"><label class="form-label">Kategorie</label><select class="form-select" name="category_id">${catOptions(e.type, e.category_id, true)}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Beschreibung</label><input class="form-input" name="description" value="${esc(e.description || '')}" ${pay ? 'disabled' : ''} /></div>
+      <div class="form-group"><label class="form-label">Shop / Kunde</label><input class="form-input" name="counterparty" value="${esc(e.counterparty || '')}" list="cp-list" ${pay ? 'disabled' : ''} /></div>
+      <div class="form-group"><label class="form-label">Anmerkung</label><input class="form-input" name="note" value="${esc(e.note || '')}" /></div>
+      ${e.has_receipt ? `<div class="form-hint">Beleg: <a href="#" class="link" onclick="event.preventDefault();viewReceipt(${jsStr(e.id)})">${esc(e.receipt_name || 'ansehen')}</a> · <a href="#" class="link" onclick="event.preventDefault();removeReceipt(${jsStr(e.id)})">entfernen</a></div>` : ''}
+      <div class="modal-footer">
+        ${pay ? '' : `<button type="button" class="btn btn-danger btn-sm" style="margin-right:auto" onclick="deleteEntry(${jsStr(e.id)})"><i data-icon="trash"></i> Löschen</button>`}
+        <button type="button" class="btn btn-secondary" onclick="closeM('edit-modal')">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>`;
+    f.querySelector('[name=type]').addEventListener('change', (ev) => { f.querySelector('[name=category_id]').innerHTML = catOptions(ev.target.value, null, true); });
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const d = {}; f.querySelectorAll('[name]').forEach(i => { if (!i.disabled) d[i.name] = i.value; });
+      if (d.category_id === '') d.category_id = null;
+      try { await api.put(`/api/finance/entries/${e.id}`, d); closeM('edit-modal'); showToast('Gespeichert', 'success'); load(); } catch (err) { showToast(err.message, 'error'); }
+    };
+    openM('edit-modal');
+  }
+  async function deleteEntry(id) { if (!await askConfirm('Buchung löschen?')) return; try { await api.del(`/api/finance/entries/${id}`); closeM('edit-modal'); load(); } catch (e) { showToast(e.message, 'error'); } }
+  function viewReceipt(id) { Billing.openFile(`/api/finance/entries/${encodeURIComponent(id)}/receipt`); }
+  async function uploadReceipt(id, input) {
+    const f = input.files[0]; if (!f) return;
+    try { const fd = new FormData(); fd.append('file', f); await api.upload(`/api/finance/entries/${id}/receipt`, fd); showToast('Beleg gespeichert', 'success'); load(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function removeReceipt(id) { if (!await askConfirm('Beleg entfernen?')) return; await api.del(`/api/finance/entries/${id}/receipt`); closeM('edit-modal'); load(); }
+
+  // ─── Import ──────────────────────────────────────────────────────────────
+  let imp = null;
+  function openImport() {
+    imp = null;
+    document.getElementById('import-body').innerHTML = `
+      <p style="font-size:14px;line-height:1.5;margin-bottom:10px">Eure bisherige Excel-Datei (ein Blatt pro Monat mit <em>Datum · Beschreibung · Shop / Kdnr. · Anmerkung · Preis + · Preis − · Privatentnahme</em>). Das Blatt „Übersicht“ wird ignoriert. Vor dem Übernehmen siehst du alles und kannst Kategorien anpassen.</p>
+      <input type="file" class="form-input" id="imp-file" accept=".xlsx,.csv" />
+      <div class="modal-footer"><button class="btn btn-secondary" onclick="closeM('import-modal')">Abbrechen</button><button class="btn btn-primary" onclick="previewImport()">Datei prüfen</button></div>`;
+    openM('import-modal');
+  }
+  async function previewImport() {
+    const f = document.getElementById('imp-file').files[0];
+    if (!f) { showToast('Bitte eine Datei wählen.', 'warning'); return; }
+    try { const fd = new FormData(); fd.append('file', f); imp = await api.upload('/api/finance/import/preview', fd); renderImport(); } catch (e) { showToast(e.message, 'error', 7000); }
+  }
+  function renderImport() {
+    const rows = imp.rows;
+    const tot = (t) => rows.filter((r, i) => r.type === t && !r.skip).reduce((a, r) => a + r.amount_cents, 0);
+    rows.forEach(r => { if (r.skip === undefined) r.skip = r.duplicate; });
+    const dup = rows.filter(r => r.duplicate).length;
+    document.getElementById('import-body').innerHTML = `
+      <div class="kpi-row" style="margin-bottom:12px">
+        <div class="kpi"><div class="kpi-label">Buchungen</div><div class="kpi-value">${rows.filter(r => !r.skip).length}</div><div class="kpi-sub">${dup ? `${dup} schon vorhanden (abgewählt)` : esc(imp.file)}</div></div>
+        <div class="kpi"><div class="kpi-label">Einnahmen</div><div class="kpi-value" id="imp-in">${M(tot('einnahme'))}</div></div>
+        <div class="kpi"><div class="kpi-label">Ausgaben</div><div class="kpi-value" id="imp-out">${M(tot('ausgabe'))}</div></div>
+        <div class="kpi"><div class="kpi-label">Privatentnahmen</div><div class="kpi-value">${M(tot('privatentnahme'))}</div></div>
+      </div>
+      ${imp.skipped.length ? `<div class="notice notice-warning" style="margin-bottom:10px">${imp.skipped.length} Zeilen übersprungen: ${imp.skipped.slice(0, 5).map(s => `${esc(s.sheet)} Z. ${s.line} (${esc(s.reason)})`).join(', ')}</div>` : ''}
+      <div class="table-wrapper" style="max-height:52vh;overflow:auto"><table class="doc-table imp-table"><thead><tr><th></th><th>Datum</th><th>Beschreibung</th><th>Shop / Kdnr.</th><th>Art</th><th>Kategorie</th><th class="num">Betrag</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr data-i="${i}" style="cursor:default;${r.skip ? 'opacity:.5' : ''}">
+        <td><input type="checkbox" class="imp-on" ${r.skip ? '' : 'checked'} aria-label="übernehmen" /></td>
+        <td class="nowrap">${Billing.dateDE(r.date)}</td><td>${esc(r.description || '')}${r.note ? `<div class="muted" style="font-size:11.5px">${esc(r.note)}</div>` : ''}${r.duplicate ? ' <span class="badge badge-warning">schon vorhanden</span>' : ''}</td>
+        <td>${esc(r.counterparty || '')}</td>
+        <td><select class="imp-type">${Object.entries(TYPE).map(([k, l]) => `<option value="${k}" ${k === r.type ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+        <td><select class="imp-cat">${catOptions(r.type, r.category_id, true)}</select></td>
+        <td class="amt ${r.type === 'einnahme' ? 'in' : ''}">${signed(r)}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="modal-footer"><button class="btn btn-secondary" onclick="openImport()">Andere Datei</button><button class="btn btn-primary" id="imp-go" onclick="commitImport()">${rows.filter(r => !r.skip).length} Buchungen übernehmen</button></div>`;
+    document.querySelectorAll('#import-body tr[data-i]').forEach(tr => {
+      const r = rows[Number(tr.dataset.i)];
+      tr.querySelector('.imp-on').addEventListener('change', (e) => { r.skip = !e.target.checked; renderImport(); });
+      tr.querySelector('.imp-type').addEventListener('change', (e) => { r.type = e.target.value; r.category_id = null; renderImport(); });
+      tr.querySelector('.imp-cat').addEventListener('change', (e) => { r.category_id = e.target.value || null; });
+    });
+  }
+  async function commitImport() {
+    const rows = imp.rows.filter(r => !r.skip);
+    document.getElementById('imp-go').disabled = true;
+    try {
+      const r = await api.post('/api/finance/import/commit', { rows, file: imp.file });
+      closeM('import-modal');
+      showToast(`${r.imported} Buchungen importiert`, 'success', 5000);
+      const ys = [...new Set(rows.map(x => x.date.slice(0, 4)))].sort();
+      year = ys[ys.length - 1] || year;
+      lastBatch = r.batch;
+      await loadMeta(); await load();
+      document.getElementById('list').insertAdjacentHTML('beforebegin', `<div class="notice notice-info no-print" id="undo-import" style="margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><span>${r.imported} Buchungen aus „${esc(imp.file)}“ importiert.</span><button class="btn btn-secondary btn-sm" onclick="undoImport()">Import rückgängig</button></div>`);
+    } catch (e) { showToast(e.message, 'error', 7000); document.getElementById('imp-go').disabled = false; }
+  }
+  let lastBatch = null;
+  async function undoImport() {
+    if (!lastBatch || !await askConfirm('Alle Buchungen dieses Imports wieder entfernen?')) return;
+    const r = await api.del(`/api/finance/import/${lastBatch}`);
+    showToast(`${r.removed} Buchungen entfernt`, 'success'); document.getElementById('undo-import')?.remove(); lastBatch = null; await loadMeta(); load();
+  }
+
+  // ─── Kategorien ──────────────────────────────────────────────────────────
+  function openCategories() { renderCats(); openM('cat-modal'); }
+  function renderCats() {
+    document.getElementById('cat-body').innerHTML = ['einnahme', 'ausgabe', 'privatentnahme', 'privateinlage'].map(t => `
+      <div class="form-label" style="margin:10px 0 6px">${TYPE[t]}</div>
+      <div class="list-group">${meta.categories.filter(c => c.type === t).map(c => `
+        <div class="list-row" style="gap:8px;${c.archived ? 'opacity:.55' : ''}">
+          <input class="form-input" value="${esc(c.name)}" data-cid="${esc(c.id)}" data-f="name" style="flex:1;min-width:0" />
+          <input class="form-input" value="${esc(c.keywords || '')}" data-cid="${esc(c.id)}" data-f="keywords" placeholder="Stichwörter" style="flex:1.3;min-width:0;font-size:12.5px" />
+          <span class="muted" style="font-size:11.5px;white-space:nowrap">${c.used}×</span>
+          <button class="icon-btn" title="${c.archived ? 'Einblenden' : 'Ausblenden'}" onclick="catArchive(${jsStr(c.id)}, ${c.archived ? 0 : 1})">${icon(c.archived ? 'refresh' : 'archive')}</button>
+          ${c.used ? '' : `<button class="icon-btn danger" title="Löschen" onclick="catDelete(${jsStr(c.id)})">${icon('x')}</button>`}
+        </div>`).join('')}
+        <div class="list-row"><button class="btn btn-ghost btn-sm" onclick="catAdd('${t}')"><i data-icon="plus"></i> Kategorie</button></div>
+      </div>`).join('');
+    document.querySelectorAll('#cat-body [data-cid]').forEach(i => i.addEventListener('change', async () => {
+      try { await api.put(`/api/finance/categories/${i.dataset.cid}`, { [i.dataset.f]: i.value }); await loadMeta(); showToast('Gespeichert', 'success', 1200); } catch (e) { showToast(e.message, 'error'); }
+    }));
+  }
+  async function catAdd(t) { const n = await askPrompt(`Neue Kategorie (${TYPE[t]}):`); if (!n) return; await api.post('/api/finance/categories', { type: t, name: n }); await loadMeta(); renderCats(); }
+  async function catArchive(id, a) { await api.put(`/api/finance/categories/${id}`, { archived: a }); await loadMeta(); renderCats(); }
+  async function catDelete(id) { try { await api.del(`/api/finance/categories/${id}`); await loadMeta(); renderCats(); } catch (e) { showToast(e.message, 'error'); } }
+
+  // ─── Auswertung ──────────────────────────────────────────────────────────
+  function renderReport() {
+    const s = sum, t = s.totals;
+    const cat = (type) => s.byCategory.filter(c => c.type === type);
+    const bars = (list, cls) => { const max = Math.max(1, ...list.map(c => c.s)); return list.length ? `<div class="rank-list cat-bars ${cls}">${list.map(c => `<div class="rank-row"><span class="rank-name">${esc(c.name)} <span class="muted" style="font-size:12px">· ${c.n}×</span></span><span class="rank-val">${M(c.s)}</span><div class="meter"><span style="width:${Math.max(1, c.s / max * 100)}%"></span></div></div>`).join('')}</div>` : '<div class="empty-inline">Keine Buchungen.</div>'; };
+    document.getElementById('tab-report').innerHTML = `
+      <section class="card" style="margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;align-items:flex-end">
+          <div><div class="kpi-label">${t.gewinn >= 0 ? 'Gewinn' : 'Verlust'} ${esc(s.year)} (Einnahmen − Ausgaben)</div><div class="hero-figure" style="margin-top:8px">${M(t.gewinn)}</div>
+            <div class="kpi-sub" style="margin-top:8px">${t.count} ${t.count === 1 ? 'Buchung' : 'Buchungen'}${s.prev.einnahme || s.prev.ausgabe ? ` · Vorjahr ${M(s.prev.einnahme - s.prev.ausgabe)}` : ''}</div></div>
+          <div class="legend-inline"><span><span class="sw s1"></span>Einnahmen</span><span><span class="sw s2"></span>Ausgaben</span>
+            <button class="btn btn-ghost btn-sm table-toggle no-print" onclick="showTable=!showTable;renderChart()" id="tt-btn">Tabelle</button></div>
+        </div>
+        <div class="chart" id="chart" style="margin-top:16px"></div>
+      </section>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-bottom:16px">
+        <section class="card"><div class="card-header"><h2 class="card-title">Einnahmen nach Kategorie</h2><span class="rank-val">${M(t.einnahme)}</span></div>${bars(cat('einnahme'), 'in')}</section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Ausgaben nach Kategorie</h2><span class="rank-val">${M(t.ausgabe)}</span></div>${bars(cat('ausgabe'), 'out')}</section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Größte Ausgaben</h2></div>${s.biggest.length ? `<div class="list-group flush">${s.biggest.map(b => `<div class="list-row"><div class="list-row-main"><div class="list-row-title">${esc(b.description || b.counterparty || '–')}</div><div class="list-row-sub">${Billing.dateDE(b.date)} · ${esc(b.counterparty || '')}</div></div><span class="amt">${M(b.amount_cents)}</span></div>`).join('')}</div>` : '<div class="empty-inline">Keine Ausgaben.</div>'}</section>
+        <section class="card"><div class="card-header"><h2 class="card-title">Häufigste Shops & Kunden</h2></div>${s.topCounterparties.length ? `<div class="list-group flush">${s.topCounterparties.slice(0, 6).map(c => `<div class="list-row"><div class="list-row-main"><div class="list-row-title">${esc(c.counterparty)}</div><div class="list-row-sub">${c.n}× ${c.type === 'einnahme' ? 'Einnahme' : 'Ausgabe'}</div></div><span class="amt ${c.type === 'einnahme' ? 'in' : ''}">${M(c.s)}</span></div>`).join('')}</div>` : '<div class="empty-inline">–</div>'}</section>
+      </div>
+      <section class="card" style="margin-bottom:16px">
+        <div class="card-header"><h2 class="card-title">Jahresübersicht ${esc(s.year)}</h2></div>
+        <div class="table-wrapper" style="border:none;box-shadow:none"><table class="doc-table"><thead><tr><th>Monat</th><th class="num">Einnahmen</th><th class="num">Ausgaben</th><th class="num">Gewinn</th><th class="num">Privat (Entn. − Einl.)</th><th class="num">Kontoveränderung</th></tr></thead><tbody>
+          ${s.months.map(m => `<tr style="cursor:default"><td>${MONTHS[m.month - 1]}</td><td class="num money">${M(m.einnahme)}</td><td class="num money">${M(m.ausgabe)}</td><td class="num money" style="font-weight:600">${M(m.gewinn)}</td><td class="num money">${M(m.privatentnahme - m.privateinlage)}</td><td class="num money">${M(m.saldo)}</td></tr>`).join('')}
+          <tr style="cursor:default;font-weight:700"><td>Gesamt</td><td class="num money">${M(t.einnahme)}</td><td class="num money">${M(t.ausgabe)}</td><td class="num money">${M(t.gewinn)}</td><td class="num money">${M(t.privatentnahme - t.privateinlage)}</td><td class="num money">${M(t.saldo)}</td></tr>
+        </tbody></table></div>
+        <p class="form-hint" style="margin-top:10px">Gewinn = Einnahmen − Ausgaben (Grundlage für die Anlage EÜR). Privatentnahmen und -einlagen verändern den Gewinn nicht, nur den Kontostand.</p>
+      </section>
+      <section class="card no-print">
+        <div class="card-header"><h2 class="card-title"><i data-icon="lock"></i> Jahresabschluss</h2></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div style="font-size:13.5px;max-width:680px">${s.locked ? `Das Jahr ${esc(s.year)} ist abgeschlossen – Buchungen können nicht mehr geändert werden.` : `Nach der Steuererklärung das Jahr abschließen, damit nichts mehr versehentlich geändert wird.${s.missingReceipts ? ` Noch ${s.missingReceipts} Ausgaben ohne Beleg.` : ''}`}</div>
+          <button class="btn ${s.locked ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="toggleLock(${s.locked ? 'false' : 'true'})">${s.locked ? 'Wieder öffnen' : `${esc(s.year)} abschließen`}</button>
+        </div>
+        <label class="check-row" style="margin-top:14px;font-size:13.5px"><input type="checkbox" id="auto-pay" ${meta.auto_payments ? 'checked' : ''} onchange="saveAutoPay(this.checked)" /> Zahlungen aus Rechnungen automatisch als Einnahme buchen</label>
+      </section>`;
+    renderChart();
+  }
+  let showTable = false;
+  function renderChart() {
+    const el = document.getElementById('chart'); if (!el) return;
+    const ms = sum.months;
+    document.getElementById('tt-btn').textContent = showTable ? 'Diagramm' : 'Tabelle';
+    if (showTable) { el.innerHTML = `<div class="table-wrapper"><table class="doc-table"><thead><tr><th>Monat</th><th class="num">Einnahmen</th><th class="num">Ausgaben</th></tr></thead><tbody>${ms.map(m => `<tr style="cursor:default"><td>${MONTHS[m.month - 1]}</td><td class="num money">${M(m.einnahme)}</td><td class="num money">${M(m.ausgabe)}</td></tr>`).join('')}</tbody></table></div>`; return; }
+    const W = Math.max(300, el.clientWidth), H = W < 520 ? 200 : 240, pad = { l: 56, r: 8, t: 10, b: 24 }, iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const raw = Math.max(1000, ...ms.map(m => Math.max(m.einnahme, m.ausgabe)));
+    const e = Math.pow(10, Math.floor(Math.log10(raw))); const max = [1, 2, 2.5, 5, 10].map(x => x * e).find(x => x >= raw);
+    const y = v => pad.t + ih - v / max * ih, step = iw / 12, bw = Math.min(16, step * 0.3), gap = 2;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Einnahmen und Ausgaben pro Monat">`;
+    svg += `<g class="grid">${[0, .25, .5, .75, 1].map(f => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Math.round(y(f * max)) + .5}" y2="${Math.round(y(f * max)) + .5}" />`).join('')}</g><g class="axis">`;
+    svg += [0, .25, .5, .75, 1].map(f => `<text x="${pad.l - 8}" y="${y(f * max) + 4}" text-anchor="end">${esc(Billing.compactMoney(f * max).replace(',00 €', ' €'))}</text>`).join('');
+    svg += ms.map((m, i) => (W < 520 && i % 2) ? '' : `<text x="${pad.l + step * i + step / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[i].slice(0, 3)}</text>`).join('') + '</g>';
+    const bar = (x, v, cls) => { const top = y(v), h = pad.t + ih - top; if (h < .5) return ''; const r = Math.min(4, h, bw / 2); return `<path class="bar ${cls}" pointer-events="none" d="M${x},${pad.t + ih} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${pad.t + ih} Z" />`; };
+    ms.forEach((m, i) => {
+      const cx = pad.l + step * i + step / 2;
+      svg += `<rect class="hit" data-i="${i}" x="${pad.l + step * i}" y="${pad.t}" width="${step}" height="${ih}" />`;
+      svg += bar(cx - bw - gap / 2, m.einnahme, 's1') + bar(cx + gap / 2, m.ausgabe, 's2');
+    });
+    el.innerHTML = svg + '</svg><div class="chart-tooltip" id="tip"></div>';
+    const tip = document.getElementById('tip');
+    el.querySelectorAll('.hit').forEach(h => {
+      const i = Number(h.dataset.i), m = ms[i];
+      const show = () => { tip.innerHTML = `<div class="tt-title">${MONTHS[i]} ${esc(sum.year)}</div><div class="tt-row"><span>Einnahmen</span><span>${M(m.einnahme)}</span></div><div class="tt-row"><span>Ausgaben</span><span>${M(m.ausgabe)}</span></div><div class="tt-row"><span>Gewinn</span><span>${M(m.gewinn)}</span></div>`;
+        const cx = pad.l + step * i + step / 2; tip.style.left = Math.min(W - 160, Math.max(0, cx - 75)) + 'px'; tip.style.top = Math.max(0, y(Math.max(m.einnahme, m.ausgabe)) - 92) + 'px'; tip.classList.add('show'); };
+      h.addEventListener('mouseenter', show); h.addEventListener('click', show); h.addEventListener('mouseleave', () => tip.classList.remove('show'));
+    });
+  }
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => tab === 'report' && renderChart(), 120); });
+  async function toggleLock(lock) {
+    if (lock && !await askConfirm(`Das Jahr ${year} abschließen? Danach sind keine Änderungen mehr möglich (wieder öffnen geht jederzeit).`)) return;
+    await api.put('/api/finance/settings', { lock_year: year, locked: lock }); await loadMeta(); load();
+  }
+  async function saveAutoPay(v) { await api.put('/api/finance/settings', { auto_payments: v }); meta.auto_payments = v; showToast('Gespeichert', 'success', 1200); }
+  function exportCsv() { Billing.openFile(`/api/finance/export?year=${year}`, { download: true, name: `Finanzen_${year}.csv` }); }
+  function printSummary() { switchTab('report'); setTimeout(() => window.print(), 300); }
+
+  function switchTab(t) {
+    tab = t;
+    document.querySelectorAll('#tabs .segmented-item').forEach(x => x.classList.toggle('active', x.dataset.tab === t));
+    document.getElementById('tab-entries').hidden = t !== 'entries';
+    document.getElementById('tab-report').hidden = t !== 'report';
+    if (t === 'report') renderReport();
+  }
+  document.querySelectorAll('#tabs .segmented-item').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.getElementById('year').addEventListener('change', (e) => { year = e.target.value; sel.clear(); load(); });
+  ['f-month', 'f-ftype', 'f-fcat'].forEach(id => document.getElementById(id).addEventListener('change', () => { sel.clear(); load(); }));
+  let qt; document.getElementById('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(load, 250); });
+  Billing.bindMenu(document.getElementById('more-btn'), document.getElementById('more-menu'));
+
+  (async () => {
+    if (!(await Billing.ensureAccess())) return;
+    document.getElementById('f-month').innerHTML += MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+    document.getElementById('f-date').value = Billing.today();
+    try { await loadMeta(); await load(); } catch (e) { showToast(e.message, 'error'); }
+  })();
+</script>
+</body>
+</html>

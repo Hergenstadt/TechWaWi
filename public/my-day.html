@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Mein Tag – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .md-days { overflow-x: auto; max-width: 100%; margin-bottom: 14px; } .md-w { max-width: 760px; } .md-w .card { margin-bottom: 14px; }
+  .md-r { display: flex; gap: 14px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; } .md-r:last-child { border-bottom: 0; } .md-t { width: 74px; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; } .md-t span, .md-s { display: block; font-weight: 400; font-size: 13px; color: var(--text-muted); white-space: pre-line; } .md-m { flex: 1; min-width: 150px; overflow-wrap: anywhere; } .md-m b { font-weight: 600; }
+  .md-me { background: var(--accent-soft, var(--fill)); border-radius: 12px; padding-left: 12px; padding-right: 12px; margin: 0 -12px; } .md-past { opacity: .5; } .md-a { display: flex; gap: 6px; flex-wrap: wrap; } .md-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"></div>
+    <div class="topbar"><div><h1 class="page-title">Mein Tag</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+    <div id="team"></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('my-day');
+  const $ = id => document.getElementById(id); let D = null, day = new URLSearchParams(location.search).get('day') || '';
+  const dl = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', o || { weekday: 'short', day: 'numeric', month: 'numeric' }), key = t => t ? (+t.slice(0, 2) * 60 + +t.slice(3) - 300 + 1440) % 1440 : -1;
+  async function load(d) { if (d) day = d; try { D = await api.get('/api/my-day?day=' + day); day = D.day; draw(); } catch (e) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  setInterval(() => { if (D && !document.hidden && !document.querySelector('.modal-overlay')) load(); }, 60000);
+  async function reply(id, answer, o = {}) {
+    if (answer === 'no' && o.note === undefined) { const n = await askPrompt('Schicht absagen? Grund (freiwillig)', '', { label: 'Absagen' }); if (n === null || n === undefined || n === false) return; o.note = n; }
+    try { await api.post(`/api/my-day/shift/${id}`, { answer, ...o }); showToast(answer === 'yes' ? 'Danke, du bist dabei.' : 'Danke für die Rückmeldung.', 'success'); load(); }
+    catch (e) { if (e.data && e.data.code === 'clash') { if (await askConfirm(e.message + ' Trotzdem zusagen?')) reply(id, answer, { clash_ok: true }); return; } showToast(e.message, 'error'); load(); }
+  }
+  async function done(id, el) { try { await api.post(`/api/tasks/${id}/done`, { on: true }); showToast('Erledigt', 'success'); load(); } catch (e) { el.checked = false; showToast(e.message, 'error'); } }
+  const shift = (x, act, d) => `<div class="md-r"><span class="md-t"${d ? ' style="width:92px"' : ''}>${d ? esc(dl(x.day)) : esc(x.t_from || '–')}${d ? `<span>${esc(x.t_from ? x.t_from + (x.t_to ? '–' + x.t_to : '') : '')}</span>` : x.t_to ? `<span>bis ${esc(x.t_to)}</span>` : ''}</span><span class="md-m"><b>${esc(x.name)}</b><span class="md-s">${esc([x.project_name, x.place, x.note].filter(Boolean).join(' · '))}${x.reply_by && x.state === 'ask' ? '\nBitte bis ' + esc(dl(x.reply_by)) + ' antworten' : ''}</span></span><span class="md-a">${act}</span></div>`;
+  function draw() {
+    const isT = day === D.today, k = key(new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })), days = D.days.includes(day) ? D.days : [...D.days, day].sort(); $('sub').textContent = dl(day, { weekday: 'long', day: 'numeric', month: 'long' });
+    const none = !D.asks.length && !D.shifts.length && !D.tasks.length && !D.projects.length && !D.loans.length, S = D.shifts.filter(x => x.state !== 'ask' || !x.can);
+    $('root').innerHTML = `<div class="md-w">${days.length > 1 ? `<div class="segmented md-days" role="tablist">${days.map(d => `<button type="button" role="tab" aria-selected="${d === day}" class="segmented-item ${d === day ? 'active' : ''}" onclick="load('${d}')">${d === D.today ? 'Heute' : dl(d)}</button>`).join('')}</div>` : ''}
+      ${D.asks.length ? `<section class="card"><h2 class="section-title">Kannst du?</h2>${D.asks.map(x => shift(x, `<button type="button" class="btn btn-secondary btn-sm" onclick="reply('${x.id}','no')">Absagen</button><button type="button" class="btn btn-primary btn-sm" onclick="reply('${x.id}','yes')">Zusagen</button>`, 1)).join('')}</section>` : ''}
+      ${S.length ? `<section class="card"><h2 class="section-title">Deine Schichten</h2>${S.map(x => shift(x, (x.state === 'yes' ? '<span class="badge badge-success">zugesagt</span>' : '') + (x.can ? `<button type="button" class="btn btn-secondary btn-sm" onclick="reply('${x.id}','no')">Absagen</button>` : ''))).join('')}</section>` : ''}
+      ${D.tasks.length ? `<section class="card"><h2 class="section-title">Deine Aufgaben</h2>${D.tasks.map(t => `<div class="md-r" style="flex-wrap:nowrap"><input type="checkbox" style="width:22px;height:22px;flex:none" aria-label="Erledigt: ${esc(t.title)}" onchange="done('${t.id}',this)"><span class="md-m"><b>${esc(t.title)}</b>${getPerm('projects') ? `<a class="md-s" href="/project-detail.html?id=${esc(t.project_id)}">${esc(t.project_name)}</a>` : `<span class="md-s">${esc(t.project_name)}</span>`}</span><span class="badge ${t.due < D.today ? 'badge-danger' : 'badge-warning'}" style="flex:none">${t.due < D.today ? 'überfällig ' : ''}${t.due === D.today ? 'heute' : esc(t.due.split('-').reverse().join('.'))}</span></div>`).join('')}</section>` : ''}
+      ${D.projects.map(p => `<section class="card"><div class="md-h"><h2 class="section-title" style="margin:0">${esc(p.name)}</h2><span class="md-a">${p.equipment && (getPerm('projects') || getPerm('scan')) ? `<a class="btn btn-secondary btn-sm" href="/load.html?project=${esc(p.id)}">Laden</a>` : ''}${p.live && getPerm('projects') ? `<a class="btn btn-secondary btn-sm" href="/live.html?project=${esc(p.id)}">Tagebuch${p.live_open ? ` <span class="badge badge-danger" style="margin-left:4px">${p.live_open} offen</span>` : ''}</a>` : ''}${getPerm('projects') ? `<a class="btn btn-secondary btn-sm" href="/project-detail.html?id=${esc(p.id)}">Projekt</a>` : ''}</span></div>
+        ${p.wx ? `<a class="notice ${p.wx.level || p.wx.alerts.length ? 'notice-warning' : ''}" style="display:block;text-decoration:none;margin:6px 0" href="/weather.html?project=${esc(p.id)}">${[p.wx.gust == null ? '' : `Böen bis ${p.wx.gust} km/h um ${esc(p.wx.at)}`, p.wx.stage ? `Stufe „${esc(p.wx.stage)}“` : '', p.wx.rain ? `${String(p.wx.rain).replace('.', ',')} mm Regen` : '', p.wx.alerts.length ? 'Warnung: ' + esc([...new Set(p.wx.alerts)].join(', ')) : ''].filter(Boolean).join(' · ')}</a>` : ''}
+        ${p.rows.map((r, i) => { const nx = p.rows.slice(i + 1).find(x => x.t_from && key(x.t_from) > key(r.t_from)), e = r.t_to ? (key(r.t_to) > key(r.t_from) ? key(r.t_to) : 1440) : nx ? key(nx.t_from) : 1440; return `<div class="md-r ${r.me ? 'md-me' : ''} ${isT && r.t_from && k >= e ? 'md-past' : ''}"><span class="md-t">${esc(r.t_from || '–')}${r.t_to ? `<span>bis ${esc(r.t_to)}</span>` : ''}</span><span class="md-m"><b>${esc(r.title)}</b>${isT && r.t_from && k >= key(r.t_from) && k < e ? ' <span class="badge badge-success">jetzt</span>' : ''}${r.me ? ' <span class="badge badge-info">du</span>' : ''}${r.place || r.who ? `<span class="md-s">${esc([r.place, r.who].filter(Boolean).join(' · '))}</span>` : ''}${r.note ? `<span class="md-s">${esc(r.note)}</span>` : ''}</span></div>`; }).join('') || '<p class="muted" style="margin:8px 0 0">Für diesen Tag gibt es noch keinen Ablauf.</p>'}</section>`).join('')}
+      ${D.loans.length ? `<section class="card"><h2 class="section-title">Das hast du gerade</h2>${D.loans.map(l => `<div class="md-r"><span class="md-m">${l.qty > 1 ? l.qty + '× ' : ''}${esc(l.label)}</span></div>`).join('')}<div class="form-hint" style="margin:8px 0 0">Bitte am Ende bei der Ausgabe abgeben.</div></section>` : ''}
+      ${none ? '<section class="card"><p class="muted" style="margin:0">An diesem Tag steht für dich nichts an.</p></section>' : ''}</div>`;
+  }
+  // Team-Kasse: eigener Stand, nur für Mitglieder (seit 3.411.30)
+  api.get('/api/team/me').then(t => { if (!t.member) return; const m = (Math.abs(t.bal) / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }); $('team').innerHTML = `<section class="card" style="margin-top:14px"><div class="section-header" style="margin:0"><div><h2 class="section-title">Team-Kasse</h2><div class="form-hint" style="margin:2px 0 0">${t.bal > 0 ? `Du bekommst noch ${m}.` : t.bal < 0 ? `Du schuldest noch ${m}.` : 'Du bist ausgeglichen.'}</div></div><a class="btn btn-secondary btn-sm" href="/team.html">Öffnen</a></div></section>`; }).catch(() => {});
+  load();
+</script>
+</body>
+</html>

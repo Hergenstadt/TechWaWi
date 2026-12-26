@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Rack-Belegung – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  [hidden] { display:none !important; }
+  html, body { height:100%; } body.rk-body { margin:0; overflow:hidden; background:var(--bg); }
+  .rk-app { display:grid; grid-template-columns:290px minmax(0,1fr) 310px; grid-template-rows:52px minmax(0,1fr); height:100vh; height:100dvh; }
+  .rk-top { grid-column:1/-1; display:flex; align-items:center; gap:10px; padding:0 12px; background:var(--surface); border-bottom:1px solid var(--border); min-width:0; }
+  .rk-crumb { font-size:13.5px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; } .rk-crumb a { color:var(--accent,#0a84ff); text-decoration:none; } .rk-crumb b { color:var(--text); }
+  .rk-sp { flex:1; } .rk-save { font-size:12px; color:var(--text-muted); white-space:nowrap; }
+  .rk-left, .rk-right { background:var(--surface); overflow-y:auto; min-height:0; padding:10px; }
+  .rk-left { border-right:1px solid var(--border); } .rk-right { border-left:1px solid var(--border); padding:12px; }
+  .rk-stage { position:relative; background:var(--fill); min-width:0; min-height:0; overflow:hidden; }
+  .rk-cv { position:absolute; inset:0; padding:18px 18px 18px; display:flex; } .rk-cv svg { flex:1; width:100%; height:100%; min-height:0; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #gl { position:absolute; inset:0; }
+  .rk-float { position:absolute; left:12px; top:12px; z-index:3; display:flex; gap:8px; align-items:center; flex-wrap:wrap; max-width:calc(100% - 24px); }
+  .rk-chip { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:6px 10px; font-size:12.5px; color:var(--text-muted); box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .rk-chip.act { border-color:var(--accent,#0a84ff); color:var(--text); background:var(--surface); display:flex; gap:8px; align-items:center; }
+  .rk-bar3 { width:max-content; white-space:nowrap; max-width:calc(100% - 16px); flex-wrap:wrap; justify-content:center; position:absolute; left:50%; bottom:14px; transform:translateX(-50%); z-index:3; display:flex; gap:4px; align-items:center; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:5px; box-shadow:0 2px 8px rgba(0,0,0,.12); flex-wrap:wrap; justify-content:center; max-width:calc(100% - 20px); }
+  .rk-bar3 button { border:0; background:transparent; color:var(--text); font:inherit; font-size:13px; padding:6px 11px; border-radius:8px; cursor:pointer; } .rk-bar3 button.on { background:#0a84ff; color:#fff; } .rk-bar3 button:hover { background:var(--fill); } .rk-bar3 label { font-size:13px; display:flex; gap:6px; align-items:center; padding:0 8px; cursor:pointer; }
+  .rk-seg { display:flex; gap:3px; background:var(--fill); padding:3px; border-radius:10px; }
+  .rk-seg button { flex:1; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:13px; padding:6px 12px; border-radius:8px; cursor:pointer; white-space:nowrap; }
+  .rk-seg button.on { background:var(--surface); color:var(--text); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.15); }
+  .rk-search { margin:8px 0; }
+  .rk-cat { margin-bottom:4px; } .rk-cat > summary { cursor:pointer; font-weight:600; font-size:13px; padding:7px 4px; list-style:none; display:flex; justify-content:space-between; } .rk-cat > summary::-webkit-details-marker { display:none; } .rk-cat > summary span { color:var(--text-muted); font-weight:400; }
+  .rk-grid { display:grid; grid-template-columns:1fr; gap:6px; padding-bottom:8px; }
+  .rk-it { border:1px solid var(--border); border-radius:10px; padding:6px 6px 5px; cursor:grab; background:#eef0f3; font-size:11.5px; color:#333; line-height:1.25; min-width:0; } .rk-it:hover { border-color:var(--accent,#0a84ff); } .rk-it.on { border-color:var(--accent,#0a84ff); box-shadow:0 0 0 2px #0a84ff33; }
+  .rk-it .n { margin-top:4px; font-weight:600; } .rk-it .s { color:#6b7280; }
+  .rk-th { width:100%; height:auto; max-height:70px; display:block; border-radius:3px; background:#1b1b1d; }
+  .rk-ci { display:flex; justify-content:space-between; gap:8px; border:1px solid var(--border); border-radius:9px; padding:8px 10px; margin-bottom:4px; background:var(--surface); font-size:13px; cursor:grab; } .rk-ci.on { border-color:var(--accent,#0a84ff); background:#0a84ff1a; } .rk-ci.done { opacity:.55; } .rk-ci span { color:var(--text-muted); white-space:nowrap; }
+  .rk-card { margin-bottom:14px; } .rk-card h3 { margin:0 0 8px; font-size:13.5px; }
+  .rk-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; } .rk-row > * { min-width:0; }
+  .rk-dims { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .rk-dims .full { grid-column:1/-1; }
+  .rk-bl { display:flex; justify-content:space-between; gap:8px; padding:6px 8px; border-radius:8px; font-size:12.5px; cursor:pointer; } .rk-bl:hover { background:var(--fill); } .rk-bl.on { background:#0a84ff1a; } .rk-bl span { color:var(--text-muted); white-space:nowrap; }
+  .rk-setup-card { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(440px,92%); background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; box-shadow:0 8px 30px rgba(0,0,0,.12); }
+  .rk-setup-card h2 { margin:0 0 14px; font-size:18px; }
+  body.rk-setup .rk-left, body.rk-setup .rk-right { display:none; } body.rk-setup .rk-app { grid-template-columns:minmax(0,1fr); }
+  .rk-narrow { display:none; } .rk-mob { display:none; }
+  @media (max-width:1000px) {
+    .rk-app { grid-template-columns:minmax(0,1fr); } .rk-narrow { display:inline-flex; }
+    .rk-left, .rk-right { position:fixed; top:52px; bottom:0; width:min(330px,90vw); z-index:30; box-shadow:0 0 30px rgba(0,0,0,.25); transform:translateX(-105%); transition:transform .2s; } .rk-right { right:0; transform:translateX(105%); } .rk-left { left:0; }
+    body.rk-show-l .rk-left, body.rk-show-r .rk-right { transform:none; } .rk-crumb, .rk-sp { display:none; } .rk-mob { display:flex; gap:8px; }
+  }
+  @media (max-width:700px) {
+    .rk-top { gap:6px; padding:0 8px; } .rk-top .btn { padding:6px 9px; } .rk-bt, .rk-save, #b-png, #b-print { display:none; } .rk-top .rk-seg { flex:1; } .rk-top .rk-seg button { padding:6px 4px; flex:1; }
+    .rk-bar3 .rk-sv { display:none; } .rk-bar3 { gap:0; flex-wrap:wrap; width:auto; white-space:normal; } .rk-bar3 label { font-size:12.5px; padding-right:6px; } .rk-bar3 button { padding:6px 8px; } .rk-cv { padding:8px; }
+  }
+  .rk-bar3 button.on { background:#0a84ff !important; color:#fff !important; }
+.rk-achips{display:flex;flex-wrap:wrap;gap:5px}.rk-achip{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;padding:4px 10px;font-size:12px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rk-achip:hover{border-color:var(--accent)}.rk-achip i{color:var(--text-muted)}
+.rk-st{font-size:12px;font-weight:600;padding:3px 8px;border-radius:10px;align-self:center}.rk-st.in{background:#dcfce7;color:#166534}.rk-st.out{background:#fee2e2;color:#991b1b}
+</style>
+</head>
+<body class="rk-body">
+<div class="rk-app">
+  <header class="rk-top">
+    <a href="/cases.html" id="bc-back" class="btn btn-secondary btn-sm" data-up>‹<span class="rk-bt"> Zurück</span></a>
+    <span class="rk-crumb"><a href="/cases.html" data-up>Cases</a> › <a href="/cases.html" id="bc-case" data-up>Case</a> › <b>Rack-Belegung</b></span>
+    <span class="rk-sp"></span>
+    <div class="rk-seg" id="rk-views"><button data-view="front">Vorne</button><button data-view="rear">Hinten</button><button data-view="3d">3D</button></div>
+    <span class="rk-sp"></span>
+    <span class="rk-save" id="saveSt"></span>
+    <button class="btn btn-ghost btn-sm rk-narrow" id="b-lib">Geräte</button><button class="btn btn-ghost btn-sm rk-narrow" id="b-det">Details</button>
+    <button class="btn btn-secondary btn-sm" id="b-png">PNG</button><button class="btn btn-primary btn-sm" id="b-print">Drucken / PDF</button>
+  </header>
+  <aside class="rk-left" id="left"></aside>
+  <main class="rk-stage" id="stage"><div class="loading-overlay"><div class="loading-spinner"></div></div></main>
+  <aside class="rk-right" id="right"></aside>
+</div>
+<script src="/js/brand.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/case-acc.js"></script>
+<script>
+  const cid = new URLSearchParams(location.search).get('id'), $ = id => document.getElementById(id), enc = encodeURIComponent;
+  const U = 44.45, RW = 482.6, RAIL = 16.3, PADX = 26, PADY = 8;
+  const PARTS = [
+    { type: 'drawer', label: 'Schublade', u: 1, side: 'front' }, { type: 'drawer', label: 'Schublade', u: 2, side: 'front' }, { type: 'drawer', label: 'Schublade', u: 3, side: 'front' },
+    { type: 'panel', label: 'Anschlussblende (D-Serie)', u: 1, side: 'front' }, { type: 'blank', label: 'Blende', u: 1, side: 'front' }, { type: 'blank', label: 'Blende', u: 2, side: 'front' },
+    { type: 'fan', label: 'Lüfter', u: 1, side: 'front' }, { type: 'text', label: 'Eigener Eintrag', u: 1, side: 'both' }
+  ];
+  const TYPES = { device: 'Gerät', panel: 'Anschlussblende', drawer: 'Schublade', power: 'Steckdosenleiste', blank: 'Blende', fan: 'Lüfter', brush: 'Bürstenleiste', text: 'Sonstiges' };
+  const SIDES = { front: 'Vorne', rear: 'Hinten', both: 'Durchgehend' };
+  const EMBED = new URLSearchParams(location.search).get('embed') === '1', EXPORT = new URLSearchParams(location.search).get('export') === '1';
+  let C = null, ITEMS = [], slots = [], view = 'front', sel = null, armed = null, saveT = null;
+  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const f = n => +(+n).toFixed(2), R = () => C.rack_u;
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Date.now() + Math.random().toString(16).slice(2));
+  const lum = h => { h = String(h || '#3a3a3c').replace('#', ''); const n = parseInt(h, 16) || 0; return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) / 255; };
+  const sees = (s, side) => s.side === 'both' || s.side === side;
+  // Geräte mit bekannter (geringer) Einbautiefe lassen hinten Platz: dort darf eine Blende etc. in dieselbe HE, solange beide in die Nutztiefe passen
+  const devD = z => (z.cfg && +z.cfg.depth > 0 ? +z.cfg.depth : 0) || ((typeof modelOf === 'function' && modelOf(z)) || {}).d || 0;
+  const rearT = z => z.type === 'device' ? devD(z) : z.type === 'power' ? 45 : z.type === 'drawer' ? 0 : 60;
+  const rowsHit = (a, b) => a.pos < b.pos + b.u - 1e-6 && b.pos < a.pos + a.u - 1e-6;
+  const shallowRoom = (a, b) => a.side === 'both' && a.type === 'device' && b.side === 'rear' && rowsHit(a, b) && devD(a) > 0 && rearT(b) > 0 && devD(a) + rearT(b) <= (C.rack_depth || 45) * 10;
+  const clash = (a, b) => rowsHit(a, b) && (a.side === 'both' || b.side === 'both' || a.side === b.side) && !shallowRoom(a, b) && !shallowRoom(b, a);
+  // Seite passend zur aktuellen Ansicht: Blenden etc. landen in der Hinten-Ansicht hinten; durchgehende Geräte weichen auf die Ansichtsseite aus, wenn dort besetzt
+  const adj = (a, r) => { const n = { ...a, pos: r }, vs = view === 'rear' ? 'rear' : view === 'front' ? 'front' : null; if (!vs || n.type === 'drawer') return n; if (n.side !== 'both') n.side = vs; else if (!fits(n)) n.side = vs; return n; };
+  const fits = (n, ignore) => n.pos >= 1 && n.pos + n.u - 1 <= R() + 1e-6 && !slots.some(s => s.id !== ignore && clash(s, n));
+
+
+  // ── Gerätemodelle (Front/Rückseite, mm) – erkannt am Namen ──
+  const T = (px, py, str, sz, fill, anc, w) => `<text x="${f(px)}" y="${f(py)}" font-size="${sz}" fill="${fill || '#cfcfd6'}" text-anchor="${anc || 'start'}"${w ? ` font-weight="${w}"` : ''} font-family="Arial,sans-serif">${x(str)}</text>`;
+  const knob = (cx, cy, r = 4.5, a = -40) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="#1a1a1c" stroke="#8e8e93" stroke-width=".7"/><path d="M${f(cx)} ${f(cy)}L${f(cx + Math.sin(a * Math.PI / 180) * r * 0.85)} ${f(cy - Math.cos(a * Math.PI / 180) * r * 0.85)}" stroke="#f2f2f7" stroke-width="1"/>`;
+  const led = (cx, cy, c, r = 1.5) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="${c}"/>`;
+  const xlr = (cx, cy, r = 5) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="#0e0e10" stroke="#9a9aa0" stroke-width=".8"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.5)}" fill="#2a2a2e" stroke="#555" stroke-width=".4"/>` + [[-1, -1], [1, -1], [0, 1.2]].map(([a, b]) => `<circle cx="${f(cx + a * r * 0.22)}" cy="${f(cy + b * r * 0.2)}" r="${f(r * 0.1)}" fill="#bbb"/>`).join('');
+  const trs = (cx, cy, r = 3.2) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="#0e0e10" stroke="#9a9aa0" stroke-width=".7"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.38)}" fill="#bbb"/>`;
+  const bnc = (cx, cy) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="4" fill="#c9a24a" stroke="#6b5420" stroke-width=".6"/><circle cx="${f(cx)}" cy="${f(cy)}" r="1.4" fill="#222"/>`;
+  const ethG = (cx, cy, k) => `<g transform="translate(${f(cx)} ${f(cy)}) scale(${f(k)})"><rect x="-6.2" y="-5.4" width="12.4" height="10.8" rx="1.3" fill="#a3a6ad" stroke="#5a5c61" stroke-width=".6"/><path d="M-4.8 3.9V-3.2H-1.9V-4.4H1.9V-3.2H4.8V3.9Z" fill="#0b0b0d"/>` + Array.from({ length: 8 }, (_, q) => `<rect x="${f(-3.9 + q * 1.1)}" y="1.1" width=".55" height="2.6" fill="#d6aa4c"/>`).join('') + `</g>`;
+  const rj = (cx, cy, on) => ethG(cx, cy, 0.9) + (on ? led(cx - 4.4, cy - 5.6, '#34c759', .8) : '');
+  const spkG = (cx, cy, r) => `<g transform="translate(${f(cx)} ${f(cy)}) scale(${f(r / 10)})"><circle r="10" fill="#1c1c1f" stroke="#a4a7ad" stroke-width="1"/><circle r="7.4" fill="#34343a" stroke="#6a6a70" stroke-width=".6"/><circle r="5.6" fill="#07070a"/><rect x="-8.6" y="-1.2" width="2.6" height="2.4" fill="#07070a"/><rect x="6" y="-1.2" width="2.6" height="2.4" fill="#07070a"/><rect x="-1.5" y="-9.6" width="3" height="2.4" fill="#c9cdd2"/>` + [[-2.5, -2.5], [2.5, -2.5], [-2.5, 2.5], [2.5, 2.5]].map(([a, b]) => `<rect x="${a - 1}" y="${b - 1}" width="2" height="2" rx=".7" fill="#e3e5e8"/>`).join('') + `</g>`;
+  const iec = (cx, cy) => `<rect x="${f(cx - 11)}" y="${f(cy - 8)}" width="22" height="16" rx="1.5" fill="#0e0e10" stroke="#9a9aa0" stroke-width=".7"/><rect x="${f(cx - 6)}" y="${f(cy - 3.5)}" width="12" height="7" fill="#2a2a2e"/>`;
+  const vent = (x0, y0, w, h, n) => Array.from({ length: n }, (_, i) => `<rect x="${f(x0)}" y="${f(y0 + i * h / n + 0.6)}" width="${f(w)}" height="${f(h / n - 1.4)}" rx=".8" fill="#0b0b0c"/>`).join('');
+  const HC = '<defs><pattern id="hc" width="3.6" height="3.1" patternUnits="userSpaceOnUse"><circle cx="1.8" cy="1.55" r="1" fill="#4a4a4f"/></pattern></defs>';
+  const AMP = nm => { const n602 = nm === 'XLS602'; return { name: 'Crown XLS ' + nm.slice(3), re: new RegExp('xls\\s*-?' + nm.slice(3)), u: 2, d: 356, base: '#1c1c1e', draw: (side, c) => {
+    const { X, y, h } = c, cy = y + h / 2; let o = '';
+    const logo = (lx, ly) => `<circle cx="${f(lx)}" cy="${f(ly)}" r="8" fill="#2a7ab8" stroke="#cfe6f7" stroke-width="1"/><path d="M${f(lx - 4)} ${f(ly + 2)}l1-5 3 3 2-4 2 4 3-3 1 5z" fill="#fff"/>`;
+    if (side === 'front') {
+      if (!n602) { o += HC + `<rect x="${X + 40}" y="${y + 7}" width="${RW - 80}" height="${f(h * 0.5)}" fill="#0b0b0c"/><rect x="${X + 40}" y="${y + 7}" width="${RW - 80}" height="${f(h * 0.5)}" fill="url(#hc)"/>` + logo(X + 24, y + h * 0.72) + T(X + 24, y + h * 0.93, 'crown', 7, '#f2f2f7', 'start', 700) + knob(X + 186, y + h * 0.78, 6.5, 35) + knob(X + 276, y + h * 0.78, 6.5, 35) + T(X + 186, y + h * 0.95, '1', 4.5, '#cfcfd6', 'middle') + T(X + 276, y + h * 0.95, '2', 4.5, '#cfcfd6', 'middle') + [['Clip 1', '#ff3b30'], ['Power', '#34c759'], ['Fault', '#ffcc00'], ['Clip 2', '#ff3b30']].map(([t, col], k) => led(X + 209 + k * 14, y + h * 0.78, col, 1.4) + T(X + 209 + k * 14, y + h * 0.78 - 4, t, 2.8, '#cfcfd6', 'middle')).join('') + `<rect x="${X + 300}" y="${y + h * 0.7}" width="9" height="13" rx="1.5" fill="#111" stroke="#777" stroke-width=".6"/>` + T(X + RW - 22, y + h * 0.82, 'XLS 202', 9, '#f2f2f7', 'end', 700) + T(X + RW - 22, y + h * 0.82 + 6, 'POWERAMP', 4, '#9a9aa2', 'end'); }
+      else { o += HC + `<rect x="${X + 32}" y="${y + 8}" width="${RW - 64}" height="${f(h * 0.5)}" rx="1.5" fill="#0b0b0c" stroke="#3a3a3e"/><rect x="${X + 34}" y="${y + 10}" width="${RW - 68}" height="${f(h * 0.5 - 4)}" fill="url(#hc)"/><rect x="${X + 32}" y="${y + h * 0.6}" width="${RW - 64}" height="${f(h * 0.32)}" rx="2" fill="#2b2b2e" stroke="#444" stroke-width=".5"/>` + logo(X + 48, y + h * 0.76) + T(X + 62, y + h * 0.8, 'crown', 8, '#f2f2f7', 'start', 700) + knob(X + 200, y + h * 0.76, 6, 35) + knob(X + 285, y + h * 0.76, 6, 35) + [0, 1, 2].map(k => `<path d="M${X + 236} ${f(y + h * 0.7 + k * 4)}h30" stroke="#777" stroke-width=".5"/>` + T(X + 233, y + h * 0.7 + k * 4 + 1, ['Max', 'Out', 'Signal'][k], 2.6, '#9a9aa2', 'end')).join('') + T(X + 306, y + h * 0.8, 'XLS 602', 9, '#f2f2f7', 'start', 700) + led(X + RW - 62, y + h * 0.77, '#34c759', 1.3) + `<circle cx="${X + RW - 50}" cy="${y + h * 0.77}" r="4" fill="#151517" stroke="#888" stroke-width=".7"/>`; }
+    } else {
+      const W = '#cfcfd6', G = '#9a9aa2', fan = (fx, fr, guard) => `<circle cx="${f(fx)}" cy="${f(cy)}" r="${f(fr)}" fill="#0a0a0b" stroke="#2c2c30" stroke-width="1.2"/>` + [0, 1, 2, 3, 4, 5, 6].map(k => `<path transform="rotate(${k * 51.4} ${f(fx)} ${f(cy)})" d="M${f(fx)} ${f(cy)}q${f(fr * .5)} ${f(-fr * .15)} ${f(fr * .62)} ${f(-fr * .72)}q${f(-fr * .5)} ${f(fr * .25)} ${f(-fr * .62)} ${f(fr * .72)}z" fill="#1c1c20"/>`).join('') + `<circle cx="${f(fx)}" cy="${f(cy)}" r="${f(fr * .3)}" fill="${guard ? '#3b6fb0' : '#222226'}" stroke="#444" stroke-width=".5"/>` + (guard ? [.35, .62, .88].map(k => `<circle cx="${f(fx)}" cy="${f(cy)}" r="${f(fr * k)}" fill="none" stroke="#c4c7cc" stroke-width=".7"/>`).join('') + `<path d="M${f(fx - fr * .9)} ${f(cy - fr * .9)}L${f(fx + fr * .9)} ${f(cy + fr * .9)}M${f(fx + fr * .9)} ${f(cy - fr * .9)}L${f(fx - fr * .9)} ${f(cy + fr * .9)}" stroke="#c4c7cc" stroke-width=".8"/>` : `<circle cx="${f(fx)}" cy="${f(cy)}" r="${f(fr)}" fill="none" stroke="#3a3a3e" stroke-width="2" stroke-dasharray="2 2.4"/>`);
+      o += iec(X + 42, cy - 12) + `<circle cx="${X + 42}" cy="${f(cy + 14)}" r="5.5" fill="#141416" stroke="#777" stroke-width=".8"/>` + T(X + 44, y + h - 4, n602 ? '1300 W' : '500 W', 4, W, 'middle');
+      [0, 1].forEach(k => { const lx = X + 128 + k * 36; o += xlr(lx, cy - 9, 7) + T(lx, cy + 10, 'INPUT ' + (2 - k), 4, W, 'middle'); });
+      if (n602) o += fan(X + 278, 28, 1) + fan(X + 371, 28, 1) + `<rect x="${X + 64}" y="${y + 6}" width="42" height="14" fill="#e9e9ee"/>` + T(X + 85, y + 16, 'crown', 7, '#111', 'middle', 700);
+      else o += fan(X + 270, 35, 0) + `<rect x="${X + 207}" y="${f(y + h - 14)}" width="10" height="5" fill="#141416" stroke="#777" stroke-width=".5"/>` + T(X + 202, y + h - 10, 'DUAL', 3.2, W, 'end') + T(X + 221, y + h - 10, 'BRIDGE', 3.2, W) + `<rect x="${X + 64}" y="${f(cy + 14)}" width="42" height="12" fill="#e9e9ee"/>` + T(X + 85, cy + 23, 'crown', 6.5, '#111', 'middle', 700);
+      [0, 1].forEach(k => { const yc = y + h * (k ? 0.73 : 0.27); o += `<rect x="${X + 413}" y="${f(yc - 16)}" width="22" height="32" rx="3" fill="#c3282b" stroke="#7a1517" stroke-width=".6"/><circle cx="${X + 424}" cy="${f(yc - 7)}" r="4.6" fill="#161618" stroke="#e8e8ee" stroke-width=".8"/><circle cx="${X + 424}" cy="${f(yc + 8)}" r="4.6" fill="#161618" stroke="#e8e8ee" stroke-width=".8"/>` + spkG(X + 456, yc, 10.5) + T(X + 411, yc - 9, String(k + 1), 5, W, 'end'); });
+      o += T(X + 445, y + 6, 'OUTPUTS', 4, W, 'middle');
+    }
+    return o; } }; };
+  const SWM = n => ({ name: n + ' Port Switch', re: new RegExp('(^|\\D)' + n + '\\s*-?\\s*(port|p\\b|poe)|switch.*\\b' + n + '\\b'), u: 1, base: '#2c2f33', draw: (side, c) => {
+    const { X, y, h } = c, cy = y + h / 2; let o = '';
+    if (side === 'front') { const per = n / 2, pitch = n === 48 ? 13.2 : 14.6, x0 = X + 70; o += T(X + 20, cy - 2, 'SWITCH', 7, '#f2f2f7', 'start', 700) + T(X + 20, cy + 7, n + ' Port', 5, '#9a9aa2');
+      for (let k = 0; k < per; k++) for (let r = 0; r < 2; r++) o += rj(x0 + k * pitch + (n === 48 && k >= 12 ? 4 : 0), cy + (r ? 8.2 : -8.2), (k + r) % 3 !== 0);
+      for (let k = 0; k < 4; k++) o += `<rect x="${f(X + RW - 74 + k * 17)}" y="${f(cy - 5)}" width="13" height="10" rx="1.2" fill="#0d0d0f" stroke="#8e8e93" stroke-width=".5"/>` + T(X + RW - 67.5 + k * 17, cy + 13, 'SFP', 4, '#9a9aa2', 'middle');
+    } else { o += vent(X + 150, y + 6, 190, h - 12, 5) + iec(X + 50, cy) + `<circle cx="${X + 100}" cy="${cy - 3}" r="3" fill="#111" stroke="#888"/>` + T(X + 100, y + h - 6, 'CONSOLE', 3.8, '#9a9aa2', 'middle') + T(X + RW - 20, cy + 2, n + ' Port', 6, '#9a9aa2', 'end'); }
+    return o; } });
+
+  // ── Anschlussblende (D-Serie): Anzahl Steckplätze + Buchse je Loch ──
+  const CONN = [['', 'Leer'], ['xlrf', 'XLR Buchse'], ['xlrm', 'XLR Stecker'], ['pcb', 'powerCON blau (In)'], ['pcg', 'powerCON grau (Out)'], ['pct', 'powerCON TRUE1'], ['spk', 'Speakon'], ['eth', 'etherCON RJ45'], ['trs', 'Klinke 6,3 mm'], ['bnc', 'BNC'], ['usb', 'USB-B'], ['usba', 'USB-A']];
+  const cfgOf = z => { const n = Math.min(16, Math.max(1, parseInt(z.cfg && z.cfg.n, 10) || 12)); return { n, c: Array.from({ length: n }, (_, i) => (z.cfg && z.cfg.c && z.cfg.c[i]) || '') }; };
+  const dConn = (k, cx, cy, r) => {
+    const ring = (c1, c2, ri) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.94)}" fill="${c1}" stroke="${c2}" stroke-width=".8"/>`;
+    if (k === 'xlrf') return xlr(cx, cy, r * 0.92);
+    if (k === 'xlrm') return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * 0.92)}" fill="#141416" stroke="#b9b9bf" stroke-width="1.3"/>` + [[-.3, -.28], [.3, -.28], [0, .34]].map(([a, b]) => `<circle cx="${f(cx + a * r)}" cy="${f(cy + b * r)}" r="${f(r * .1)}" fill="#d6d8dc"/>`).join('');
+    if (k === 'pcb' || k === 'pcg' || k === 'pct') { const c1 = { pcb: '#1f5fd0', pcg: '#8d9096', pct: '#2a2a2d' }[k], c2 = { pcb: '#0b2f6b', pcg: '#55585d', pct: '#0a0a0b' }[k]; return ring(c1, c2) + `<circle cx="${f(cx)}" cy="${f(cy + r * .05)}" r="${f(r * .52)}" fill="${k === 'pcg' ? '#6b6e73' : k === 'pct' ? '#101012' : '#17469e'}" stroke="#00000055" stroke-width=".6"/><circle cx="${f(cx)}" cy="${f(cy + r * .05)}" r="${f(r * .3)}" fill="#0b0b0d"/><rect x="${f(cx - r * .13)}" y="${f(cy - r * .98)}" width="${f(r * .26)}" height="${f(r * .34)}" fill="${k === 'pct' ? '#d6d8dc' : '#e8e8ee'}"/>`; }
+    if (k === 'spk') return spkG(cx, cy, r);
+    if (k === 'eth') return `<rect x="${f(cx - r * .94)}" y="${f(cy - r * .94)}" width="${f(r * 1.88)}" height="${f(r * 1.88)}" rx="2" fill="#1a1a1c" stroke="#6a6a70" stroke-width=".8"/>` + ethG(cx, cy, r * 1.4 / 12.4 * 1.0 * 1.15);
+    if (k === 'trs') return ring('#17171a', '#9a9aa0') + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * .5)}" fill="#0b0b0c" stroke="#c9cdd2" stroke-width=".9"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * .2)}" fill="#c9cdd2"/>`;
+    if (k === 'bnc') return ring('#c9cdd2', '#6b6f75') + `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * .55)}" fill="#0e0e10"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * .18)}" fill="#c9a24a"/>`;
+    if (k === 'din') return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * .94)}" fill="#0c0c0e" stroke="#8e8e93" stroke-width="1"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r * .66)}" fill="#17171a"/><rect x="${f(cx - r * .2)}" y="${f(cy - r * .9)}" width="${f(r * .4)}" height="${f(r * .22)}" fill="#8e8e93"/>` + [-.5, -.25, 0, .25, .5].map(a => `<circle cx="${f(cx + a * r * 1.2)}" cy="${f(cy + .15 * r - Math.abs(a) * r * .2)}" r="${f(r * .09)}" fill="#c9cdd2"/>`).join('');
+    if (k === 'usb') { const w = r * .78, t = r * .22; return `<path d="M${f(cx - w)} ${f(cy + w)}V${f(cy - w + t * 1.3)}L${f(cx - w + t * 1.3)} ${f(cy - w)}H${f(cx + w - t * 1.3)}L${f(cx + w)} ${f(cy - w + t * 1.3)}V${f(cy + w)}Z" fill="#a9acb2" stroke="#55585d" stroke-width=".7"/><path d="M${f(cx - w * .78)} ${f(cy + w * .78)}V${f(cy - w * .78 + t)}L${f(cx - w * .78 + t)} ${f(cy - w * .78)}H${f(cx + w * .78 - t)}L${f(cx + w * .78)} ${f(cy - w * .78 + t)}V${f(cy + w * .78)}Z" fill="#0b0b0d"/><rect x="${f(cx - w * .42)}" y="${f(cy - w * .2)}" width="${f(w * .84)}" height="${f(w * .52)}" fill="#e6e3da" stroke="#777" stroke-width=".4"/>`; }
+    if (k === 'usba') return `<rect x="${f(cx - r * .95)}" y="${f(cy - r * .5)}" width="${f(r * 1.9)}" height="${f(r)}" rx="1" fill="#a9acb2" stroke="#55585d" stroke-width=".7"/><rect x="${f(cx - r * .8)}" y="${f(cy - r * .36)}" width="${f(r * 1.6)}" height="${f(r * .72)}" fill="#0b0b0d"/><rect x="${f(cx - r * .7)}" y="${f(cy - r * .04)}" width="${f(r * 1.4)}" height="${f(r * .3)}" fill="#e6e3da"/>`;
+    return '';
+  };
+  function panelSvg(z, X, y, h) {
+    const { n, c } = cfgOf(z), pitch = Math.min(38.1, (RW - 56) / n), r = Math.min(12.5, pitch * 0.33), x0 = X + (RW - (n - 1) * pitch) / 2, cy = y + h / 2; let o = '';
+    for (let k = 0; k < n; k++) {
+      const cx = x0 + k * pitch;
+      o += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="#0a0a0b" stroke="#000" stroke-width=".6"/>` + [[-1, -1], [1, 1]].map(([a, b]) => `<circle cx="${f(cx + a * r * .78)}" cy="${f(cy + b * r * .9)}" r="${f(Math.max(1, r * .14))}" fill="#0a0a0b"/>`).join('') + dConn(c[k], cx, cy, r * 0.96);
+    }
+    return o;
+  }
+  const MODELS = [
+    { name: 'Behringer X32 Rack', re: /x32.*rack|rack.*x32/, u: 3, d: 287, base: '#4d4d54', draw: (side, c) => {
+      const { X, y, h } = c; let o = '';
+      const pn = (a, b, w, hh) => `<rect x="${f(X + a)}" y="${f(y + b)}" width="${w}" height="${hh}" rx="2" fill="#2e2e34"/>`;
+      if (side === 'front') {
+        o += [26, RW - 27].map(hx => `<rect x="${f(X + hx - 1.6)}" y="${y + 10}" width="3.2" height="${f(h - 20)}" rx="1.6" fill="#d9d9de" stroke="#888" stroke-width=".4"/>`).join('') +
+          `<path d="M${X + 61} ${y + 18}l9 14h-18z" fill="none" stroke="#e8e8ee" stroke-width="1.2"/>` + T(X + 61, y + 40, 'behringer', 9, '#f2f2f7', 'middle', 700) + T(X + 34, y + 56, 'X32 RACK', 9.5, '#f2f2f7', 'start', 700) + T(X + 36, y + 62, 'POWERED BY MIDAS', 3.4, '#9a9aa2') +
+          pn(37, 70, 38, 58) + `<rect x="${X + 50}" y="${y + 81}" width="14" height="12" rx="2" fill="#5ee09a"/>` + T(X + 56, y + 77, 'USB', 4, '#cfcfd6', 'middle') + `<rect x="${X + 51}" y="${y + 105}" width="12" height="8" fill="#e8e8ee"/>` + T(X + 56, y + 125, 'DATA / AUDIO', 3.6, '#cfcfd6', 'middle') +
+          pn(90, 7, 37, 122) + `<rect x="${X + 98}" y="${y + 11}" width="21" height="34" rx="2" fill="#15151a"/>` + T(X + 110, y + 20, '1', 8, '#ff6a3a', 'middle', 700) + ['IN', 'AUX/FX', 'BUS', 'DCA', 'MAIN', 'MATRIX'].map((t, k) => T(X + 100, y + 25 + k * 3.6, t, 2.6, '#cfcfd6')).join('') + knob(X + 110, y + 61, 7, 0) + `<rect x="${X + 93}" y="${y + 80}" width="12" height="11" rx="2" fill="#e8b878"/><rect x="${X + 111}" y="${y + 80}" width="12" height="11" rx="2" fill="#ee7a6a"/>` + T(X + 99, y + 77, 'SOLO', 3.4, '#cfcfd6', 'middle') + T(X + 117, y + 77, 'MUTE', 3.4, '#cfcfd6', 'middle') + knob(X + 112, y + 111, 9, 20) + T(X + 108, y + 98, 'CHANNEL LEVEL', 3, '#cfcfd6', 'middle') +
+          `<rect x="${X + 139}" y="${y + 9}" width="204" height="118" rx="8" fill="#101013" stroke="#3a3a3e"/><rect x="${X + 174}" y="${y + 26}" width="107" height="66" rx="1" fill="#bcd6f0" stroke="#222"/><rect x="${X + 200}" y="${y + 38}" width="52" height="30" rx="2" fill="#2c2c30"/><circle cx="${X + 211}" cy="${y + 53}" r="6" fill="#555"/><circle cx="${X + 241}" cy="${y + 53}" r="6" fill="#555"/>` + T(X + 177, y + 33, '06', 6, '#f2a93a', 'start', 700) + [0, 1, 2, 3, 4].map(k => `<rect x="${X + 148}" y="${y + 28 + k * 11}" width="19" height="7" rx="2.5" fill="#26262b" stroke="#555" stroke-width=".4"/><rect x="${X + 315}" y="${y + 28 + k * 11}" width="19" height="7" rx="2.5" fill="#26262b" stroke="#555" stroke-width=".4"/>`).join('') + [0, 1, 2, 3, 4, 5].map(k => knob(X + 160 + k * 24, y + 111, 5, 10 * k)).join('') + `<rect x="${X + 304}" y="${y + 98}" width="28" height="22" rx="3" fill="#18181c" stroke="#444"/>` +
+          pn(347, 7, 44, 59) + T(X + 369, y + 12, 'TALK LEVEL', 3.6, '#cfcfd6', 'middle') + knob(X + 369, y + 28, 7, 30) + `<rect x="${X + 362}" y="${y + 50}" width="14" height="12" rx="2" fill="#9fb4d4"/>` +
+          pn(347, 69, 44, 60) + T(X + 369, y + 75, 'CLEAR SOLO', 3.6, '#cfcfd6', 'middle') + `<rect x="${X + 362}" y="${y + 78}" width="14" height="11" rx="2" fill="#e8b878"/>` + T(X + 369, y + 98, 'MAIN LR LEVEL', 3.2, '#cfcfd6', 'middle') + knob(X + 369, y + 111, 9, 25) +
+          pn(407, 7, 38, 73) + T(X + 426, y + 12, 'MONITOR LEVEL', 3.2, '#cfcfd6', 'middle') + knob(X + 426, y + 28, 7, 20) + trs(X + 426, y + 68, 6) + T(X + 426, y + 96, 'POWER', 4, '#cfcfd6', 'middle') + `<rect x="${X + 416}" y="${y + 99}" width="20" height="22" rx="2" fill="#15151a" stroke="#555"/>`;
+      } else {
+        const col = i => X + (i * 27.5) + 263;
+        o += pn(3, 6, 52, 36) + xlr(X + 17, y + 28, 7.5) + T(X + 17, y + 12, 'TALKBACK', 3.6, '#cfcfd6', 'middle') + trs(X + 48, y + 19, 4.4) + trs(X + 48, y + 38, 4.4) + T(X + 44, y + 10, 'MONITOR', 3, '#cfcfd6', 'middle');
+        const auxr = yy => trs(X + 78, y + yy, 4.4) + `<circle cx="${X + 101}" cy="${y + yy}" r="4" fill="#d9322d" stroke="#fff" stroke-width=".6"/><circle cx="${X + 116}" cy="${y + yy}" r="4" fill="#f2f2f2" stroke="#999" stroke-width=".6"/>` + [138, 157, 176, 198, 218].map(ax => trs(X + ax, y + yy, 4.4)).join('');
+        o += pn(63, 6, 168, 36) + auxr(18) + auxr(37) + T(X + 66, y + 30, 'AUX IN / OUT', 3.6, '#9a9aa2');
+        for (let k = 0; k < 8; k++) o += xlr(X + 25 + k * 28, y + 67, 10.5) + T(X + 25 + k * 28, y + 87, 'OUT ' + (8 - k), 3.8, '#cfcfd6', 'middle');
+        for (let k = 0; k < 8; k++) o += xlr(col(k), y + 27, 10.5) + T(col(k), y + 11, 'IN ' + (8 - k), 3.8, '#cfcfd6', 'middle') + xlr(col(k), y + 67, 10.5) + T(col(k), y + 87, 'IN ' + (16 - k), 3.8, '#cfcfd6', 'middle');
+        o += `<rect x="${X + 6}" y="${y + 100}" width="34" height="26" rx="2" fill="#0e0e10" stroke="#9a9aa0"/>` + T(X + 23, y + 98, 'AC INPUT', 3.6, '#cfcfd6', 'middle') + `<rect x="${X + 46}" y="${y + 100}" width="182" height="26" rx="2" fill="#3a3a40" stroke="#777"/>` + T(X + 100, y + 108, 'EXPANSION SLOT · X-USB', 4.5, '#cfcfd6', 'middle') + `<rect x="${X + 118}" y="${y + 111}" width="12" height="9" fill="#bbb"/>` + rj(X + 244, y + 115.7, 1) + T(X + 244, y + 125, 'REMOTE', 3.4, '#cfcfd6', 'middle') + `<circle cx="${X + 268}" cy="${y + 112}" r="7" fill="#0e0e10" stroke="#9a9aa0"/><circle cx="${X + 300}" cy="${y + 112}" r="7" fill="#0e0e10" stroke="#9a9aa0"/>` + T(X + 284, y + 125, 'MIDI IN / OUT', 3.4, '#cfcfd6', 'middle') + rj(X + 324, y + 114.5, 1) + T(X + 324, y + 125, 'ULTRANET', 3.4, '#cfcfd6', 'middle') + [353, 384].map(ax => dConn('eth', X + ax, y + 112, 9)).join('') + T(X + 368, y + 125, 'B – AES50 – A', 3.4, '#cfcfd6', 'middle') + T(X + 440, y + 118, 'behringer', 8, '#cfcfd6', 'middle', 700);
+      }
+      return o; } },
+    AMP('XLS202'), AMP('XLS602'), SWM(24), SWM(48),
+    { name: 'Vision 2400 Endstufe', re: /vision ?-?2400/, u: 3, d: 400, base: '#c3c4c8', draw: (side, c) => {
+      const { X, y, h } = c; let o = ''; const Y = k => y + h * k;
+      if (side === 'front') {
+        const vent = (x0, x1) => { let v = `<rect x="${f(X + x0)}" y="${f(Y(0.09))}" width="${f(x1 - x0)}" height="${f(h * 0.83)}" fill="#8a8b90"/>`; const n = 3, gw = (x1 - x0 - 6) / n; for (let g = 0; g < n; g++) for (let k = 0; k < 24; k++) v += `<rect x="${f(X + x0 + 2 + g * (gw + 1))}" y="${f(Y(0.1) + k * (h * 0.8 / 24))}" width="${f(gw - 2)}" height="${f(h * 0.8 / 24 - 1.3)}" fill="#26262a"/>`; return v; };
+        o += vent(34, 144) + vent(349, 457);
+        o += T(X + 205, Y(0.27), 'Vision', 15, '#6a6d73', 'start', 400) + `<rect x="${f(X + 285)}" y="${f(Y(0.09))}" width="52" height="${f(h * 0.22)}" fill="#a5a7ac" stroke="#7d8086" stroke-width=".5"/>` + T(X + 311, Y(0.27), '2400', 14, '#5f6268', 'middle', 700) + T(X + 207, Y(0.33), 'HIGH POWER STEREO AMPLIFIER', 2.6, '#6a6d73');
+        [[195, 'Channel 1'], [296, 'Channel 2']].forEach(([kx, t]) => { o += `<circle cx="${f(X + kx)}" cy="${f(Y(0.74))}" r="14.5" fill="#d4d5d9" stroke="#6f7176" stroke-width=".9"/><circle cx="${f(X + kx)}" cy="${f(Y(0.74))}" r="11" fill="#b9bbc0" stroke="#8e9096" stroke-width=".6"/><path d="M${f(X + kx - 2.5)} ${f(Y(0.74) + 7)}L${f(X + kx + 1.5)} ${f(Y(0.74) - 8)}" stroke="#4c4e53" stroke-width="1.6" stroke-linecap="round"/>` + T(X + kx, Y(0.95), t, 3, '#4c4e53', 'middle'); });
+        [[226, 'L'], [266, 'R']].forEach(([lx]) => { [['Clip', '#d6342f', 0.62], ['Signal', '#3cb04a', 0.7], ['Protect', '#b3262a', 0.78], ['Active', '#f2f2f5', 0.86]].forEach(([t, col, k]) => { o += led(X + lx, Y(k), col, 2) + T(X + lx - 3.5, Y(k) + 1, t, 2.4, '#4c4e53', 'end'); }); });
+        o += led(X + 246, Y(0.7), '#d98e1e', 1.8) + T(X + 246, Y(0.64), 'STY', 2.4, '#4c4e53', 'middle') + `<circle cx="${X + 246}" cy="${f(Y(0.8))}" r="2.2" fill="#111"/>` + T(X + 246, Y(0.95), 'POWER', 3, '#4c4e53', 'middle');
+      } else {
+        const filt = (x0, x1) => { let v = `<rect x="${f(X + x0)}" y="${f(Y(0.06))}" width="${f(x1 - x0)}" height="${f(h * 0.88)}" fill="#a9aaae" stroke="#76787d" stroke-width=".6"/>`; const cw = (x1 - x0 - 10) / 5, ch = (h * 0.88 - 10) / 5; for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) v += `<rect x="${f(X + x0 + 5 + a * cw + 0.8)}" y="${f(Y(0.06) + 5 + b * ch + 0.8)}" width="${f(cw - 1.6)}" height="${f(ch - 1.6)}" fill="#2b2a27"/>`; return v; };
+        o += filt(4, 140) + filt(350, 478);
+        const sp = (cx, cy) => spkG(cx, cy, 10.5);
+        const xf = (cx, cy) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="8.2" fill="#1a1a1c" stroke="#8a8b90" stroke-width="1"/>` + [[-2.6, -2], [2.6, -2], [0, 2.8]].map(([a, b]) => `<circle cx="${f(cx + a)}" cy="${f(cy + b)}" r="1.2" fill="#d6d8dc"/>`).join('');
+        const xm = (cx, cy) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="8.2" fill="#141416" stroke="#8a8b90" stroke-width="1"/>` + [[-2.6, -2], [2.6, -2], [0, 2.8]].map(([a, b]) => `<circle cx="${f(cx + a)}" cy="${f(cy + b)}" r="1.4" fill="#c9a24a"/>`).join('');
+        const lb = (cx, cy, t) => T(cx, cy, t, 2.6, '#4c4e53', 'middle');
+        o += xf(X + 169, Y(0.26)) + xf(X + 169, Y(0.76)) + xm(X + 199, Y(0.26)) + xm(X + 199, Y(0.76)) + lb(X + 169, Y(0.1), 'CH1 INPUT') + lb(X + 199, Y(0.1), 'CH1 LINK') + lb(X + 169, Y(0.97), 'CH2 INPUT') + lb(X + 199, Y(0.97), 'CH2 LINK');
+        o += `<path d="M${X + 199} ${f(Y(0.42))}l4.4 8h-8.8z" fill="none" stroke="#4c4e53" stroke-width=".7"/>`;
+        [['LIMITER', 0.4], ['30Hz HI-PASS', 0.55], ['SENSITIVITY', 0.7]].forEach(([t, k], i) => { o += `<rect x="${X + 224}" y="${f(Y(k) - 3)}" width="5" height="9" fill="#141416"/><rect x="${X + 225}" y="${f(Y(k) - 1)}" width="3" height="4" fill="#d6d8dc"/>` + T(X + 232, Y(k) + 1.5, t, 2.2, '#4c4e53'); });
+        [['GROUNDING', 0.4], ['150Hz XOVER', 0.55], ['MODE', 0.7]].forEach(([t, k]) => { o += `<rect x="${X + 256}" y="${f(Y(k) - 3)}" width="5" height="9" fill="#141416"/><rect x="${X + 257}" y="${f(Y(k) - 1)}" width="3" height="4" fill="#d6d8dc"/>` + T(X + 264, Y(k) + 1.5, t, 2.2, '#4c4e53'); });
+        o += sp(X + 298, Y(0.24)) + sp(X + 298, Y(0.5)) + sp(X + 298, Y(0.77)) + T(X + 298, Y(0.1), 'CH1 OUTPUT', 2.6, '#4c4e53', 'middle') + T(X + 298, Y(0.5) - 13, 'BRIDGE', 2.6, '#4c4e53', 'middle') + T(X + 298, Y(0.97), 'CH2 OUTPUT', 2.6, '#4c4e53', 'middle');
+        o += `<rect x="${X + 321}" y="${f(Y(0.5) - 6)}" width="12" height="12" fill="#141416" stroke="#555"/>` + T(X + 327, Y(0.5) + 3, '16A', 3, '#e9e9ee', 'middle') + dConn('pcb', X + 327, Y(0.84), 9.5) + T(X + 327, Y(0.66), 'AC INPUT', 2.4, '#4c4e53', 'middle');
+      }
+      return o; } },
+    { name: 'Stromverteilung 19″', re: /stromverteilung|\bpdu\b|power.?distri/, u: 2, base: '#2a2a2d', draw: (side, c) => {
+      const { X, y, h } = c, cy = y + h / 2; let o = '';
+      if (side === 'front') { o += `<rect x="${X + 16}" y="${f(cy - 14)}" width="30" height="28" rx="3" fill="#7a1111" stroke="#ff453a" stroke-width=".8"/>` + T(X + 31, cy + 3, 'AUS/EIN', 5.5, '#fff', 'middle', 700); ['L1', 'L2', 'L3'].forEach((t, k) => { o += led(X + 64 + k * 16, cy - 8, '#34c759', 2.4) + T(X + 64 + k * 16, cy + 3, t, 5, '#cfcfd6', 'middle'); }); o += `<rect x="${X + 56}" y="${f(cy + 8)}" width="48" height="12" rx="2" fill="#0b2a14" stroke="#555"/>` + T(X + 80, cy + 17, '230 V', 7, '#7dff9a', 'middle');
+        for (let k = 0; k < 8; k++) { const sx = X + 130 + (k % 4) * 52 + (k >= 4 ? 0 : 0), sy = cy + (k < 4 ? -14 : 14); o += `<circle cx="${f(sx)}" cy="${f(sy)}" r="9" fill="#f2f2f5" stroke="#9a9aa0" stroke-width=".8"/><circle cx="${f(sx - 3.2)}" cy="${f(sy)}" r="1.3" fill="#444"/><circle cx="${f(sx + 3.2)}" cy="${f(sy)}" r="1.3" fill="#444"/>`; }
+        o += T(X + RW - 20, cy, 'POWER', 8, '#9a9aa2', 'end', 700);
+      } else { o += `<circle cx="${X + 60}" cy="${cy}" r="14" fill="#c0151f" stroke="#600" stroke-width="1"/><circle cx="${X + 60}" cy="${cy}" r="8" fill="#2a0508"/>` + T(X + 60, y + h - 4, 'CEE 16 A IN', 5, '#cfcfd6', 'middle') + vent(X + 130, y + 10, 200, h - 20, 6) + T(X + RW - 20, cy, 'POWER', 8, '#9a9aa2', 'end', 700); }
+      return o; } },
+    { name: 'Millenium HP-4', re: /millenn?ium|\bhp-?4\b/, u: 1, d: 217, base: '#1d1d20', draw: (side, c) => {
+      const { X, y, h } = c; let o = '';
+      if (side === 'front') { o += T(X + 14, y + 24, 'Millenium', 6.5, '#e8e8ee', 'start', 700); for (let k = 0; k < 4; k++) { const bx = X + 36 + k * 97.6; o += `<rect x="${f(bx + 10)}" y="${y + 3}" width="52" height="${f(h - 6)}" rx="1" fill="none" stroke="#6a6a70" stroke-width=".5"/><circle cx="${f(bx + 14)}" cy="${y + 8}" r="2.6" fill="#8e8e93"/>` + T(bx + 14, y + 9.2, k + 1, 3.4, '#111', 'middle', 700) + knob(bx + 32, y + 12.5, 5, -20) + T(bx + 52, y + 9, 'VOLUME', 3, '#cfcfd6', 'end') + trs(bx + 20, y + 28, 4.2) + trs(bx + 46, y + 28, 4.2) + T(bx + 20, y + 38, 'PHONE', 2.8, '#cfcfd6', 'middle') + T(bx + 46, y + 38, 'LINE', 2.8, '#cfcfd6', 'middle') + `<rect x="${f(bx + 62)}" y="${y + 8}" width="27" height="${f(h - 16)}" fill="#c9cbd0"/>` + knob(bx + 75, y + 22.5, 5.5, 110) + T(bx + 64, y + 14, 'INPUT SOURCE', 2.6, '#333', 'start') + T(bx + 86, y + 34, 'OFF', 2.6, '#333', 'end'); } o += led(X + 428, y + 9, '#6a6aff', 1.8) + T(X + 428, y + 14, 'POWER', 2.6, '#cfcfd6', 'middle') + T(X + RW - 14, y + 27, 'HP4', 9, '#e8e8ee', 'end', 700) + T(X + RW - 14, y + 33, '4 Channel', 3, '#cfcfd6', 'end', 700) + T(X + RW - 14, y + 37, 'Headphone Amp.', 3, '#cfcfd6', 'end', 700); }
+      else { o += iec(X + 40, y + 14) + `<rect x="${X + 65}" y="${y + 9}" width="36" height="14" fill="#8a8a90"/>` + T(X + 83, y + 31, 'AC115V ~ AC230V', 3.2, '#cfcfd6', 'middle') + `<rect x="${X + 111}" y="${y + 8}" width="16" height="18" rx="1.5" fill="#111" stroke="#777"/>` + T(X + 119, y + 32, 'ON / OFF', 3, '#cfcfd6', 'middle') + `<rect x="${X + 140}" y="${y + 8}" width="50" height="${f(h - 16)}" fill="#26262a" stroke="#666" stroke-width=".4"/>` + T(X + 165, y + 18, 'CAUTION', 4, '#cfcfd6', 'middle', 700) + T(X + 165, y + 24, 'RISK OF ELECTRIC SHOCK', 2.6, '#9a9aa2', 'middle') + T(X + 318, y + 6, 'INPUTS', 4, '#cfcfd6', 'middle', 700); [214.6, 241.7, 275, 302, 335.6, 362.6, 396, 423].forEach((jx, k) => { o += trs(X + jx, y + 23, 5.4) + T(X + jx, y + 38, k % 2 ? 'RIGHT' : 'L (MONO)', 3, '#cfcfd6', 'middle'); }); [0, 1, 2, 3].forEach(k => { o += T(X + 214.6 + k * 60.4 - 8, y + 12, k + 1, 5, '#cfcfd6', 'start', 700); }); }
+      return o; } },
+    { name: 'Sennheiser EW 100 G3 (2 Empfänger)', re: /em ?100|ew ?100|sennheiser|funk.?empf/, u: 1, d: 202, base: '#1b1b1d', draw: (side, c) => {
+      const { X, y, h } = c; let o = '';
+      const w = 212, B = [X + 27, X + 27 + w + 4.6], cy = y + h / 2;
+      if (side === 'front') {
+        // Rackohren (nur außen)
+        [X, X + RW - 27].forEach((ex, k) => { o += `<rect x="${f(ex)}" y="${f(y)}" width="27" height="${f(h)}" fill="#161618" stroke="#2c2c30" stroke-width=".5"/><rect x="${f(ex + (k ? 6 : 11))}" y="${f(cy - 6)}" width="10" height="12" rx="5" fill="#0a0a0b"/>`; });
+        B.forEach(bx => {
+          o += `<rect x="${f(bx)}" y="${f(y + 1)}" width="${w}" height="${f(h - 2)}" fill="#3f4145" stroke="#1d1d20" stroke-width=".6"/>`;
+          o += `<path d="M${f(bx)} ${f(y + h * 0.8)}H${f(bx + w - 40)}V${f(y + h * 0.42)}a6 6 0 0 1 6-6h14a6 6 0 0 1 6 6V${f(y + h - 1)}H${f(bx)}Z" fill="#b8444b"/><rect x="${f(bx)}" y="${f(y + 1)}" width="${w}" height="${f(h * 0.1)}" fill="#4a4c50"/>`;
+          o += T(bx + 8, y + h * 0.2, 'SENNHEISER', 5.2, '#e9e9ee', 'start', 700) + T(bx + 8, y + h * 0.33, 'TRUE DIVERSITY RECEIVER', 2.9, '#c4c6cc') + T(bx + w - 26, y + h * 0.2, 'ew 100 G3', 3.4, '#e9e9ee', 'middle', 700);
+          o += `<rect x="${f(bx + 68)}" y="${f(y + h * 0.3)}" width="78" height="${f(h * 0.52)}" fill="#1b1a17" stroke="#7a7a80" stroke-width=".7"/><rect x="${f(bx + 70)}" y="${f(y + h * 0.33)}" width="74" height="${f(h * 0.46)}" fill="#26241f"/>`;
+          o += `<circle cx="${f(bx + 60)}" cy="${f(y + h * 0.55)}" r="3.1" fill="#17171a" stroke="#6a6a70" stroke-width=".6"/>` + T(bx + 50, y + h * 0.5, 'sync', 2.6, '#c4c6cc', 'middle');
+          [['▲', 0.29], ['▼', 0.56], ['set', 0.86]].forEach(([t, k]) => { o += `<circle cx="${f(bx + w - 45)}" cy="${f(y + h * k)}" r="3.1" fill="#17171a" stroke="#6a6a70" stroke-width=".6"/>` + T(bx + w - 52, y + h * k + 1, t, t === 'set' ? 2.6 : 3, '#c4c6cc', 'middle'); });
+          o += `<circle cx="${f(bx + w - 26)}" cy="${f(y + h * 0.58)}" r="5.6" fill="#17171a" stroke="#6a6a70" stroke-width=".7"/>` + T(bx + w - 26, y + h * 0.4, 'esc', 2.8, '#e9e9ee', 'middle') + `<path d="M${f(bx + w - 26)} ${f(y + h * 0.84)}v3M${f(bx + w - 28.6)} ${f(y + h * 0.855)}a3.2 3.2 0 1 0 5.2 0" fill="none" stroke="#f2f2f7" stroke-width=".6"/>`;
+        });
+      } else {
+        B.forEach(bx => {
+          o += `<rect x="${f(bx)}" y="${f(y + 1)}" width="${w}" height="${f(h - 2)}" fill="#2e3033" stroke="#1d1d20" stroke-width=".6"/><rect x="${f(bx)}" y="${f(y + h - 6)}" width="${w}" height="5" fill="#b9bcc2"/>`;
+          const bn = (cx, t) => `<circle cx="${f(cx)}" cy="${f(cy - 3)}" r="6.4" fill="#c9cdd2" stroke="#6b6f75" stroke-width=".7"/><circle cx="${f(cx)}" cy="${f(cy - 3)}" r="3.6" fill="#0e0e10"/><circle cx="${f(cx)}" cy="${f(cy - 3)}" r="1.2" fill="#c9a24a"/>` + T(cx, y + 6.5, t, 3.1, '#cfcfd6', 'middle');
+          o += `<circle cx="${f(bx + 14)}" cy="${f(cy - 3)}" r="3" fill="#0e0e10" stroke="#9a9aa0" stroke-width=".6"/><circle cx="${f(bx + 14)}" cy="${f(cy - 3)}" r="1" fill="#bbb"/>` + T(bx + 14, y + h - 9, 'DC IN', 2.8, '#cfcfd6', 'middle');
+          o += `<circle cx="${f(bx + 36)}" cy="${f(cy - 3)}" r="8" fill="#101012" stroke="#c9cdd2" stroke-width="1"/>` + [[-2.6, -2], [2.6, -2], [0, 2.8]].map(([a, b]) => `<circle cx="${f(bx + 36 + a)}" cy="${f(cy - 3 + b)}" r="1" fill="#d6d8dc"/>`).join('') + T(bx + 36, y + 6.5, 'AF OUT', 3.1, '#cfcfd6', 'middle');
+          o += trs(bx + 58, cy - 3, 4.2) + rj(bx + 75, cy - 3) + rj(bx + 96, cy - 3) + T(bx + 75, y + 6.5, 'DATA', 3.1, '#cfcfd6', 'middle') + T(bx + 96, y + 6.5, 'DATA', 3.1, '#cfcfd6', 'middle');
+          o += bn(bx + 116, 'ANT II') + bn(bx + 198, 'ANT I');
+          o += `<rect x="${f(bx + 134)}" y="${f(y + 6)}" width="46" height="${f(h - 18)}" fill="#0f0f11" stroke="#55565c" stroke-width=".4"/>` + T(bx + 137, y + 11.5, 'SENNHEISER', 3.2, '#e9e9ee', 'start', 700) + T(bx + 137, y + 16.5, 'EM 100 G3', 2.8, '#c4c6cc') + T(bx + 137, y + 21, 'CE', 3, '#e9e9ee', 'start', 700);
+        });
+      }
+      return o; } },
+    { name: 'Thon Rackschublade 2 HE', re: /thon.*schublade|rack ?drawer/, u: 2, d: 392, side: 'front', type: 'drawer', base: '#1c1c1e', draw: (side, c) => { const { X, y, h } = c, cx = X + RW / 2, cy = y + h / 2 + 3; return `<rect x="${f(cx - 25)}" y="${f(cy - 22)}" width="50" height="44" rx="3" fill="#3a3a3d" stroke="#2a2a2c" stroke-width=".8"/><rect x="${f(cx - 20)}" y="${f(cy - 15)}" width="40" height="29" rx="1.5" fill="#0b0b0c"/><rect x="${f(cx - 19)}" y="${f(cy - 4)}" width="38" height="14" rx="5" fill="#1d1d20"/><rect x="${f(cx - 19)}" y="${f(cy - 14)}" width="38" height="5" fill="#141416"/>`; } },
+    { name: 'PreSonus AudioBox iTwo', re: /audiobox|\bitwo\b/, u: 1, d: 135, base: '#1b1b1e', draw: (side, c) => {
+      const { X, y, h } = c, w = 192, x0 = X + (RW - w) / 2, Y = v => y + (h - 43.5) / 2 + v, A = v => x0 + v; let o = '';
+      const kn = (cx, cy, r) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="#b9bcc2" stroke="#222" stroke-width=".7"/><path d="M${f(cx)} ${f(cy)}l${f(r * .6)} ${f(-r * .6)}" stroke="#333" stroke-width="1"/>`;
+      const combo = (cx, cy) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="11.5" fill="#0c0c0e" stroke="#444" stroke-width=".8"/><circle cx="${f(cx)}" cy="${f(cy)}" r="5.5" fill="#222226" stroke="#777" stroke-width=".5"/><rect x="${f(cx - 1)}" y="${f(cy - 9)}" width="2" height="3" fill="#aaa"/>`;
+      if (side === 'front') {
+        o += `<rect x="${f(x0)}" y="${f(Y(0))}" width="${w}" height="43.5" rx="3" fill="#1e3a66"/><rect x="${f(x0)}" y="${f(Y(0))}" width="${w}" height="43.5" rx="3" fill="none" stroke="#0e1d38" stroke-width=".8"/>`
+          + T(A(8), Y(7), 'PreSonus', 5.5, '#e8eef7', 'start', 700) + T(A(40), Y(7), 'AudioBox iTwo', 4.2, '#cfd9ea', 'start') + combo(A(18), Y(23)) + combo(A(45), Y(23)) + T(A(31), Y(41), '1  Mic·Line/Inst  2', 3, '#cfd9ea', 'middle')
+          + `<rect x="${A(68)}" y="${f(Y(10))}" width="8" height="6" rx="1" fill="#2a2d33"/>` + T(A(72), Y(8), '48V', 2.6, '#cfd9ea', 'middle') + kn(A(90), Y(13), 5.5) + T(A(90), Y(4.5), 'MIX', 2.8, '#cfd9ea', 'middle')
+          + kn(A(71), Y(33), 5.5) + kn(A(110), Y(33), 5.5) + [91, 129].map(q => `<rect x="${A(q - 5)}" y="${f(Y(31))}" width="10" height="7" rx="1.5" fill="#35383f"/>`).join('') + led(A(119), Y(10), '#34c759', .9) + T(A(119), Y(7), 'PWR', 2.4, '#cfd9ea', 'middle')
+          + `<circle cx="${A(153)}" cy="${f(Y(22))}" r="16" fill="#b5b8be" stroke="#7d8087" stroke-width="1"/><circle cx="${A(153)}" cy="${f(Y(22))}" r="13" fill="#c9ccd1"/>` + kn(A(181), Y(12), 4.5) + `<circle cx="${A(180)}" cy="${f(Y(33))}" r="4" fill="#0c0c0e" stroke="#aaa" stroke-width=".7"/>`;
+      } else {
+        o += `<rect x="${f(x0)}" y="${f(Y(0))}" width="${w}" height="43.5" rx="3" fill="#202023" stroke="#0e1d38" stroke-width=".8"/>`
+          + [22, 52].map((q, k) => dConn('din', A(q), Y(28), 8) + T(A(q), Y(15), k ? 'OUT' : 'IN', 3, '#cfcfd6', 'middle')).join('') + T(A(37), Y(6), 'MIDI', 3.4, '#cfcfd6', 'middle')
+          + dConn('usb', A(85), Y(31), 8) + T(A(85), Y(6), 'USB 2.0', 3.4, '#cfcfd6', 'middle') + T(A(85), Y(15), 'PC/MAC POWER', 2.6, '#cfcfd6', 'middle')
+          + dConn('usba', A(112), Y(31), 8) + T(A(112), Y(6), 'DEVICE', 3.4, '#cfcfd6', 'middle')
+          + [149, 170].map((q, k) => dConn('trs', A(q), Y(29), 7) + T(A(q), Y(15), k ? 'L' : 'R', 3.4, '#cfcfd6', 'middle')).join('') + T(A(160), Y(6), 'MAIN', 3.4, '#cfcfd6', 'middle');
+      }
+      return o; } },
+    { name: 'Focusrite Saffire 6 USB', re: /saffire/, u: 1, d: 145, base: '#1b1b1e', draw: (side, c) => {
+      const { X, y, h } = c, w = 220, x0 = X + (RW - w) / 2, Y = v => y + (h - 45) / 2 + v, A = v => x0 + v; let o = '';
+      const kn = (cx, cy, r) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="${r + 1.6}" fill="none" stroke="#d6b73a" stroke-width="1.6"/><circle cx="${f(cx)}" cy="${f(cy)}" r="${r}" fill="#141416" stroke="#555" stroke-width=".6"/><path d="M${f(cx)} ${f(cy)}l${f(r * .5)} ${f(-r * .8)}" stroke="#ddd" stroke-width=".8"/>`;
+      const combo = (cx, cy) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="11.5" fill="#0c0c0e" stroke="#555" stroke-width="1"/><circle cx="${f(cx)}" cy="${f(cy)}" r="5.5" fill="#1a1a1d" stroke="#777" stroke-width=".5"/>`;
+      const bt = (cx, cy) => `<rect x="${f(cx - 4)}" y="${f(cy - 3.5)}" width="8" height="7" rx="1.2" fill="#c9c9cc" stroke="#777" stroke-width=".4"/>`;
+      if (side === 'front') {
+        o += `<rect x="${f(x0)}" y="${f(Y(0))}" width="${w}" height="45" rx="1.5" fill="#2b2b2e"/><rect x="${f(x0 + 1)}" y="${f(Y(1))}" width="${f(60)}" height="43" rx="3" fill="#232326" stroke="#777" stroke-width=".4"/>`
+          + T(A(8), Y(9), 'Focusrite', 6.5, '#d9d9de', 'start', 700) + combo(A(18), Y(23)) + combo(A(48), Y(23)) + T(A(18), Y(41), '1', 3.4, '#cfcfd6', 'middle') + T(A(48), Y(41), '2', 3.4, '#cfcfd6', 'middle')
+          + kn(A(75), Y(11), 6.5) + kn(A(111), Y(11), 6.5) + T(A(75), Y(23), 'GAIN', 3, '#cfcfd6', 'middle') + T(A(111), Y(23), 'GAIN', 3, '#cfcfd6', 'middle') + [71, 82, 106, 118].map(q => bt(A(q), Y(32))).join('') + bt(A(95), Y(22)) + T(A(95), Y(33), '48V', 2.6, '#cfcfd6', 'middle')
+          + kn(A(148), Y(10), 6.5) + T(A(148), Y(24), 'MIXER', 3.4, '#cfcfd6', 'middle') + bt(A(148), Y(32)) + kn(A(170), Y(10), 6.5) + T(A(170), Y(24), 'MONITOR', 3.4, '#cfcfd6', 'middle') + led(A(166), Y(39), '#34c759', 1) + led(A(177), Y(39), '#34c759', 1)
+          + kn(A(200), Y(10), 6.5) + T(A(200), Y(24), 'PHONES', 3.4, '#cfcfd6', 'middle') + bt(A(194), Y(33)) + `<circle cx="${A(209)}" cy="${f(Y(33))}" r="5" fill="#0c0c0e" stroke="#aaa" stroke-width=".8"/>`;
+      } else {
+        o += `<rect x="${f(x0)}" y="${f(Y(0))}" width="${w}" height="45" fill="#1d1d20" stroke="#0a0a0b" stroke-width=".8"/>` + T(A(117), Y(10), 'Focusrite', 7, '#d9d9de', 'middle', 700)
+          + dConn('usb', A(85), Y(32), 8) + T(A(85), Y(43), 'USB 2.0', 3, '#cfcfd6', 'middle') + dConn('din', A(105), Y(28), 8.5) + T(A(105), Y(43), 'MIDI OUT', 3, '#cfcfd6', 'middle') + dConn('din', A(127), Y(28), 8.5) + T(A(127), Y(43), 'MIDI IN', 3, '#cfcfd6', 'middle')
+          + [[162, 16, '3'], [176, 16, '1'], [162, 31, '4'], [176, 31, '2']].map(([q, yy, t], k) => `<circle cx="${A(q)}" cy="${f(Y(yy))}" r="6" fill="${k < 2 ? '#f2f2f4' : '#d33'}" stroke="#555" stroke-width=".6"/><circle cx="${A(q)}" cy="${f(Y(yy))}" r="3.8" fill="#16161a"/><circle cx="${A(q)}" cy="${f(Y(yy))}" r="1.4" fill="#999"/>` + T(A(q) - 8, Y(yy) - 5, t, 3, '#cfcfd6', 'middle')).join('') + T(A(169), Y(5), 'LINE OUTPUTS', 3, '#cfcfd6', 'middle')
+          + [12, 30].map((q, k) => dConn('trs', A(200), Y(q), 8) + T(A(212), Y(q) - 5, String(k + 1), 3, '#cfcfd6', 'middle')).join('');
+      }
+      return o; } },
+    { name: 'Tascam CD-A500 (CD/Kassette)', re: /cd.?-?a500|tascam/, u: 3, d: 270, base: '#2a2d33', draw: (side, c) => {
+      const { X, y, h } = c; let o = ''; const W = '#cfd2d8', Y = v => y + h * v / 133.35;
+      const rca = (cx, cy, col) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="6" fill="#d9dadd" stroke="#666" stroke-width=".6"/><circle cx="${f(cx)}" cy="${f(cy)}" r="4.2" fill="${col}" stroke="#444" stroke-width=".4"/><circle cx="${f(cx)}" cy="${f(cy)}" r="1.5" fill="#111"/>`;
+      const btn = (x, yy, w, hh, t) => `<rect x="${f(X + x)}" y="${f(Y(yy))}" width="${w}" height="${f(Y(hh) - y)}" rx="1.2" fill="#3a3d44" stroke="#15161a" stroke-width=".6"/>` + (t ? T(X + x + w / 2, Y(yy + hh / 2) + 1.4, t, 3.2, W, 'middle') : '');
+      if (side === 'front') {
+        o += `<rect x="${X}" y="${y}" width="${RW}" height="${f(h)}" fill="#6e7075"/><rect x="${X + 18}" y="${y + 1}" width="${RW - 36}" height="${f(h - 2)}" fill="#2a2d33"/><rect x="${X + 23}" y="${f(Y(105))}" width="${RW - 46}" height="${f(Y(29) - y)}" fill="#202227"/>`
+          + [Y(30), Y(100)].map(q => `<circle cx="${X + 9}" cy="${f(q)}" r="3.6" fill="#16171a"/><circle cx="${X + RW - 9}" cy="${f(q)}" r="3.6" fill="#16171a"/>`).join('')
+          + T(X + 37, Y(15), 'TASCAM', 8, '#9a9ca2', 'start', 700) + T(X + 82, Y(15), 'CD-A500', 8.5, '#c9ccd2', 'start', 700)
+          + `<rect x="${X + 38}" y="${f(Y(19))}" width="161" height="${f(Y(47) - y)}" fill="#2a0707" stroke="#111" stroke-width=".8"/><rect x="${X + 44}" y="${f(Y(26))}" width="145" height="${f(Y(14) - y)}" fill="#9d1d1d" opacity=".55"/><rect x="${X + 40}" y="${f(Y(67))}" width="155" height="${f(Y(30) - y)}" rx="1.5" fill="#0b0b0c" stroke="#333" stroke-width=".6"/>`
+          + T(X + 235, Y(30), 'INPUT', 3.4, W, 'middle') + `<circle cx="${X + 235}" cy="${f(Y(51))}" r="15" fill="#111214" stroke="#555" stroke-width=".8"/><circle cx="${X + 238}" cy="${f(Y(51))}" r="2" fill="#ddd"/>`
+          + btn(257, 28, 22, 9, 'CD SYNC') + btn(284, 28, 18, 9, 'RECORD') + btn(304, 28, 18, 9, 'REC MUTE') + [266, 285, 305].map(q => `<circle cx="${X + q}" cy="${f(Y(64))}" r="4" fill="#15161a" stroke="#555" stroke-width=".5"/>`).join('')
+          + [0, 1, 2, 3].map(k => `<rect x="${X + 205 + k * 28}" y="${f(Y(70))}" width="26" height="${f(Y(5) - y)}" fill="#3a3d44" stroke="#15161a" stroke-width=".4"/>`).join('')
+          + btn(205, 85, 26, 15, 'OPEN/CLOSE') + btn(233, 85, 26, 15, 'PLAY ▶') + btn(261, 85, 26, 15, 'PLAY ◀') + btn(289, 85, 26, 15, 'PLAY ▶')
+          + `<rect x="${X + 323}" y="${f(Y(22))}" width="124" height="${f(Y(78) - y)}" rx="3" fill="#202228" stroke="#0d0e10" stroke-width=".8"/><rect x="${X + 348}" y="${f(Y(37))}" width="78" height="${f(Y(34) - y)}" rx="2" fill="#0b0b0d" stroke="#555" stroke-width=".6"/><rect x="${X + 358}" y="${f(Y(47))}" width="58" height="${f(Y(12) - y)}" fill="#3a3d44"/>` + T(X + 385, Y(88), 'BI-DIRECTIONAL RECORD/PLAY', 3, W, 'middle', 600) + T(X + 422, Y(14), 'DOLBY B NR', 2.8, W, 'middle')
+          + `<rect x="${X + 36}" y="${f(Y(110))}" width="32" height="${f(Y(16) - y)}" rx="1" fill="#0b0b0d" stroke="#555" stroke-width=".5"/>` + T(X + 52, Y(108), 'POWER', 3.2, W, 'middle') + `<rect x="${X + 85}" y="${f(Y(109))}" width="42" height="${f(Y(19) - y)}" fill="#33363c"/>` + T(X + 106, Y(121), 'COMPACT disc', 3.4, W, 'middle')
+          + [[145, 'REPEAT'], [167, 'PROGRAM'], [190, 'SHUFFLE']].map(([q, t]) => `<circle cx="${X + q}" cy="${f(Y(122))}" r="4.4" fill="#15161a" stroke="#555" stroke-width=".5"/>` + T(X + q, Y(108), t, 3, W, 'middle')).join('')
+          + `<rect x="${X + 211}" y="${f(Y(118))}" width="44" height="${f(Y(9) - y)}" fill="#15161a" stroke="#555" stroke-width=".5"/>` + T(X + 233, Y(111), 'SKIP', 3, W, 'middle') + T(X + 293, Y(108), 'PITCH CONTROL', 3, W, 'middle') + knob(X + 293, Y(121), 5, 40)
+          + `<rect x="${X + 335}" y="${f(Y(118))}" width="22" height="${f(Y(8) - y)}" fill="#15161a" stroke="#555" stroke-width=".5"/>` + T(X + 413, Y(108), 'PHONES', 3, W, 'middle') + `<circle cx="${X + 400}" cy="${f(Y(122))}" r="4.6" fill="#0b0b0d" stroke="#aaa" stroke-width=".8"/><circle cx="${X + 426}" cy="${f(Y(122))}" r="4.6" fill="#15161a" stroke="#555" stroke-width=".6"/>`;
+      } else {
+        o += `<rect x="${X}" y="${y}" width="${RW}" height="${f(h)}" fill="#1b1b1d"/><rect x="${X + 28}" y="${f(Y(84))}" width="66" height="${f(Y(43) - y)}" fill="none" stroke="#9a9ca2" stroke-width=".7"/>` + T(X + 52, Y(91), 'LINE', 3.4, '#cfcfd6', 'middle') + T(X + 52, Y(95), 'IN  OUT', 2.6, '#cfcfd6', 'middle') + T(X + 82, Y(91), 'CD LINE', 3, '#cfcfd6', 'middle') + T(X + 82, Y(95), 'OUT', 3, '#cfcfd6', 'middle')
+          + [[45, 0], [59, 0], [75, 0]].map(([q]) => rca(X + q, Y(103), '#f2f2f4') + rca(X + q, Y(118), '#d33')).join('') + T(X + 33, Y(104), 'L', 3, '#cfcfd6', 'middle') + T(X + 33, Y(119), 'R', 3, '#cfcfd6', 'middle')
+          + T(X + 245, Y(57), 'CAUTION', 4, '#cfcfd6', 'middle', 700) + T(X + 245, Y(63), 'RISK OF ELECTRIC SHOCK · DO NOT OPEN', 2.6, '#9a9aa2', 'middle') + [190, 239].map(q => `<rect x="${X + q - 6}" y="${f(Y(116))}" width="12" height="4" fill="#cfcfd6"/><rect x="${X + q - 2}" y="${f(Y(116))}" width="4" height="4" fill="#222"/>`).join('')
+          + `<circle cx="${X + 322}" cy="${f(Y(53))}" r="9" fill="#e9e1d5" stroke="#b33" stroke-width="2"/><circle cx="${X + 384}" cy="${f(Y(30))}" r="8" fill="#eee" stroke="#bbb" stroke-width=".8"/>`
+          + `<rect x="${X + 355}" y="${f(Y(62))}" width="62" height="${f(Y(22) - y)}" fill="#f2c823" stroke="#111" stroke-width=".8"/>` + T(X + 386, Y(70), 'CLASS 1 LASER PRODUCT', 3, '#111', 'middle', 700) + `<rect x="${X + 355}" y="${f(Y(88))}" width="85" height="${f(Y(28) - y)}" fill="#f2f2f4" stroke="#999" stroke-width=".5"/>` + T(X + 359, Y(97), 'TASCAM', 5, '#111', 'start', 700) + T(X + 392, Y(97), 'CD-A500', 4, '#111', 'start') + T(X + 359, Y(106), '230V~ 50Hz 14W', 3.2, '#111', 'start') + T(X + 359, Y(112), 'SERIAL No.', 2.6, '#444', 'start')
+          + `<path d="M${X + 472} ${f(Y(66))}h-6" stroke="#0b0b0c" stroke-width="7"/><path d="M${X + 470} ${f(Y(67))}q6 6 6 ${f(Y(100) - Y(67))}" stroke="#0b0b0c" stroke-width="4" fill="none"/>`;
+      }
+      return o; } },
+    { name: 'img Stage Line CD-196USB', re: /cd.?-?196/, u: 2, d: 270, base: '#2c2c2f', draw: (side, c) => {
+      const { X, y, h } = c; let o = ''; const W = '#cfcfd6', Y = v => y + h * v / 88.9;
+      const rca = (cx, cy, col) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="6" fill="#dcdde0" stroke="#777" stroke-width=".6"/><circle cx="${f(cx)}" cy="${f(cy)}" r="4.2" fill="${col}" stroke="#555" stroke-width=".4"/><circle cx="${f(cx)}" cy="${f(cy)}" r="1.5" fill="#111"/>`;
+      if (side === 'front') {
+        o += `<rect x="${X + 61}" y="${f(Y(24))}" width="136" height="${f(Y(23) - y)}" rx="1.5" fill="#101012" stroke="#444" stroke-width=".6"/>` + T(X + 129, Y(36), 'COMPACT disc', 5, W, 'middle', 700) + T(X + 62, Y(60), 'CD-196USB', 4.5, '#9a9aa2', 'start') + T(X + 195, Y(58), 'mp3', 9, W, 'middle', 700) + T(X + 168, Y(60), 'img', 9, W, 'middle', 700) + T(X + 168, Y(66), 'Stage Line', 4, W, 'middle') + `<rect x="${X + 30}" y="${f(Y(58))}" width="16" height="8" fill="#8c8e93"/>`
+          + `<rect x="${X + 216}" y="${f(Y(9))}" width="11" height="9" fill="#bbb" stroke="#666" stroke-width=".4"/><rect x="${X + 218}" y="${f(Y(11))}" width="7" height="3" fill="#222"/>` + [Y(37), Y(52)].map(q => `<circle cx="${X + 221}" cy="${f(q)}" r="4.6" fill="#cfd0d4" stroke="#666" stroke-width=".5"/>`).join('') + T(X + 221, Y(45), 'CD/USB', 2.8, W, 'middle') + T(X + 221, Y(66), 'SCRATCH', 2.6, W, 'middle')
+          + `<circle cx="${X + 293}" cy="${f(Y(9))}" r="5" fill="#1a1a1c" stroke="#aaa" stroke-width=".6"/>` + `<circle cx="${X + 266}" cy="${f(Y(52))}" r="31" fill="#0d0d0f" stroke="#3a3a3e" stroke-width="1"/><circle cx="${X + 266}" cy="${f(Y(52))}" r="27" fill="none" stroke="#2c2c30" stroke-width="3" stroke-dasharray="1 2"/><circle cx="${X + 272}" cy="${f(Y(63))}" r="6" fill="#222226"/>`
+          + `<rect x="${X + 310}" y="${f(Y(5))}" width="98" height="${f(Y(33) - y)}" fill="#cfd8e0" stroke="#555" stroke-width=".6"/>` + [0, 1, 2].map(k => `<rect x="${X + 312 + k * 12}" y="${f(Y(41))}" width="9" height="7" rx="1" fill="#c8c9cd" stroke="#666" stroke-width=".4"/>`).join('') + `<rect x="${X + 308}" y="${f(Y(54))}" width="22" height="10" rx="1.5" fill="#d9dadd" stroke="#777" stroke-width=".4"/>` + T(X + 319, Y(61), 'CUE', 4.4, '#222', 'middle', 700) + `<rect x="${X + 334}" y="${f(Y(54))}" width="22" height="10" rx="1.5" fill="#d9dadd" stroke="#777" stroke-width=".4"/>` + T(X + 345, Y(61), '▶❙❙', 4, '#222', 'middle')
+          + [0, 1].map(k => `<rect x="${X + 362 + k * 14}" y="${f(Y(54))}" width="10" height="10" rx="1.5" fill="#d9dadd" stroke="#777" stroke-width=".4"/>`).join('') + `<rect x="${X + 392}" y="${f(Y(54))}" width="16" height="10" rx="1.5" fill="#d9dadd" stroke="#777" stroke-width=".4"/>`
+          + `<rect x="${X + 427}" y="${f(Y(8))}" width="2.4" height="${f(Y(70) - y)}" fill="#050506"/><rect x="${X + 420}" y="${f(Y(40))}" width="16" height="8" rx="1" fill="#2a2a2d" stroke="#888" stroke-width=".5"/>` + [Y(20), Y(36), Y(70)].map(q => led(X + 447, q, '#ff3b30', 1.2)).join('');
+      } else {
+        o += `<rect x="${X + 100}" y="${f(Y(37))}" width="246" height="${f(h - Y(37) + y - 6)}" rx="2" fill="#b9bdc3" stroke="#7a7d83" stroke-width=".6"/>` + iec(X + 302, Y(18)) + T(X + 302, Y(30), '230V~/50Hz', 3.6, W, 'middle')
+          + `<rect x="${X + 98}" y="${f(Y(8))}" width="108" height="${f(Y(24) - y)}" fill="#c9ccd1" stroke="#999" stroke-width=".4"/>` + [0, 1, 2, 3, 4, 5].map(k => `<path d="M${X + 101} ${f(Y(11 + k * 2.4))}h102" stroke="#777" stroke-width=".7"/>`).join('') + `<rect x="${X + 224}" y="${f(Y(14))}" width="56" height="${f(Y(18) - y)}" fill="#f2f2f4" stroke="#222" stroke-width=".8"/>` + T(X + 252, Y(21), 'LASER KLASSE 1', 3.4, '#111', 'middle', 700) + T(X + 252, Y(26), 'CLASS 1 LASER', 3.4, '#111', 'middle', 700) + `<rect x="${X + 312}" y="${f(Y(4))}" width="0" height="0"/>`
+          + T(X + 118, Y(42), 'REMOTE', 3.4, '#222', 'middle') + trs(X + 118, Y(68), 5) + T(X + 154, Y(42), 'LINE OUT', 3.6, '#222', 'middle') + T(X + 143, Y(52), 'L', 3.6, '#222', 'middle') + T(X + 143, Y(69), 'R', 3.6, '#222', 'middle') + rca(X + 154, Y(50), '#f2f2f4') + rca(X + 154, Y(66), '#d33') + T(X + 184, Y(49), 'DIGITAL', 3, '#222', 'middle') + T(X + 184, Y(53), 'OUT', 3, '#222', 'middle') + rca(X + 184, Y(66), '#f2c744')
+          + `<rect x="${X + 246}" y="${f(Y(46))}" width="36" height="${f(Y(24) - y)}" rx="2" fill="#f2f2f4" stroke="#222" stroke-width=".8"/>` + T(X + 264, Y(57), 'CD-196USB', 5, '#111', 'middle', 700) + T(X + 264, Y(63), 'CD/MP3 PLAYER', 3, '#111', 'middle') + T(X + 316, Y(56), 'img', 11, '#222', 'middle', 700) + T(X + 316, Y(64), 'Stage Line', 4.5, '#222', 'middle');
+      }
+      return o; } },
+    { name: 'Stromverteiler 12-fach (Schuko)', re: /stromverteiler/, u: 4, d: 100, base: '#1b1b1d', draw: (side, c) => {
+      const { X, y, h } = c; let o = '';
+      const sock = (cx, cy, n) => `<g transform="translate(${f(cx)} ${f(cy)})"><rect x="-24" y="-23" width="48" height="46" rx="6" fill="#1f5fd0" stroke="#0b2f6b" stroke-width=".8"/><rect x="-17" y="-24" width="34" height="9" rx="3" fill="#2a70e0" stroke="#0b2f6b" stroke-width=".5"/><circle cx="-19" cy="-16" r="2.2" fill="#aeb2b8"/><circle cx="19" cy="-16" r="2.2" fill="#aeb2b8"/><circle cx="-19" cy="17" r="2.2" fill="#aeb2b8"/><circle cx="19" cy="17" r="2.2" fill="#aeb2b8"/><rect x="-13" y="-7" width="26" height="19" rx="2" fill="#e9eaee"/><rect x="-6" y="-19" width="12" height="9" fill="#e9eaee"/>${T(0, -11.4, String(n), 7, '#111', 'middle', 600)}<rect x="-9" y="-4" width="18" height="1.4" fill="#9a9ca2"/><rect x="-9" y="0" width="18" height="1.4" fill="#9a9ca2"/></g>`;
+      if (side === 'front') {
+        o += sock(X + RW - 44, y + h * 0.5, 12);
+        let px = X + 66;
+        const br = (n) => { const bx = px; px += 18; return `<rect x="${f(bx)}" y="${f(y + h * 0.34)}" width="17" height="${f(h * 0.28)}" fill="#dcdde0" stroke="#8a8c92" stroke-width=".6"/><rect x="${f(bx + 4)}" y="${f(y + h * 0.55)}" width="9" height="7" rx="1" fill="#2b2c30"/><rect x="${f(bx + 3)}" y="${f(y + h * 0.4)}" width="11" height="9" fill="#f4f4f6"/><rect x="${f(bx + 1)}" y="${f(y + h * 0.63)}" width="15" height="11" fill="#f2f2f5" stroke="#999" stroke-width=".4"/>` + T(bx + 8.5, y + h * 0.63 + 8.3, String(n), 6.5, '#111', 'middle', 600); };
+        for (let n = 1; n <= 3; n++) o += br(n);
+        o += `<rect x="${f(px + 1)}" y="${f(y + h * 0.34)}" width="68" height="${f(h * 0.28)}" fill="#cfd1d5" stroke="#8a8c92" stroke-width=".6"/><rect x="${f(px + 38)}" y="${f(y + h * 0.5)}" width="22" height="10" fill="#2b2c30"/><rect x="${f(px + 6)}" y="${f(y + h * 0.4)}" width="26" height="12" fill="#4a8fd6"/><rect x="${f(px + 38)}" y="${f(y + h * 0.38)}" width="22" height="9" fill="#f4f4f6"/>`; px += 71;
+        for (let n = 4; n <= 12; n++) o += br(n);
+        o += `<circle cx="${X + 22}" cy="${f(y + h * 0.14)}" r="2.4" fill="#aeb2b8"/><circle cx="${X + RW - 22}" cy="${f(y + h * 0.14)}" r="2.4" fill="#aeb2b8"/>`;
+      } else {
+        [11, 9, 7, 5, 3, 1].forEach((n, k) => { o += sock(X + 46 + k * 64, y + h * 0.33, n); });
+        [10, 8, 6, 4, 2].forEach((n, k) => { o += sock(X + 80 + k * 64, y + h * 0.76, n); });
+        o += `<circle cx="${X + 434}" cy="${f(y + h * 0.8)}" r="13" fill="#dcdde0" stroke="#8a8c92" stroke-width=".8"/><circle cx="${X + 434}" cy="${f(y + h * 0.8)}" r="8" fill="#0b0b0c"/><path d="M${X + 434} ${f(y + h * 0.8 + 8)}Q${X + 436} ${f(y + h * 0.92)} ${X + 405} ${f(y + h * 0.97)}" stroke="#0b0b0c" stroke-width="9" fill="none"/>`;
+      }
+      return o; } },
+    { name: 'Varytec Steckdosenleiste 8-fach', re: /varytec|steckdosenleiste/, u: 1, d: 50, side: 'rear', type: 'power', base: '#1b1b1d', draw: (side, c) => { const { X, y, h } = c, cy = y + h / 2; let o = `<rect x="${X + 21}" y="${y + 1}" width="12" height="${f(h - 2)}" fill="#3aa7d9"/><rect x="${X + RW - 34}" y="${y + 1}" width="12" height="${f(h - 2)}" fill="#3aa7d9"/>`;
+      for (let k = 0; k < 8; k++) { const sx = X + 54 + k * 43.2; o += `<rect x="${f(sx - 20)}" y="${y + 3}" width="40" height="${f(h - 6)}" fill="#111113" stroke="#2a2a2d" stroke-width=".5"/><circle cx="${f(sx)}" cy="${f(cy)}" r="17" fill="#0a0a0b" stroke="#2c2c30" stroke-width=".8"/><circle cx="${f(sx - 5.5)}" cy="${f(cy + 1)}" r="1.8" fill="#2a2a2d"/><circle cx="${f(sx + 5.5)}" cy="${f(cy + 1)}" r="1.8" fill="#2a2a2d"/><circle cx="${f(sx + 9)}" cy="${f(cy - 11)}" r="1.5" fill="#2a2a2d"/><rect x="${f(sx + 11)}" y="${f(cy + 3)}" width="3.4" height="7" rx="1.2" fill="#a8a8ae"/>`; }
+      return o + `<rect x="${X + 384}" y="${f(cy - 16)}" width="22" height="32" rx="2" fill="#0e0e10" stroke="#2c2c30"/><rect x="${X + 387}" y="${f(cy - 13)}" width="16" height="26" rx="2" fill="#e8401c"/><rect x="${X + 394}" y="${f(cy - 9)}" width="2" height="9" fill="#ffd9b0"/><circle cx="${X + 395}" cy="${f(cy + 5)}" r="2" fill="none" stroke="#ffd9b0" stroke-width=".8"/><rect x="${X + 411}" y="${y + 4}" width="36" height="${f(h - 8)}" rx="1" fill="#151517" stroke="#2a2a2d" stroke-width=".5"/>`; } },
+    { name: 'Kabeldurchführung', re: /kabeldurchf|durchf/, u: 1, base: '#2a2a2c', draw: (side, c) => { const { X, y, h } = c; let o = `<rect x="${X + 40}" y="${f(y + h / 2 - 9)}" width="${RW - 80}" height="18" rx="3" fill="#0b0b0c" stroke="#666" stroke-width=".6"/>`; for (let k = 0; k < 70; k++) o += `<path d="M${f(X + 46 + k * ((RW - 92) / 70))} ${f(y + h / 2 - 7)}v14" stroke="#8a8a8f" stroke-width="1.3"/>`; return o; } }
+  ];
+  const modelOf = s => { const t = (s.label || '') + ' ' + ((s.item_id && ITEMS.find(i => i.id === s.item_id) || {}).name || ''); return s.type === 'text' ? null : MODELS.find(m => m.re.test(t.toLowerCase())) || null; };
+  const modelByName = n => MODELS.find(m => m.re.test(String(n || '').toLowerCase()));
+
+  function plate(s, side) { // eine Frontplatte (mm)
+    const y = PADY + (s.pos - 1) * U + 0.4, h = s.u * U - 0.8, X = PADX, M = modelOf(s), base = s.color || (M && M.base) || ({ panel: '#202022', drawer: '#5b5348', power: '#d8d8dd', blank: '#242426', fan: '#2a2a2c', brush: '#2a2a2c', text: '#00000000', device: '#3b3b3e' }[s.type]);
+    const dark = s.type === 'text' ? true : lum(base) < 0.55, fg = dark ? '#f2f2f7' : '#1c1c1e', mu = dark ? '#9a9aa2' : '#555';
+    const item = s.item_id ? ITEMS.find(i => i.id === s.item_id) : null, name = s.label || (item && item.name) || TYPES[s.type];
+    let o = `<g data-sid="${x(s.id)}" style="cursor:grab" class="${sel === s.id ? 'sel' : ''}">`;
+    o += `<rect x="${X}" y="${f(y)}" width="${RW}" height="${f(h)}" rx="1.2" fill="${base}"${s.type === 'text' ? ' stroke="#8e8e93" stroke-dasharray="3 2"' : ' stroke="#00000066" stroke-width=".6"'}/>`;
+    const sc = (cx, cy) => `<circle cx="${f(cx)}" cy="${f(cy)}" r="2.6" fill="${dark ? '#8e8e93' : '#9a9aa0'}"/><path d="M${f(cx - 1.6)} ${f(cy)}h3.2" stroke="${dark ? '#242426' : '#666'}" stroke-width=".6"/>`;
+    for (let k = 0; k < Math.max(1, Math.round(s.u)); k++) { const cy = y + (k + 0.5) * U - 0.4; o += sc(X + 8.2, cy) + sc(X + RW - 8.2, cy); }
+    const cx = X + RW / 2, cy = y + h / 2, fs = Math.min(15, Math.max(5, h * 0.36));
+    if (M) o += M.draw(side, { X, y, h });
+    else if (s.type === 'panel') o += panelSvg(s, X, y, h);
+    else if (s.type === 'drawer') { o += `<rect x="${f(X + 40)}" y="${f(cy - 3.5)}" width="${RW - 80}" height="7" rx="3.5" fill="#00000055" stroke="#ffffff33" stroke-width=".5"/>`; o += `<text x="${f(cx)}" y="${f(Math.max(y + fs + 2, cy - 9))}" text-anchor="middle" font-size="${f(Math.min(fs, 11))}" fill="${mu}" font-family="Arial,sans-serif">${x(name)}</text>`; }
+    else if (s.type === 'power') { const n = 6, w = (RW - 120) / n; for (let k = 0; k < n; k++) o += `<rect x="${f(X + 60 + k * w + 6)}" y="${f(cy - 9)}" width="${f(w - 12)}" height="18" rx="4" fill="#fff" stroke="#9a9aa0"/><circle cx="${f(X + 60 + k * w + w / 2 - 4)}" cy="${f(cy)}" r="1.6" fill="#555"/><circle cx="${f(X + 60 + k * w + w / 2 + 4)}" cy="${f(cy)}" r="1.6" fill="#555"/>`; o += `<text x="${f(X + 28)}" y="${f(cy + 3)}" font-size="8" fill="${mu}" font-family="Arial,sans-serif">${x(name)}</text>`; }
+    else if (s.type === 'fan') { [0.3, 0.5, 0.7].forEach(p => { const fx = X + RW * p; o += `<circle cx="${f(fx)}" cy="${f(cy)}" r="${f(Math.min(h * 0.4, 16))}" fill="#111" stroke="#555"/><path d="M${f(fx - 12)} ${f(cy)}h24M${f(fx)} ${f(cy - 12)}v24" stroke="#444"/>`; }); }
+    else if (s.type === 'brush') { for (let k = 0; k < 60; k++) o += `<path d="M${f(X + 30 + k * ((RW - 60) / 60))} ${f(cy - 6)}v12" stroke="#777" stroke-width="1.4"/>`; o += `<text x="${f(cx)}" y="${f(y + h - 3)}" text-anchor="middle" font-size="6" fill="${mu}" font-family="Arial,sans-serif">${x(name)}</text>`; }
+    else { o += `<text x="${f(cx)}" y="${f(cy + fs * 0.35)}" text-anchor="middle" font-size="${f(fs)}" font-weight="${s.type === 'blank' ? 400 : 700}" fill="${s.type === 'blank' ? mu : fg}" font-family="Arial,sans-serif">${x(name.length > 46 ? name.slice(0, 45) + '…' : name)}</text>`; if (s.side === 'both' && side === 'rear' && s.type === 'device') o += `<text x="${f(cx)}" y="${f(cy + fs * 0.35 + 9)}" text-anchor="middle" font-size="6" fill="${mu}" font-family="Arial,sans-serif">Rückseite</text>`; }
+    if (sel === s.id) o += `<rect x="${X - 1}" y="${f(y - 1)}" width="${RW + 2}" height="${f(h + 2)}" rx="2" fill="none" stroke="#0a84ff" stroke-width="2.2"/>`;
+    return o + '</g>';
+  }
+  function rackSvg(side, o = {}) {
+    const WH = C.rack_wheels ? 34 : 0, H = PADY * 2 + R() * U + WH, W = RW + PADX * 2;
+    let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(W)} ${f(H)}" ${o.id ? `id="${o.id}"` : ''} font-family="Arial,sans-serif"><rect x="${PADX - 6}" y="${PADY - 6}" width="${RW + 12}" height="${f(R() * U + 12)}" rx="5" fill="#1b1b1d" stroke="#555"/>`;
+    for (let r = 1; r <= R(); r++) { // Rails + HE-Nummern + leere Felder
+      const y = PADY + (r - 1) * U;
+      s += `<rect x="${PADX}" y="${f(y + 0.4)}" width="${RW}" height="${f(U - 0.8)}" fill="#26262a" ${o.print ? '' : `data-row="${r}"`}/>`;
+      [6.35, 22.2, 38.1].forEach(dy => { s += `<rect x="${PADX + 5.5}" y="${f(y + dy - 3)}" width="6" height="6" rx="1" fill="#101012"/><rect x="${PADX + RW - 11.5}" y="${f(y + dy - 3)}" width="6" height="6" rx="1" fill="#101012"/>`; });
+      s += `<text x="${PADX - 9}" y="${f(y + U / 2 + 3)}" text-anchor="end" font-size="9" fill="#8e8e93">${r}</text><text x="${PADX + RW + 9}" y="${f(y + U / 2 + 3)}" font-size="9" fill="#8e8e93">${r}</text>`;
+    }
+    slots.filter(z => sees(z, side) && !(side === 'rear' && slots.some(o => o !== z && shallowRoom(z, o)))).forEach(z => { s += plate(z, side); });
+    s += `<rect id="ghost" x="${PADX}" y="0" width="${RW}" height="${U}" rx="2" fill="#0a84ff55" stroke="#0a84ff" stroke-width="2" hidden/>`;
+    if (WH) { const by = PADY + R() * U + 6; [PADX + 20, PADX + RW - 20].forEach(cx => { s += `<rect x="${cx - 14}" y="${by}" width="28" height="5" rx="1" fill="#55555c"/><rect x="${cx - 3}" y="${by + 5}" width="6" height="6" fill="#55555c"/><circle cx="${cx}" cy="${by + 21}" r="10" fill="#222" stroke="#8e8e93" stroke-width="1.5"/><circle cx="${cx}" cy="${by + 21}" r="3.2" fill="#8e8e93"/>`; }); }
+    return s + '</svg>';
+  }
+
+  // ── Bibliothek (wie im Site Builder: Kategorien, Suche, Kacheln) ──
+  const CATS = ['Audio', 'Endstufen', 'Netzwerk', 'Strom', 'Funk & Monitoring', 'Zubehör'];
+  const CATRX = [[/x32|cd-?196|a500|tascam|itwo|saffire|audiobox/, 'Audio'], [/xls|vision/, 'Endstufen'], [/switch/, 'Netzwerk'], [/strom|steckdosen/, 'Strom'], [/millenium|sennheiser/, 'Funk & Monitoring']];
+  const LIB = [], libOpen = new Set(CATS), thumbCache = {};
+  let libMode = 'lib', q = '', ptr = null;
+  function buildLib() {
+    if (LIB.length) return;
+    MODELS.forEach((m, k) => LIB.push({ id: 'm' + k, name: m.name, cat: (CATRX.find(c => c[0].test(m.name.toLowerCase())) || [0, 'Zubehör'])[1], u: m.u, type: m.type || 'device', side: m.side || 'both', label: m.name }));
+    PARTS.forEach((p, k) => LIB.push({ id: 'p' + k, name: p.type === 'text' ? p.label : p.label + ' ' + p.u + ' HE', cat: 'Zubehör', u: p.u, type: p.type, side: p.side, label: p.type === 'text' ? '' : p.label }));
+    LIB.push({ id: 'c0', name: 'Eigenes Gerät', cat: 'Zubehör', u: 1, type: 'device', side: 'both', label: 'Gerät' });
+  }
+  const mkLib = l => ({ type: l.type, side: l.side, u: l.u, item_id: null, label: l.label, color: null, note: '', key: l.id, cfg: l.type === 'panel' ? { n: 12, c: [] } : null });
+  const mkItem = it => { const m = /(\d+(?:[.,]5)?)\s*HE/i.exec(it.name), mm = modelByName(it.name); return { type: 'device', side: 'both', u: m ? parseFloat(m[1].replace(',', '.')) : (mm ? mm.u : 1), item_id: it.id, label: it.name, color: null, note: '', key: 'i' + it.id }; };
+  const fromEl = el => el.dataset.lib ? mkLib(LIB.find(l => l.id === el.dataset.lib)) : mkItem(ITEMS.find(i => i.id === el.dataset.item));
+  function thumb(l) {
+    if (thumbCache[l.id]) return thumbCache[l.id];
+    const side = l.side === 'rear' ? 'rear' : 'front', z = { id: 'th', pos: 1, u: l.u, side, type: l.type, label: l.label, item_id: null, color: null, note: '' };
+    return thumbCache[l.id] = `<svg class="rk-th" viewBox="${PADX} ${PADY} ${RW} ${f(l.u * U)}" preserveAspectRatio="xMidYMid meet">${l.type === 'text' ? `<text x="${PADX + RW / 2}" y="${PADY + U / 2 + 4}" text-anchor="middle" font-size="12" fill="#9a9aa2">Freier Text</text>` : plate(z, side)}</svg>`;
+  }
+  const placedIds = () => new Set(slots.map(z => z.item_id).filter(Boolean));
+  function drawLeft() {
+    const el = $('left'); buildLib();
+    if (!el.dataset.init) {
+      el.dataset.init = 1;
+      el.innerHTML = `<div class="rk-seg" id="libModes"><button data-m="lib">Bibliothek</button><button data-m="case">Im Case</button></div><input class="form-input rk-search" id="q" placeholder="Geräte suchen …" autocomplete="off" /><div id="libList"></div>`;
+      $('q').oninput = e => { q = e.target.value; drawLibList(); };
+      $('libModes').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { libMode = b.dataset.m; drawLeft(); } };
+      const L = $('libList');
+      L.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.k && !q.trim()) d.open ? libOpen.add(d.dataset.k) : libOpen.delete(d.dataset.k); }, true);
+      let lastC = { k: '', t: 0 };
+      L.addEventListener('click', e => { const t = e.target.closest('[data-lib],[data-item]'); if (!t || ptr && ptr.moved) return; const a = fromEl(t); if (a.key === lastC.k && Date.now() - lastC.t < 400) { lastC = { k: '', t: 0 }; return autoPlace(a); } lastC = { k: a.key, t: Date.now() }; const ex = a.item_id && slots.find(z => z.item_id === a.item_id); if (ex) { sel = ex.id; armed = null; return ui(); } armed = armed && armed.key === a.key ? null : a; sel = null; document.body.classList.remove('rk-show-l'); ui(); });
+      L.addEventListener('pointerdown', e => { const t = e.target.closest('[data-lib],[data-item]'); if (!t || e.button > 0) return; if (t.dataset.item && placedIds().has(t.dataset.item)) return; ptr = { el: t, x: e.clientX, y: e.clientY, moved: false, a: fromEl(t), id: e.pointerId, ghost: null }; });
+    }
+    el.querySelectorAll('#libModes [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === libMode)); $('q').placeholder = libMode === 'lib' ? 'Geräte suchen …' : 'Artikel im Case suchen …'; drawLibList();
+  }
+  function drawLibList() {
+    const ql = q.toLowerCase().trim(), L = $('libList'), pl = placedIds(); let h = '';
+    const rows = list => list.map(i => `<div class="rk-ci ${armed && armed.item_id === i.id ? 'on' : ''} ${pl.has(i.id) ? 'done' : ''}" ${pl.has(i.id) ? '' : 'style="touch-action:pan-y"'} data-item="${x(i.id)}" title="${pl.has(i.id) ? 'Schon im Rack – anklicken zum Auswählen' : 'Ziehen, anklicken oder doppelklicken'}"><div>${pl.has(i.id) ? '✓ ' : ''}${x(i.name)}</div><span>${mkItem(i).u} HE</span></div>`).join('');
+    const ci = ITEMS.filter(i => !ql || i.name.toLowerCase().includes(ql)).sort((a, b) => pl.has(a.id) - pl.has(b.id));
+    if (libMode === 'case') h = ci.length ? rows(ci) : '<div class="form-hint">Keine Artikel gefunden.</div>';
+    else {
+      if (ql && ci.length) h += `<details class="rk-cat" open><summary>Im Case <span>${ci.length}</span></summary>${rows(ci)}</details>`;
+      CATS.forEach(cat => { const it = LIB.filter(l => l.cat === cat && (!ql || (l.name + ' ' + l.cat).toLowerCase().includes(ql))); if (!it.length) return; h += `<details class="rk-cat" data-k="${x(cat)}" ${ql || libOpen.has(cat) ? 'open' : ''}><summary>${x(cat)} <span>${it.length}</span></summary><div class="rk-grid">${it.map(l => `<div class="rk-it ${armed && armed.key === l.id ? 'on' : ''}" style="touch-action:pan-y" data-lib="${l.id}" title="${x(l.name)} – ziehen, anklicken oder doppelklicken">${thumb(l)}<div class="n">${x(l.name)}</div><div class="s">${l.type === 'text' ? 'Beschriftung' : l.u + ' HE · ' + (l.side === 'front' ? 'vorne' : l.side === 'rear' ? 'hinten' : 'durchgehend')}</div></div>`).join('')}</div></details>`; });
+      if (!h) h = '<div class="form-hint" style="padding:8px">Nichts gefunden.</div>';
+    }
+    L.innerHTML = h;
+  }
+  // Ziehen aus der Bibliothek ins Rack (Maus, Finger, Stift)
+  document.addEventListener('pointermove', e => {
+    if (!ptr || e.pointerId !== ptr.id) return;
+    if (!ptr.moved && Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y) > 7) { ptr.moved = true; ptr.ghost = document.createElement('div'); ptr.ghost.style.cssText = 'position:fixed;z-index:99;pointer-events:none;background:#0a84ff;color:#fff;font:600 12px Arial;padding:5px 9px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap'; ptr.ghost.textContent = ptr.a.label || 'Eintrag'; document.body.appendChild(ptr.ghost); document.body.classList.remove('rk-show-l'); }
+    if (!ptr.moved) return;
+    e.preventDefault(); ptr.ghost.style.left = e.clientX + 12 + 'px'; ptr.ghost.style.top = e.clientY + 12 + 'px';
+    const g = $('ghost'), sv = $('rk'); if (!g || !sv) return;
+    const r = sv.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    g.hidden = !inside; if (inside) { const row = Math.max(1, Math.min(R() - ptr.a.u + 1, rowAt(e))); g.setAttribute('y', f(PADY + (row - 1) * U)); g.setAttribute('height', f(ptr.a.u * U)); g.setAttribute('fill', fits({ ...ptr.a, pos: row }) ? '#0a84ff55' : '#ff453a55'); }
+  }, { passive: false });
+  const endPtr = e => {
+    if (!ptr || e.pointerId !== ptr.id) return; const d = ptr; if (d.ghost) d.ghost.remove();
+    if (d.moved && e.type === 'pointerup') { const sv = $('rk'); if (sv) { const r = sv.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) { const row = Math.max(1, Math.min(R() - d.a.u + 1, rowAt(e))); if (fits(adj(d.a, row))) placeNew(adj(d.a, row), row); else showToast('Dort ist schon etwas.', 'error'); } else if (view === '3d') showToast('Zum Platzieren auf Vorne oder Hinten wechseln.', 'info'); } }
+    setTimeout(() => { ptr = null; }, 0);
+  };
+  document.addEventListener('pointerup', endPtr); document.addEventListener('pointercancel', endPtr);
+  function autoPlace(a) { for (let r = 1; r + a.u - 1 <= R() + 1e-6; r++) if (fits(adj(a, r))) return placeNew(adj(a, r), r); showToast('Kein freier Platz.', 'error'); }
+  function placeNew(a, row) { const n = { ...a, id: uid(), pos: row }; delete n.key; slots.push(n); sel = n.id; armed = null; save(); ui(); }
+
+  // ── Seite ──
+  const setSave = t => { const e = $('saveSt'); if (e) e.textContent = t; };
+  const free = side => { let n = 0; for (let r = 1; r <= R(); r++) if (!slots.some(z => sees(z, side) && z.pos < r + 1 - 1e-6 && z.pos + z.u > r + 1e-6)) n++; return n; };
+  function ui() {
+    dispose3d(); if (EMBED) return drawStage(); drawTop(); drawLeft(); drawStage(); drawRight(); drBind();
+  }
+  function drawTop() { document.querySelectorAll('#rk-views [data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === view)); }
+  function drawStage() {
+    const st = $('stage'), unp = ITEMS.filter(i => !placedIds().has(i.id));
+    const hint = `<div class="rk-float">${armed ? `<div class="rk-chip act"><span>Ziehe oder tippe auf eine Position für <b>${x(armed.label || 'Eintrag')}</b> (${armed.u} HE)</span><button class="btn btn-secondary btn-sm" onclick="armed=null;ui()">Abbrechen</button></div>` : ''}<div class="rk-chip">Frei: vorne ${free('front')} HE · hinten ${free('rear')} HE${unp.length ? ` · ${unp.length} Artikel nicht platziert` : ''}</div></div>`;
+    if (view === '3d') st.innerHTML = `<div id="gl"></div>${hint}<div class="rk-bar3"><button onclick="cam3('front')">Vorne</button><button onclick="cam3('iso')">Schräg</button><button onclick="cam3('rear')">Hinten</button><button onclick="cam3('top')">Oben</button>${slots.some(z => z.type === 'drawer' && z.side !== 'rear') ? '<button id="rk-dr" onclick="toggleDrawers()" title="Schubladen aus-/einfahren (oder Schublade antippen)">Schubladen</button>' : ''}${slots.some(z => z.side !== 'front' && z.type !== 'drawer') ? `<button class="${rearDev ? 'on' : ''}" onclick="rearDev = !rearDev; ui()" title="Rückseite am Gerät selbst (an) oder am Case-Ende (aus)">Rückseite am Gerät</button>` : ''}<label><input type="checkbox" ${shell ? 'checked' : ''} onchange="shell=this.checked; if (G) G.shell.visible = shell"> Gehäuse</label>${EMBED ? '' : '<button class="rk-sv" onclick="save3d()">3D-Bild speichern</button>'}</div>`;
+    else st.innerHTML = `<div class="rk-cv">${rackSvg(view, { id: 'rk' })}</div>${hint}`;
+    bindSvg(); if (view === '3d') init3d();
+  }
+  function drawRight() {
+    const z = slots.find(v => v.id === sel);
+    $('right').innerHTML = `<div class="rk-card rk-mob"><button class="btn btn-secondary" style="flex:1" onclick="exportPng()">PNG</button><button class="btn btn-primary" style="flex:1" onclick="printIt()">Drucken / PDF</button></div>
+      <div class="rk-card"><h3>Case</h3><div class="rk-dims"><div><label class="form-label">Höhe (HE)</label><input class="form-input" id="dHE" type="number" min="1" max="60" value="${R()}" onchange="setDims()"></div><div><label class="form-label">Nutztiefe (cm)</label><input class="form-input" id="dD" type="number" min="10" max="200" value="${C.rack_depth || ''}" placeholder="Pflicht" onchange="setDims()"></div><label class="check-row full"><input type="checkbox" id="dW" ${C.rack_wheels ? 'checked' : ''} onchange="setDims()"> Mit Rollen</label></div></div>
+      <div class="rk-card">${z ? detail(z) : '<h3>Auswahl</h3><div class="form-hint">Ziehe ein Gerät aus der Bibliothek ins Rack (oder anklicken und Position antippen). Ein Klick auf einen Eintrag im Rack bearbeitet ihn.</div>'}</div>
+      <div class="rk-card"><h3>Belegung</h3>${slots.length ? slots.slice().sort((a, b) => a.pos - b.pos).map(v => `<div class="rk-bl ${v.id === sel ? 'on' : ''}" onclick="sel='${v.id}';ui()"><div>${x(v.label || TYPES[v.type])}</div><span>${v.pos}${v.u > 1 ? '–' + (v.pos + v.u - 1) : ''} · ${v.side === 'front' ? 'V' : v.side === 'rear' ? 'H' : 'V+H'}</span></div>`).join('') : '<div class="form-hint">Noch leer.</div>'}</div>`;
+  }
+  async function setDims() {
+    const he = +$('dHE').value, d = +$('dD').value, w = $('dW').checked;
+    try { await api.put(`/api/cases/${enc(cid)}/rack`, { rack_u: he, rack_depth: d, rack_wheels: w }); C.rack_u = he; C.rack_depth = d; C.rack_wheels = w ? 1 : 0; ui(); } catch (e) { showToast(e.message, 'error'); ui(); }
+  }
+  function panelEd(z) {
+    const { n, c } = cfgOf(z), opts = v => CONN.map(([k, t]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${t}</option>`).join('');
+    return `<div class="form-group"><label class="form-label">Steckplätze</label><div class="rk-row" style="margin:0"><button class="btn btn-secondary btn-sm" onclick="setHoles(${n - 1})">−</button><b style="min-width:34px;text-align:center">${n}</b><button class="btn btn-secondary btn-sm" onclick="setHoles(${n + 1})">+</button></div></div>
+      <div class="form-group"><label class="form-label">Alle Steckplätze</label><select class="form-select" onchange="setConn(-1, this.value); this.value = '__'"><option value="__" selected disabled>Auswählen …</option>${opts('')}</select></div>
+      <div class="form-group"><label class="form-label">Buchse je Steckplatz (von links)</label><div style="display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center">${c.map((v, i) => `<span class="form-hint" style="margin:0;text-align:right">${i + 1}</span><select class="form-select" style="padding:4px 6px;height:34px" onchange="setConn(${i}, this.value)">${opts(v)}</select>`).join('')}</div></div>`;
+  }
+  function setHoles(n) { const z = sel0(); if (!z) return; const o = cfgOf(z); n = Math.min(16, Math.max(1, n)); z.cfg = { n, c: Array.from({ length: n }, (_, i) => o.c[i] || '') }; save(); ui(); }
+  function setConn(i, v) { const z = sel0(); if (!z || v === '__') return; const o = cfgOf(z); z.cfg = { n: o.n, c: o.c.map((q, k) => i < 0 || k === i ? v : q) }; save(); ui(); }
+
+  const drOf = z => { const c = z.cfg || {}; return { f: c.f === 'raster' ? 'raster' : 'cut', cuts: Array.isArray(c.cuts) ? c.cuts : [], bg: c.bg || '' }; };
+  const drDim = z => { const M = modelOf(z), D = (C.rack_depth || 45) * 10; return { w: RW - 40, d: M && M.d ? Math.min(M.d, D - 14) : D * 0.75 }; };
+  const DRP = { block: ['Block', 60, 60, 'rect'], hm: ['Handmikro', 275, 55, 'round', 'hm'], bp: ['Taschensender', 100, 62, 'round', 'bp'], clip: ['Mikroklemme', 90, 50, 'round', 'cl'] };
+  let dsel = -1;
+  const refName = r => { if (!r) return ''; const [t, id] = r.split(':'); if (t === 'i') { const it = (C.items || []).find(i => i.id === id); return it ? it.name : '(Artikel nicht mehr im Case)'; } const p = allParts().find(x => x.id === id); return p ? p.name : '(Zubehör gelöscht)'; };
+  const allParts = () => (C.parts || []).concat(...(C.items || []).map(i => i.parts || []));
+  const present = q => { if (q.ref) { const [t, id] = q.ref.split(':'); if (t === 'i') { const it = (C.items || []).find(i => i.id === id); return !!it && !it.checked_out_by; } const p = allParts().find(x => x.id === id); return !!p && !p.missing; } return q.o !== 0; };
+  // freie Stelle für eine neue Aussparung suchen (5 mm Abstand)
+  function freeSpot(c, fw, fh, gw, gh) { const ov = (x, y) => c.cuts.some(q => x < q.x + q.w + gw && x + fw + gw > q.x && y < q.y + q.h + gh && y + fh + gh > q.y); for (let y = gh; y <= 1 - fh - gh + 1e-9; y += 0.01) for (let x = gw; x <= 1 - fw - gw + 1e-9; x += 0.01) if (!ov(x, y)) return [x, y]; return [Math.max(0, 0.5 - fw / 2), Math.max(0, 0.5 - fh / 2)]; }
+  function drAddK(k, extra) { const z = sel0(); if (!z) return; const c = drOf(z), { w, d } = drDim(z), A = CaseAcc.K[k] || CaseAcc.K.box, along = A.l >= A.b; let mw = (along ? A.l : A.b) + 10, mh = (along ? A.b : A.l) + 10; if (mw > w * .95 && mh < mw) [mw, mh] = [mh, mw];
+    const fw = Math.min(1, mw / w), fh = Math.min(1, mh / d), [x0, y0] = freeSpot(c, fw, fh, 5 / w, 5 / d); c.cuts.push(Object.assign({ x: x0, y: y0, w: fw, h: fh, s: ['hm', 'ws', 'bag', 'coil'].includes(k) ? 'round' : 'rect', l: A.n.replace(/ \(.*\)/, ''), k, o: 1 }, extra || {})); dsel = c.cuts.length - 1; drSave(z, c); ui(); }
+  function drAddRef(ref) { const nm = refName(ref); drAddK(CaseAcc.guess(nm), { ref, l: nm.slice(0, 40) }); }
+  function drIn(z) {
+    const { w, d } = drDim(z), c = drOf(z), cw = 300, ch = Math.round(cw * d / w);
+    return c.cuts.map((q, i) => { const X = q.x * cw, Y = q.y * ch, Wd = q.w * cw, Hd = q.h * ch, on = i === dsel; return `<g data-i="${i}"><rect x="${f(X)}" y="${f(Y)}" width="${f(Wd)}" height="${f(Hd)}" rx="${q.s === 'round' ? f(Math.min(Wd, Hd) / 2.2) : 2}" fill="${c.bg ? '#c0392b55' : '#ffffff01'}" stroke="${on ? '#0a84ff' : c.bg ? '#ffffff88' : '#ffffff00'}" stroke-width="${on ? 2 : 1}"/>${on ? `<rect class="hd" x="${f(X + Wd - 8)}" y="${f(Y + Hd - 8)}" width="16" height="16" fill="#0a84ff" rx="3"/>` : ''}</g>`; }).join('');
+  }
+  function drSvg(z) {
+    const { w, d } = drDim(z), c = drOf(z), cw = 300, ch = Math.round(cw * d / w);
+    return `<svg id="drsv" viewBox="0 0 ${cw} ${ch}" style="width:100%;touch-action:none;background:#2b2b2f;border-radius:6px;display:block">${c.bg ? `<image href="${c.bg}" width="${cw}" height="${ch}" preserveAspectRatio="xMidYMid slice" opacity=".7" style="pointer-events:none"/>` : `<image id="drim" href="${drImg(z)}" width="${cw}" height="${ch}" style="pointer-events:none"/>`}<g id="drg">${drIn(z)}</g><g id="drgd" stroke="#0a84ff" stroke-width="1" stroke-dasharray="4 3" style="pointer-events:none"></g><text x="${cw / 2}" y="${ch - 3}" text-anchor="middle" font-size="8" fill="#aaa" style="pointer-events:none">vorn (Schubladenblende)</text></svg>`;
+  }
+  function drImg(z) { const { w, d } = drDim(z); return foamCanvas(z, w, d, 1).toDataURL('image/png'); }
+  function drRefresh(z) { const g = $('drg'); if (g) g.innerHTML = drIn(z); const im = $('drim'); if (im) im.setAttribute('href', drImg(z)); }
+  function drEd(z) {
+    const c = drOf(z), q = c.cuts[dsel];
+    return `<div class="form-group"><label class="form-label">Einlage (Draufsicht)</label>
+      <div class="rk-seg" style="margin-bottom:6px"><button class="${c.f === 'cut' ? 'on' : ''}" onclick="drSet('f','cut')">Zuschnitt</button><button class="${c.f === 'raster' ? 'on' : ''}" onclick="drSet('f','raster')">Rasterschaum</button></div>
+      ${drSvg(z)}<div class="form-hint" id="drtip" style="min-height:16px;margin-top:3px">${q ? (() => { const { w: mw, d: md } = drDim(z); return `${Math.round(q.w * mw)} × ${Math.round(q.h * md)} mm`; })() : ''}</div>
+      <div class="rk-row" style="flex-wrap:wrap;margin-top:6px"><button class="btn btn-secondary btn-sm" onclick="drAdd('block')">+ Leere Aussparung</button><select class="form-select" style="flex:1;min-width:140px" onchange="if(this.value){drAddK(this.value);this.value=''}"><option value="">+ Zubehör einsetzen …</option>${Object.entries(CaseAcc.K).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('')}</select></div>
+      ${(() => { const used = new Set(c.cuts.map(q => q.ref).filter(Boolean)), list = (C.items || []).map(i => ['i:' + i.id, i.name, !!i.checked_out_by]).concat(allParts().map(p => ['p:' + p.id, p.name, !!p.missing])).filter(r => !used.has(r[0])); return list.length ? `<div class="form-hint" style="margin:8px 0 4px">Aus diesem Case einsetzen (Platz wird automatisch gesucht):</div><div class="rk-achips">${list.slice(0, 40).map(r => `<button class="rk-achip" onclick="drAddRef('${r[0]}')" title="${x(r[1])}">${x(r[1].slice(0, 28))}${r[2] ? ' <i>(weg)</i>' : ''}</button>`).join('')}</div>` : ''; })()}
+      ${q ? `<div class="rk-row" style="margin-top:6px"><input class="form-input" placeholder="Label" value="${x(q.l)}" oninput="drCut('l', this.value, true)"><button class="btn btn-secondary btn-sm" onclick="drCut('s', sel0().cfg.cuts[dsel].s === 'rect' ? 'round' : 'rect')">${q.s === 'rect' ? 'eckig' : 'rund'}</button><button class="btn btn-ghost btn-sm" onclick="drDel()">Löschen</button></div>
+      <div class="rk-row" style="margin-top:6px;flex-wrap:wrap"><select class="form-select" style="flex:1;min-width:110px" onchange="drKind(this.value)" title="3D-Modell"><option value="">Leer (nur Aussparung)</option>${Object.entries(CaseAcc.K).map(([k, v]) => `<option value="${k}" ${q.k === k ? 'selected' : ''}>${v.n}</option>`).join('')}</select>${q.k ? `<input type="color" title="Farbe" value="${q.c || CaseAcc.K[q.k].c}" oninput="drCut('c', this.value, true)" style="width:38px;height:34px;padding:2px;border:1px solid var(--border);border-radius:8px;background:none"><button class="btn btn-secondary btn-sm" onclick="drCut('r', sel0().cfg.cuts[dsel].r ? 0 : 1)">⇄ drehen</button>` : ''}</div>
+      ${q.k ? `<div class="rk-row" style="margin-top:6px;flex-wrap:wrap"><select class="form-select" style="flex:1;min-width:140px" onchange="drCut('ref', this.value || undefined)" title="Mit Artikel oder Zubehör dieses Cases verknüpfen"><option value="">Nicht verknüpft (von Hand)</option>${(C.items || []).map(i => `<option value="i:${i.id}" ${q.ref === 'i:' + i.id ? 'selected' : ''}>${x(i.name)}</option>`).join('')}${allParts().map(p => `<option value="p:${p.id}" ${q.ref === 'p:' + p.id ? 'selected' : ''}>Zubehör: ${x(p.name)}</option>`).join('')}</select>${q.ref ? `<span class="rk-st ${present(q) ? 'in' : 'out'}">${present(q) ? 'im Case' : 'ausgebucht/fehlt'}</span>` : `<button class="btn btn-secondary btn-sm" onclick="drCut('o', sel0().cfg.cuts[dsel].o === 0 ? 1 : 0)">${q.o === 0 ? 'fehlt' : 'drin'}</button>`}</div>` : ''}` : '<div class="form-hint">Antippen = wählen, ziehen = verschieben (rastet an Kanten und Mitten ein), Ecke = Größe, Pfeiltasten = 1 mm (Umschalt 10 mm), Entf = löschen.</div>'}
+      <div class="rk-row" style="margin-top:6px"><select class="form-select" style="width:auto" onchange="if(this.value==='f')drTpl();else if(this.value==='x')drTplX32();this.value=''"><option value="">Vorlage …</option><option value="f">Funker (3 Hand, 3 Taschen)</option><option value="x">X32-Case (nach Foto)</option></select><label class="btn btn-secondary btn-sm" style="margin:0">Foto als Vorlage<input type="file" accept="image/*" hidden onchange="drBg(this.files[0])"></label>${c.bg ? '<button class="btn btn-ghost btn-sm" onclick="drSet(\'bg\',\'\')">Foto entfernen</button>' : ''}</div></div>`;
+  }
+  function drSave(z, c) { z.cfg = { f: c.f, cuts: c.cuts, ...(c.bg ? { bg: c.bg } : {}) }; save(); }
+  function drSet(k, v) { const z = sel0(); if (!z) return; const c = drOf(z); c[k] = v; drSave(z, c); ui(); }
+  function drAdd(k) { const z = sel0(); if (!z) return; const c = drOf(z), { w, d } = drDim(z), P = DRP[k]; const fw = Math.min(1, P[1] / w), fh = Math.min(1, P[2] / d); c.cuts.push({ x: Math.max(0, 0.5 - fw / 2), y: Math.max(0, 0.5 - fh / 2), w: fw, h: fh, s: P[3], l: k === 'block' ? '' : P[0], ...(P[4] ? { k: P[4], o: 1 } : {}) }); dsel = c.cuts.length - 1; drSave(z, c); ui(); }
+  function drCut(k, v, quiet) { const z = sel0(); if (!z) return; const c = drOf(z); if (!c.cuts[dsel]) return; if (v === undefined) delete c.cuts[dsel][k]; else c.cuts[dsel][k] = v; if (k === 'ref' && v && !c.cuts[dsel].l) c.cuts[dsel].l = refName(v).slice(0, 40); drSave(z, c); if (quiet) drRefresh(z); else ui(); }
+  function drKind(k) { const z = sel0(), c = drOf(z), q = c.cuts[dsel]; if (!q) return; if (k) { q.k = k; if (q.o == null) q.o = 1; } else { delete q.k; delete q.o; delete q.ref; delete q.c; } drSave(z, c); ui(); }
+  // Vorlage: Funk-Schublade nach Foto (mm; yb = Abstand von der Rückwand)
+  function drTpl() {
+    const z = sel0(), { w, d } = drDim(z), cuts = [], at = (xm, yb, wm, hm, o) => cuts.push({ x: Math.max(0, Math.min(1 - wm / w, xm / w)), y: Math.max(0, Math.min(1 - hm / d, yb / d)), w: Math.min(1, wm / w), h: Math.min(1, hm / d), s: 'round', ...o });
+    [[38, 0], [102, 1], [166, 0]].forEach(([yb, r], i) => at(146, yb, 280, 54, { l: 'Handmikro ' + (i + 1), k: 'hm', o: 1, ...(r ? { r: 1 } : {}) }));
+    [30, 95, 160].forEach((yb, i) => at(18, yb, 98, 56, { l: 'Taschensender ' + (i + 1), k: 'bp', o: 1 }));
+    at(300, 224, 112, 46, { l: 'Mikroklemmen', k: 'cl', o: 1 });
+    at(22, 224, 115, 46, { l: 'Zubehör', s: 'rect' });
+    const c = drOf(z); c.f = 'cut'; c.cuts = cuts; dsel = -1; drSave(z, c); ui();
+  }
+  // Vorlage: X32-Case-Schublade nach Foto (Rasterschaum). Brüche aus dem Foto: u = von hinten nach vorn, a..b = von links nach rechts
+  function drTplX32() {
+    const z = sel0(), cuts = [], at = (x1, x2, y1, y2, o) => cuts.push(Object.assign({ x: x1, y: y1, w: x2 - x1, h: y2 - y1, s: 'rect' }, o));
+    at(.82, .915, .52, .72, { k: 'cl', l: 'Mikroklemme 1', o: 1 }); at(.683, .78, .52, .72, { k: 'cl', l: 'Mikroklemme 2', o: 1 });
+    at(.82, .91, .77, .87, { k: 'ws', l: 'Windschutz 1', o: 1, s: 'round' }); at(.69, .77, .75, .88, { k: 'ws', l: 'Windschutz 2', o: 1, s: 'round' });
+    at(.34, .62, .78, .99, { k: 'rt', l: 'WLAN-Router', o: 1 }); at(.49, .86, .27, .5, { k: 'bag', l: 'Beutel', o: 1 }); at(.35, .47, .47, .76, { k: 'coil', l: 'LAN-Kabel, Kleinteile', o: 1 });
+    at(.05, .3, .25, .41, { k: 'sw', l: 'Alu-Box', o: 1 }); at(.32, .93, .02, .18, { l: 'frei' }); at(.05, .3, .5, .75, { l: 'frei' });
+    const c = drOf(z); c.f = 'raster'; c.cuts = cuts; dsel = -1; drSave(z, c); ui();
+  }
+  function drDel() { const z = sel0(); if (!z) return; const c = drOf(z); c.cuts.splice(dsel, 1); dsel = -1; drSave(z, c); ui(); }
+  function drBg(file) { if (!file) return; const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { const z = sel0(), { w, d } = drDim(z), cv = document.createElement('canvas'); cv.width = 600; cv.height = Math.round(600 * d / w); const cx = cv.getContext('2d'), s = Math.max(cv.width / im.width, cv.height / im.height); cx.drawImage(im, (cv.width - im.width * s) / 2, (cv.height - im.height * s) / 2, im.width * s, im.height * s); URL.revokeObjectURL(u); drSet('bg', cv.toDataURL('image/jpeg', 0.6)); }; im.onerror = () => showToast('Bild nicht lesbar (HEIC bitte als JPG).', 'error'); im.src = u; }
+  function drBind() {
+    const sv = $('drsv'); if (!sv) return;
+    const pt = e => { const r = sv.getBoundingClientRect(), vb = sv.viewBox.baseVal; return { x: (e.clientX - r.left) / r.width * vb.width, y: (e.clientY - r.top) / r.height * vb.height, W: vb.width, H: vb.height }; };
+    sv.onpointerdown = e => { const z = sel0(), g = e.target.closest && e.target.closest('g[data-i]'); if (!g) { if (dsel >= 0) { dsel = -1; ui(); } return; } const i = +g.dataset.i, q = drOf(z).cuts[i], p = pt(e); drState = { i, rs: e.target.classList.contains('hd') && i === dsel, ox: p.x - q.x * p.W, oy: p.y - q.y * p.H, moved: false, was: dsel }; dsel = i; sv.setPointerCapture(e.pointerId); $('drg').innerHTML = drIn(z); };
+    sv.onpointermove = e => { if (!drState) return; const z = sel0(), c = drOf(z), q = c.cuts[drState.i], p = pt(e), T = 4 / p.W, TY = 4 / p.H, gx = [], gy = [];
+      const xs = [0, .5, 1], ys = [0, .5, 1]; c.cuts.forEach((o, i) => { if (i === drState.i) return; xs.push(o.x, o.x + o.w / 2, o.x + o.w); ys.push(o.y, o.y + o.h / 2, o.y + o.h); });
+      const near = (v, arr, t) => { let b = null; arr.forEach(a => { if (Math.abs(a - v) < t && (b == null || Math.abs(a - v) < Math.abs(b - v))) b = a; }); return b; };
+      if (drState.rs) { let r = p.x / p.W, b = p.y / p.H; const sr = e.altKey ? null : near(r, xs, T), sb = e.altKey ? null : near(b, ys, TY); if (sr != null) { r = sr; gx.push(sr); } if (sb != null) { b = sb; gy.push(sb); } q.w = Math.min(1 - q.x, Math.max(0.02, r - q.x)); q.h = Math.min(1 - q.y, Math.max(0.02, b - q.y)); }
+      else { let nx = Math.min(1 - q.w, Math.max(0, (p.x - drState.ox) / p.W)), ny = Math.min(1 - q.h, Math.max(0, (p.y - drState.oy) / p.H));
+        if (!e.altKey) { let best = null; [[0, 1], [.5, 1], [1, 1]].forEach(([f]) => { const v = nx + q.w * f, s2 = near(v, xs, T); if (s2 != null && (!best || Math.abs(s2 - v) < Math.abs(best[0] - best[1]))) best = [s2, v]; }); if (best) { nx += best[0] - best[1]; gx.push(best[0]); }
+          let bestY = null; [0, .5, 1].forEach(f => { const v = ny + q.h * f, s2 = near(v, ys, TY); if (s2 != null && (!bestY || Math.abs(s2 - v) < Math.abs(bestY[0] - bestY[1]))) bestY = [s2, v]; }); if (bestY) { ny += bestY[0] - bestY[1]; gy.push(bestY[0]); } }
+        q.x = Math.min(1 - q.w, Math.max(0, nx)); q.y = Math.min(1 - q.h, Math.max(0, ny)); }
+      drState.moved = true; drSave(z, c); drRefresh(z); const gg = $('drgd'); if (gg) gg.innerHTML = gx.map(v => `<line x1="${f(v * p.W)}" y1="0" x2="${f(v * p.W)}" y2="${p.H}"/>`).join('') + gy.map(v => `<line x1="0" y1="${f(v * p.H)}" x2="${p.W}" y2="${f(v * p.H)}"/>`).join('');
+      const { w: mw, d: md } = drDim(z), tip = $('drtip'); if (tip) tip.textContent = `${Math.round(q.w * mw)} × ${Math.round(q.h * md)} mm · links ${Math.round(q.x * mw)} mm, hinten ${Math.round(q.y * md)} mm`; };
+    sv.onpointerup = () => { const gg = $('drgd'); if (gg) gg.innerHTML = ''; if (!drState) return; const ch = drState.moved || drState.was !== drState.i; drState = null; if (ch) ui(); };
+  }
+  let drState = null;
+  function detail(z) {
+    return `<h3>${x(z.label || TYPES[z.type])}</h3>${z.type === 'panel' ? panelEd(z) : ''}${z.type === 'drawer' && z.side !== 'rear' ? drEd(z) : ''}
+      <div class="form-group"><label class="form-label">Beschriftung</label><input class="form-input" value="${x(z.label)}" oninput="chg('label', this.value, true)"></div>
+      <div class="rk-row"><div style="flex:1"><label class="form-label">Höhe (HE)</label><div class="rk-row" style="margin:0"><button class="btn btn-secondary btn-sm" onclick="chg('u', Math.max(0.5, sel0().u - 1))">−</button><b style="min-width:34px;text-align:center">${z.u}</b><button class="btn btn-secondary btn-sm" onclick="chg('u', sel0().u + 1)">+</button><button class="btn btn-ghost btn-sm" onclick="chg('u', sel0().u === 0.5 ? 1 : 0.5)" title="Halbe HE">½</button></div></div>
+        <div style="flex:1"><label class="form-label">Position</label><div class="rk-row" style="margin:0"><button class="btn btn-secondary btn-sm" onclick="chg('pos', sel0().pos - 1)">▲</button><b style="min-width:34px;text-align:center">${z.pos}</b><button class="btn btn-secondary btn-sm" onclick="chg('pos', sel0().pos + 1)">▼</button></div></div></div>
+      <div class="form-group"><label class="form-label">Seite</label><div class="rk-seg">${Object.entries(SIDES).map(([k, t]) => `<button class="${z.side === k ? 'on' : ''}" onclick="chg('side', '${k}')">${t}</button>`).join('')}</div></div>
+      ${z.type === 'device' ? `<div class="form-group"><label class="form-label">Einbautiefe (mm)</label><input class="form-input" type="number" min="20" max="1000" step="5" value="${devD(z) || ''}" placeholder="unbekannt" onchange="chg('depth', +this.value || 0)"><div style="font-size:12px;color:var(--text-muted);margin-top:4px">Bei geringer Tiefe bleibt hinten Platz, dort kannst du z. B. eine Blende in dieselbe HE setzen.</div></div>` : ''}
+      <div class="form-group"><label class="form-label">Typ</label><select class="form-select" onchange="chg('type', this.value)">${Object.entries(TYPES).map(([k, t]) => `<option value="${k}" ${z.type === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label">Farbe</label><input type="color" value="${x(z.color || '#3a3a3c')}" oninput="chg('color', this.value, true)"></div>
+      <div class="form-group"><label class="form-label">Notiz</label><input class="form-input" value="${x(z.note)}" oninput="chg('note', this.value, true)" placeholder="z. B. Netzteil hinten"></div>
+      <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="removeSel()">Aus dem Rack nehmen</button>`;
+  }
+  const sel0 = () => slots.find(v => v.id === sel);
+  function chg(k, v, quiet) { const z = sel0(); if (!z) return; const n = k === 'depth' ? { ...z, cfg: { ...(z.cfg || {}), depth: v } } : { ...z, [k]: v }; if (['u', 'pos', 'side', 'depth'].includes(k) && !fits(n, z.id)) return showToast('Dort ist kein Platz.', 'error'); Object.assign(z, n); save(); if (quiet && view !== '3d' && $('rk')) { $('rk').outerHTML = rackSvg(view, { id: 'rk' }); bindSvg(); } else ui(); }
+  function removeSel() { slots = slots.filter(v => v.id !== sel); sel = null; save(); ui(); }
+  function save() { setSave('Speichert …'); clearTimeout(saveT); saveT = setTimeout(async () => { try { await api.put(`/api/cases/${enc(cid)}/slots`, { slots: slots.map(({ key, ...r }) => r.type === 'device' ? { ...r, cfg: devD(r) ? { depth: devD(r) } : null } : r) }); setSave('Gespeichert'); } catch (e) { setSave('Fehler'); showToast(e.message, 'error'); } }, 500); }
+
+  function point(ev) { const svg = $('rk'), p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+  const rowAt = ev => Math.floor((point(ev).y - PADY) / U) + 1;
+  function bindSvg() {
+    if (!$('rk')) return;
+    const svg = $('rk'), ghost = $('ghost'); let drag = null;
+    svg.addEventListener('pointermove', ev => {
+      if (drag) { const z = slots.find(v => v.id === drag.id), np = Math.max(1, Math.min(R() - z.u + 1, drag.pos + Math.round((point(ev).y - drag.y0) / U))); if (np !== z.pos && fits({ ...z, pos: np }, z.id)) { z.pos = np; drag.moved = true; const g = svg.querySelector(`[data-sid="${z.id}"]`); if (g) g.setAttribute('transform', `translate(0 ${f((np - drag.pos) * U)})`); } return; }
+      if (armed && !ptr) { const r = Math.max(1, Math.min(R() - armed.u + 1, rowAt(ev))); ghost.hidden = false; ghost.setAttribute('y', f(PADY + (r - 1) * U)); ghost.setAttribute('height', f(armed.u * U)); ghost.setAttribute('fill', fits(adj(armed, r)) ? '#0a84ff55' : '#ff453a55'); }
+    });
+    svg.addEventListener('pointerdown', ev => {
+      const g = ev.target.closest('[data-sid]'); if (armed) return;
+      if (g) { const z = slots.find(v => v.id === g.dataset.sid); sel = z.id; drag = { id: z.id, pos: z.pos, y0: point(ev).y, moved: false }; svg.setPointerCapture(ev.pointerId); }
+    });
+    svg.addEventListener('pointerup', ev => { if (drag) { const d = drag; drag = null; if (d.moved) save(); ui(); } });
+    svg.addEventListener('click', ev => {
+      if (!armed) return; const r = Math.max(1, Math.min(R() - armed.u + 1, rowAt(ev)));
+      if (!fits(adj(armed, r))) return showToast('Dort ist schon etwas.', 'error');
+      placeNew(adj(armed, r), r);
+    });
+  }
+  document.querySelectorAll('#rk-views [data-view]').forEach(b => b.onclick = () => { view = b.dataset.view; ui(); });
+  $('b-print').onclick = () => printIt(); $('b-png').onclick = () => exportPng();
+  $('b-lib').onclick = () => { document.body.classList.toggle('rk-show-l'); document.body.classList.remove('rk-show-r'); }; $('b-det').onclick = () => { document.body.classList.toggle('rk-show-r'); document.body.classList.remove('rk-show-l'); };
+  document.addEventListener('keydown', e => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName), z0 = sel0();
+    if (!typing && z0 && z0.type === 'drawer' && dsel >= 0 && $('drsv')) { // Aussparung: Pfeile verschieben (1 mm / Umschalt 10 mm), Entf löscht
+      const c = drOf(z0), q = c.cuts[dsel], { w, d } = drDim(z0), st = e.shiftKey ? 10 : 1;
+      if (q && e.key.startsWith('Arrow')) { e.preventDefault(); if (e.key === 'ArrowLeft') q.x = Math.max(0, q.x - st / w); if (e.key === 'ArrowRight') q.x = Math.min(1 - q.w, q.x + st / w); if (e.key === 'ArrowUp') q.y = Math.max(0, q.y - st / d); if (e.key === 'ArrowDown') q.y = Math.min(1 - q.h, q.y + st / d); drSave(z0, c); drRefresh(z0); return; }
+      if (q && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); drDel(); return; }
+      if (e.key === 'Escape') { dsel = -1; ui(); return; }
+    }
+    if (e.key === 'Escape' && armed) { armed = null; ui(); } else if ((e.key === 'Delete' || e.key === 'Backspace') && sel && !typing) removeSel(); });
+
+  // ── Ausgabe: füllt die Seite ──
+  function listing() { const row = z => `<tr><td>${z.pos}${z.u > 1 ? '–' + (z.pos + z.u - 1) : ''}</td><td>${SIDES[z.side]}</td><td>${x(z.label || TYPES[z.type])}</td><td>${x(z.note)}</td></tr>`; return `<table>${slots.slice().sort((a, b) => a.pos - b.pos).map(row).join('')}</table>`; }
+  function printIt() {
+    const w = window.open('', '_blank'); if (!w) return showToast('Pop-up blockiert', 'error'); const keep = sel; sel = null;
+    const html = `<!doctype html><title>${x(C.name)} – Rack-Belegung</title><style>@page{size:A4 landscape;margin:8mm}*{box-sizing:border-box}html,body{margin:0;font-family:Arial,sans-serif}.p1{height:calc(100vh - 2px);display:flex;flex-direction:column}h1{font-size:15px;margin:0 0 4px;flex:none}.g{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:6mm}.c{display:flex;flex-direction:column;min-height:0}h2{font-size:12px;margin:0 0 2px;text-align:center;flex:none}svg{flex:1;min-height:0;width:100%}.p2{page-break-before:always}table{border-collapse:collapse;font-size:12px;width:100%}td{border-bottom:1px solid #ccc;padding:4px 6px}</style>
+      <div class="p1"><h1>${x(C.name)} – ${R()} HE${C.rack_depth ? ', ' + C.rack_depth + ' cm tief' : ''}${C.rack_wheels ? ', mit Rollen' : ''}</h1><div class="g"><div class="c"><h2>Vorne</h2>${rackSvg('front', { print: 1 })}</div><div class="c"><h2>Hinten</h2>${rackSvg('rear', { print: 1 })}</div></div></div>
+      <div class="p2"><h1>${x(C.name)} – Belegung</h1>${listing()}</div><div style="position:fixed;right:6mm;bottom:3mm">${window.TWBrand ? TWBrand.inline(3.8) : ''}</div><script>onload=()=>setTimeout(()=>print(),300)<\/script>`;
+    sel = keep; w.document.write(html); w.document.close();
+  }
+  function exportPng() {
+    if (view === '3d') return save3d();
+    const keep = sel; sel = null; const a = rackSvg('front', { print: 1 }), b = rackSvg('rear', { print: 1 }); sel = keep;
+    const sc = 2.5, W = RW + PADX * 2, H = PADY * 2 + R() * U + (C.rack_wheels ? 30 : 0), top = 26, cv = document.createElement('canvas'); cv.width = Math.round(W * 2 * sc); cv.height = Math.round((H + top) * sc); const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = '#111'; g.font = `bold ${14 * sc}px Arial`; g.textAlign = 'center'; g.fillText(`${C.name} – Vorne`, W * sc / 2, 18 * sc); g.fillText(`${C.name} – Hinten`, W * sc * 1.5, 18 * sc);
+    const load = sv => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv.replace('<svg ', `<svg width="${W * sc}" height="${H * sc}" `)); });
+    Promise.all([load(a), load(b)]).then(([i1, i2]) => { g.drawImage(i1, 0, top * sc); g.drawImage(i2, W * sc, top * sc);
+      const stampIt = window.TWBrand ? new Promise(res => { const bh = 9 * sc, bw = TWBrand.width(bh), im = new Image(); im.onload = () => { g.drawImage(im, cv.width - bw - 8 * sc, cv.height - bh - 5 * sc, bw, bh); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${bw}" height="${bh}" viewBox="0 0 ${bw} ${bh}">${TWBrand.svg(0, 0, bh, { opacity: .55 })}</svg>`); }) : Promise.resolve();
+      return stampIt.then(() => cv.toBlob(async bl => { const l = document.createElement('a'); l.href = URL.createObjectURL(bl); l.download = await exportName({ scope: 'case:' + cid, ctx: 'Case ' + (C.name || ''), art: 'Rack-Belegung', ext: 'png' }); l.click(); })); });
+  }
+  function save3d() {
+    if (!G) return showToast('Erst die 3D-Ansicht öffnen', 'info'); G.renderer.render(G.scene, G.camera); const src = G.renderer.domElement, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0);
+    cv.toBlob(async bl => { const l = document.createElement('a'); l.href = URL.createObjectURL(bl); l.download = await exportName({ scope: 'case:' + cid, ctx: 'Case ' + (C.name || ''), art: 'Rack 3D', ext: 'png' }); l.click(); });
+  }
+
+  // ── 3D ──────────────────────────────────────────────────────────────
+  let G = null, shell = true, rearDev = false;
+  const loadJs = src => new Promise((res, rej) => { if (document.querySelector(`script[src="${src}"]`)) return res(); const t = document.createElement('script'); t.src = src; t.onload = res; t.onerror = () => rej(new Error('3D-Bibliothek nicht geladen')); document.head.appendChild(t); });
+  function dispose3d() { if (!G) return; G.stop = true; try { G.ro.disconnect(); G.renderer.dispose(); G.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); } catch (e) {} G = null; }
+  function texFor(z, side) { // Frontplatte aus der 2D-Zeichnung als Textur
+    const keep = sel; sel = null; const y = PADY + (z.pos - 1) * U, h = z.u * U, inner = plate(z, side); sel = keep;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PADX} ${f(y)} ${RW} ${f(h)}" width="${Math.round(RW * 3)}" height="${Math.round(h * 3)}" font-family="Arial,sans-serif">${inner}</svg>`;
+    const cv = document.createElement('canvas'); cv.width = Math.round(RW * 3); cv.height = Math.max(8, Math.round(h * 3)); const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding;
+    const im = new Image(); im.onload = () => { cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); t.needsUpdate = true; };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return t;
+  }
+  // Export für den Site Planner (versteckter Frame ?export=1): dieselben Frontplatten wie im Case-Editor, damit 3D im Plan identisch aussieht
+  function svgUrl(z, side) {
+    const keep = sel; sel = null; const y = PADY + (z.pos - 1) * U, h = z.u * U, inner = plate(z, side); sel = keep;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${PADX} ${f(y)} ${RW} ${f(h)}" width="${Math.round(RW * 3)}" height="${Math.round(h * 3)}" font-family="Arial,sans-serif">${inner}</svg>`);
+  }
+  function exportRack() {
+    const D = (C.rack_depth || 45) * 10, out = { ru: R(), depth: C.rack_depth || 45, wheels: !!C.rack_wheels, slots: [] };
+    slots.forEach(z => { const front = z.side !== 'rear', rear = z.side !== 'front';
+      let bd = devD(z) ? Math.min(devD(z), D - 14) : z.type === 'power' ? 45 : (z.type === 'device' ? (z.side === 'both' ? D - 14 : Math.min(D / 2, 300)) : z.type === 'drawer' ? D * 0.75 : z.type === 'text' ? 0 : 40);
+      if (z.side === 'both' && z.type !== 'device') bd = Math.min(bd, D - 14);
+      const zc = z.side === 'rear' ? -D / 2 + 3 + bd / 2 : (z.side === 'front' || devD(z) ? D / 2 - 3 - bd / 2 : 0);
+      out.slots.push({ pos: +z.pos, u: +z.u, side: z.side, type: z.type, bd, zc, front: front ? svgUrl(z, 'front') : '', rear: rear ? svgUrl(z, 'rear') : '' }); });
+    return out;
+  }
+  async function init3d() {
+    const el = $('gl'); if (!el) return;
+    try { await loadJs('/js/vendor/three.min.js'); await loadJs('/js/vendor/three-orbit.js'); } catch (e) { el.innerHTML = `<div class="form-hint" style="padding:20px">${x(e.message)}</div>`; return; }
+    if (!$('gl') || view !== '3d') return;
+    const W = RW, H = R() * U, D = (C.rack_depth || 45) * 10, scene = new THREE.Scene(), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.outputEncoding = THREE.sRGBEncoding; el.appendChild(renderer.domElement);
+    const camera = new THREE.PerspectiveCamera(32, 1, 10, 20000), controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x888899, 0.9)); const dl = new THREE.DirectionalLight(0xffffff, 0.8); dl.position.set(400, 700, 900); scene.add(dl); const dl2 = new THREE.DirectionalLight(0xffffff, 0.35); dl2.position.set(-500, 300, -900); scene.add(dl2);
+    const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.25, ...o });
+    const box = (w, h, d, m, x0, y0, z0) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x0, y0, z0); return b; };
+    const rack = new THREE.Group(); scene.add(rack);
+    // Gehäuse (halbtransparent) + Schienen
+    const sh = new THREE.Group(), sm = mat(0x4a4a52, { transparent: true, opacity: 0.28, side: THREE.DoubleSide }), t = 12;
+    sh.add(box(t, H + 2 * t, D + 20, sm, -W / 2 - t / 2 - 8, 0, 0), box(t, H + 2 * t, D + 20, sm, W / 2 + t / 2 + 8, 0, 0), box(W + 2 * t + 16, t, D + 20, sm, 0, H / 2 + t / 2 + 6, 0), box(W + 2 * t + 16, t, D + 20, sm, 0, -H / 2 - t / 2 - 6, 0));
+    sh.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W + 2 * t + 16, H + 2 * t + 12, D + 20)), new THREE.LineBasicMaterial({ color: 0x222226 })));
+    rack.add(sh);
+    if (C.rack_wheels) { const wm = mat(0x1a1a1c, { roughness: 0.8 }), pm = mat(0x6a6a72, { metalness: 0.7 }), by = -H / 2 - 12 - 6;
+      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => { const px = sx * (W / 2 - 10), pz = sz * (D / 2 - 40); rack.add(box(60, 6, 60, pm, px, by - 3, pz)); const wl = new THREE.Mesh(new THREE.CylinderGeometry(38, 38, 26, 28), wm); wl.rotation.z = Math.PI / 2; wl.position.set(px, by - 6 - 44, pz); rack.add(wl); rack.add(box(36, 50, 6, pm, px - 17, by - 6 - 26, pz), box(36, 50, 6, pm, px + 17, by - 6 - 26, pz)); }); }
+    const rm = mat(0x8e8e96, { metalness: 0.7 });
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => rack.add(box(15, H, 3, rm, sx * (W / 2 - 8), 0, sz * (D / 2 - 2))));
+    // Einbauten
+    const dark = mat(0x2b2b2f), SLOW = {}, drawers = [];
+    slots.forEach(z => {
+      const h = z.u * U - 1, yc = H / 2 - ((z.pos - 1) + z.u / 2) * U, front = z.side !== 'rear', rear = z.side !== 'front';
+      const MD = modelOf(z); let bd = devD(z) ? Math.min(devD(z), D - 14) : z.type === 'power' ? 45 : (z.type === 'device' ? (z.side === 'both' ? D - 14 : Math.min(D / 2, 300)) : z.type === 'drawer' ? D * 0.75 : z.type === 'text' ? 0 : 40);
+      if (z.side === 'both' && z.type !== 'device') bd = Math.min(bd, D - 14);
+      const zc = z.side === 'rear' ? -D / 2 + 3 + bd / 2 : (z.side === 'front' || devD(z) ? D / 2 - 3 - bd / 2 : 0);
+      const isDr = z.type === 'drawer' && front;
+      if (bd > 0 && !isDr) rack.add(box(W - 40, h - 2, bd, dark, 0, yc, zc));
+      const mk = side => { const m = new THREE.MeshStandardMaterial({ map: texFor(z, side), roughness: 0.55, metalness: 0.2 }), edge = mat(0x1d1d20), mats = [edge, edge, edge, edge, side === 'front' ? m : edge, side === 'rear' ? m : edge]; return mats; };
+      if (isDr) { // Schublade: Blende + offene Wanne, fährt beim Öffnen nach vorn
+        const dg = new THREE.Group(), tm = mat(0x6b645a, { roughness: 0.7 }), wl = 3, ih = Math.max(10, h - 12), iw = W - 40;
+        const fl = yc - h / 2 + 7 + wl / 2, fh = Math.max(12, Math.min(ih * .62, ih - 10)); // Schaumstoff-Einlage mit Zubehör
+        dg.add(box(iw - 2 * wl, fh, bd - wl, foamMats(z, iw, bd, mat(0x26262a, { roughness: 1, metalness: 0 })), 0, fl + fh / 2, zc + wl / 2));
+        drOf(z).cuts.forEach(q => { if (!q.k || !present(q)) return; const A = CaseAcc.K[q.k] || CaseAcc.K.box, lx = q.w * iw * .9, lz = q.h * bd * .9, hh = Math.min(A.h, ih - 4), mm = CaseAcc.mesh(THREE, q.k, lx, lz, hh, q.c, q.r), dep = Math.min(fh - 3, hh * .6);
+          mm.position.set(-iw / 2 + (q.x + q.w / 2) * iw, fl + fh - dep, zc - bd / 2 + (q.y + q.h / 2) * bd); dg.add(mm); });
+        dg.add(box(iw, wl, bd, tm, 0, yc - h / 2 + 7, zc), box(wl, ih, bd, tm, -iw / 2 + wl / 2, yc - h / 2 + 7 + ih / 2, zc), box(wl, ih, bd, tm, iw / 2 - wl / 2, yc - h / 2 + 7 + ih / 2, zc), box(iw, ih, wl, tm, 0, yc - h / 2 + 7 + ih / 2, zc - bd / 2 + wl / 2));
+        const fr = box(W, h, 3, mk('front'), 0, yc, D / 2 + 1.5); dg.add(fr);
+        dg.userData.drawer = { p: 0, dir: 0, travel: Math.max(60, bd * 0.85) }; rack.add(dg); drawers.push(dg);
+      } else if (front) rack.add(box(W, h, 3, mk('front'), 0, yc, D / 2 + 1.5));
+      if (rear) rack.add(box(W, h, 3, mk('rear'), 0, yc, rearDev && bd > 0 && z.side !== 'rear' && !isDr ? zc - bd / 2 - 1.5 : -D / 2 - 1.5));
+    });
+    G = { scene, renderer, camera, controls, drawers, shell: sh, stop: false, dist: Math.max(H * 2.6, W * 2.9, D * 1.7) + drawers.reduce((m, g) => Math.max(m, g.userData.drawer.travel), 0) * 1.3, ty: C.rack_wheels ? -50 : 0, ro: new ResizeObserver(() => size()) };
+    const size = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); const k = Math.max(1, 1.15 / camera.aspect); if (G.k !== k) { const first = !G.k; G.k = k; if (first) cam3('iso'); } };
+    G.ro.observe(el); sh.visible = shell; size(); cam3('iso');
+    const ray = new THREE.Raycaster(), pt = new THREE.Vector2(); let dn = null, tl = performance.now();
+    renderer.domElement.addEventListener('pointerdown', e => { dn = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    renderer.domElement.addEventListener('pointerup', e => {
+      if (!dn || Math.hypot(e.clientX - dn.x, e.clientY - dn.y) > 6 || performance.now() - dn.t > 450) return; dn = null;
+      const r = renderer.domElement.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(pt, camera);
+      const hit = ray.intersectObjects(drawers, true)[0]; if (!hit) return; let o = hit.object; while (o && !o.userData.drawer) o = o.parent; if (o) { const d = o.userData.drawer; d.dir = d.dir > 0 || d.p >= 1 ? -1 : 1; drawerBtn(); }
+    });
+    (function loop() {
+      if (!G || G.stop) return; const now = performance.now(), dt = Math.min(0.05, (now - tl) / 1000); tl = now;
+      drawers.forEach(g => { const d = g.userData.drawer; if (d.dir) { d.p = Math.max(0, Math.min(1, d.p + d.dir * dt / 0.75)); if (d.p === 0 || d.p === 1) d.dir = 0; } const e = d.p < .5 ? 4 * d.p ** 3 : 1 - (-2 * d.p + 2) ** 3 / 2; g.position.z = e * d.travel; });
+      controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+    })();
+  }
+
+  // Artikelgrafik in Aussparung (Draufsicht), Kopf rechts; r = 180° gedreht
+  function itemGfx(g, k, X, Y, W, H, r) {
+    g.save(); g.translate(X + W / 2, Y + H / 2); if (r) g.rotate(Math.PI); const rr = (x, y, w, h, q, fill, st) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, q) : g.rect(x, y, w, h); g.fill(); if (st) { g.strokeStyle = st; g.lineWidth = 1; g.stroke(); } };
+    const w = W, h = H;
+    if (k === 'hm') { // Handmikro: Griff, Display, rosa Markierung, Gitterkopf
+      rr(-w * .47, -h * .30, w * .68, h * .60, h * .22, '#3b4452', '#222a33');
+      rr(-w * .30, -h * .17, w * .12, h * .34, 3, '#9fb3a8'); rr(-w * .06, -h * .32, w * .07, h * .64, 2, '#ff2d95');
+      g.fillStyle = '#17191e'; g.beginPath(); g.ellipse(w * .33, 0, w * .14, h * .46, 0, 0, 7); g.fill(); g.strokeStyle = '#555c66'; g.lineWidth = .8;
+      for (let a = -3; a <= 3; a++) { g.beginPath(); g.moveTo(w * .22, a * h * .12); g.lineTo(w * .44, a * h * .12); g.stroke(); g.beginPath(); g.moveTo(w * (.33 + a * .035), -h * .4); g.lineTo(w * (.33 + a * .035), h * .4); g.stroke(); }
+      rr(w * .19, -h * .36, w * .03, h * .72, 1, '#8a909a');
+    } else if (k === 'bp') { // Taschensender: Gehäuse, Clip, Anschluss, Antenne
+      rr(-w * .42, -h * .38, w * .80, h * .76, 4, '#17181b', '#33353a'); rr(-w * .30, -h * .30, w * .46, h * .60, 2, '#222428'); rr(-w * .08, -h * .22, w * .18, h * .44, 2, '#2f3238');
+      rr(w * .38, -h * .12, w * .09, h * .24, 1.5, '#8a8f98'); rr(-w * .46, -h * .08, w * .06, h * .16, 1, '#555');
+      g.strokeStyle = '#222'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(w * .47, 0); g.quadraticCurveTo(w * .5, h * .4, w * .38, h * .45); g.stroke();
+    } else if (k === 'cl') { // Mikroklemme: Ring + zwei Backen
+      g.fillStyle = '#16171a'; g.strokeStyle = '#3a3c42'; g.lineWidth = 1; g.beginPath(); g.arc(-w * .22, 0, Math.min(h * .42, w * .2), 0, 7); g.fill(); g.stroke(); g.fillStyle = '#2a2b2f'; g.beginPath(); g.arc(-w * .22, 0, Math.min(h * .2, w * .09), 0, 7); g.fill();
+      rr(-w * .06, -h * .38, w * .42, h * .24, 3, '#16171a', '#3a3c42'); rr(-w * .06, h * .14, w * .42, h * .24, 3, '#16171a', '#3a3c42'); rr(w * .3, -h * .1, w * .14, h * .2, 3, '#0e0e10', '#3a3c42');
+    }
+    g.restore();
+  }
+  function foamCanvas(z, iw, bd, S) {
+    const c = drOf(z), cv = document.createElement('canvas'); cv.width = Math.round(iw * S); cv.height = Math.round(bd * S); const g = cv.getContext('2d');
+    g.fillStyle = '#2a2a2d'; g.fillRect(0, 0, cv.width, cv.height);
+    if (c.f === 'raster') { g.strokeStyle = '#1a1a1c'; g.lineWidth = 1.5; const st = 15 * S; for (let a = 0; a < cv.width; a += st) { g.beginPath(); g.moveTo(a, 0); g.lineTo(a, cv.height); g.stroke(); } for (let b = 0; b < cv.height; b += st) { g.beginPath(); g.moveTo(0, b); g.lineTo(cv.width, b); g.stroke(); } }
+    c.cuts.forEach(q => { const X = q.x * cv.width, Y = q.y * cv.height, Wd = q.w * cv.width, Hd = q.h * cv.height; g.fillStyle = c.f === 'raster' ? '#141415' : '#b83227'; g.beginPath(); if (g.roundRect) g.roundRect(X, Y, Wd, Hd, q.s === 'round' ? Math.min(Wd, Hd) / 2.2 : 3); else g.rect(X, Y, Wd, Hd); g.fill(); g.strokeStyle = '#00000066'; g.lineWidth = 2; g.stroke();
+      if (q.k && present(q)) CaseAcc.top(g, q.k, X + Wd * .04, Y + Hd * .06, Wd * .92, Hd * .88, q.r, q.c); else if (q.l) { g.fillStyle = q.k ? '#ffd7d2' : '#ffffffcc'; g.font = `${Math.max(9, Math.min(Wd, Hd) * .22) | 0}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.l, X + Wd / 2, Y + Hd / 2, Wd - 4); } });
+    return cv;
+  }
+  function foamTex(z, iw, bd) { const t = new THREE.CanvasTexture(foamCanvas(z, iw, bd, 1.5)); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t; }
+  function foamMats(z, iw, bd, tm) { const t = new THREE.MeshStandardMaterial({ map: foamTex(z, iw, bd), roughness: 0.95, metalness: 0 }); return [tm, tm, t, tm, tm, tm]; }
+  function drawerBtn() { const b = $('rk-dr'); if (b && G && G.drawers) b.classList.toggle('on', G.drawers.some(g => g.userData.drawer.dir > 0 || g.userData.drawer.p >= 1)); }
+  function toggleDrawers() { if (!G || !G.drawers) return; const open = G.drawers.some(g => g.userData.drawer.dir > 0 || g.userData.drawer.p >= 1); G.drawers.forEach(g => { g.userData.drawer.dir = open ? -1 : 1; }); drawerBtn(); }
+  function cam3(k) { if (!G) return; const d = G.dist * (G.k || 1), p = { front: [0, 0, d], rear: [0, 0, -d], iso: [d * 0.62, d * 0.42, d * 0.8], top: [0, d, 1] }[k]; G.camera.position.set(p[0], p[1] + G.ty, p[2]); G.controls.target.set(0, G.ty, 0); G.controls.update(); }
+
+  function setupForm(isNew) {
+    document.body.classList.add('rk-setup'); drawTop();
+    $('stage').innerHTML = `<div class="rk-setup-card"><h2>${isNew ? 'Neues Rack-Case planen' : 'Rack-Maße festlegen'}</h2>
+      ${isNew ? '<div class="form-group"><label class="form-label">Name des Cases</label><input class="form-input" id="sN" placeholder="z. B. FOH-Rack"></div>' : `<p class="form-hint">${x(C.name)} hat noch keine Höheneinheiten.</p>`}
+      <div class="rk-dims"><div><label class="form-label">Höhe (HE)</label><input class="form-input" id="sHE" type="number" min="1" max="60" value="12"></div><div><label class="form-label">Nutztiefe (cm)</label><input class="form-input" id="sD" type="number" min="10" max="200" placeholder="Pflicht"></div><label class="check-row full"><input type="checkbox" id="sW"> Mit Rollen</label></div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-primary" id="sGo">${isNew ? 'Case anlegen und planen' : 'Übernehmen'}</button><a class="btn btn-secondary" href="${isNew ? '/cases.html' : '/case-detail.html?id=' + enc(cid)}">Abbrechen</a></div></div>`;
+    $('sGo').onclick = async () => {
+      const he = +$('sHE').value, d = +$('sD').value, w = $('sW').checked, nm = isNew ? $('sN').value.trim() : '';
+      if (isNew && !nm) return showToast('Bitte einen Namen eingeben', 'error'); if (!(he >= 1)) return showToast('Bitte die Höhe (HE) angeben', 'error'); if (!(d >= 1)) return showToast('Bitte die Nutztiefe (cm) angeben', 'error');
+      try { let id = cid; if (isNew) id = (await api.post('/api/cases', { name: nm, rack_u: he, rack_depth: d })).id; await api.put(`/api/cases/${enc(id)}/rack`, { rack_u: he, rack_depth: d, rack_wheels: w }); location.replace('/case-rack.html?id=' + enc(id)); } catch (e) { showToast(e.message, 'error'); }
+    };
+  }
+  async function init() {
+    const P = new URLSearchParams(location.search);
+    if (!cid && P.get('new') === '1') { C = { name: '', rack_u: 0 }; return setupForm(true); }
+    try {
+      const [c, s] = await Promise.all([api.get('/api/cases/' + enc(cid)), api.get(`/api/cases/${enc(cid)}/slots`)]);
+      C = { ...c, rack_u: s.case.rack_u, rack_depth: s.case.rack_depth, rack_wheels: s.case.rack_wheels };
+      const u = '/case-detail.html?id=' + enc(cid); $('bc-back').href = u; $('bc-case').href = u; $('bc-case').textContent = c.name;
+      if (!C.rack_u) return setupForm(false);
+      ITEMS = (c.items || []).map(i => ({ id: i.id, name: i.name })); slots = s.slots.map(r => { let cfg = null; try { cfg = r.cfg ? JSON.parse(r.cfg) : null; } catch (e) {} return { ...r, cfg }; });
+      if (EXPORT) { window.RACKX = exportRack(); return; }
+      if (EMBED) { view = '3d'; document.body.classList.add('rk-embed'); document.head.insertAdjacentHTML('beforeend', '<style>.rk-embed .rk-top,.rk-embed .rk-left,.rk-embed .rk-right,.rk-embed .rk-float{display:none!important}.rk-embed .rk-app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.rk-embed{background:transparent}</style>'); }
+      ui();
+    } catch (e) { window.RACKX = { err: e.message }; $('stage').innerHTML = `<div class="rk-setup-card">${x(e.message)}</div>`; }
+  }
+  init();
+</script>
+</body>
+</html>

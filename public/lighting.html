@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Licht – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/plan-view.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/planner.css" />
+  <link rel="stylesheet" href="/css/lighting.css" />
+</head>
+<body class="pl-body" data-pk="lx_panels" data-lw="380">
+<div class="pl-app pl-editor lx-app">
+  <header class="pl-top">
+    <div class="wn" id="wn"></div>
+    <input class="pl-name" id="lx-name" readonly aria-label="Plan" />
+    <span class="pl-beta lx-badge">Licht</span>
+    <select class="form-input lx-floor" id="lx-floor" hidden aria-label="Etage"></select>
+    <span class="pl-save" id="lx-save"></span>
+    <span class="pl-sp"></span>
+    <span class="pl-tgrp" role="group" aria-label="Rückgängig"><button type="button" class="pl-ib" id="lx-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button></span>
+    <button class="btn btn-primary btn-sm" id="lx-plan" data-short="Hallenplan">Zum Hallenplan</button>
+  </header>
+  <div class="pl-ctrl" id="pl-tools">
+    <span class="pl-ctx">Licht</span>
+    <button class="btn btn-secondary btn-sm" id="lx-auto" data-short="Adressen" title="Adressen automatisch vergeben">Adressen vergeben</button>
+    <button class="btn btn-secondary btn-sm" id="lx-db" data-short="Leuchten" title="Leuchtendatenbank mit DMX-Modes">Leuchtendatenbank</button>
+    <button class="btn btn-secondary btn-sm" id="lx-exp" data-short="Export" title="Patchliste, Plan mit Adressen, CSV">Export</button>
+    <span class="form-hint" id="lx-hint">Klicken wählt aus · Umschalt wählt mehrere · Ziehen zieht einen Rahmen · Leertaste oder mittlere Maustaste verschiebt</span>
+  </div>
+  <nav class="pl-rail" id="pl-rail" aria-label="Werkzeuge">
+    <button type="button" class="pl-rt on" title="Auswählen" aria-label="Auswählen"><svg viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></svg></button>
+    <button type="button" class="pl-rt" id="lx-zi" title="Vergrößern" aria-label="Vergrößern"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" class="pl-rt" id="lx-zo" title="Verkleinern" aria-label="Verkleinern"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button type="button" class="pl-rt" id="lx-fit" title="Alles anzeigen (F)" aria-label="Alles anzeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <span class="pl-rbot"></span>
+    <button type="button" class="pl-rt" id="lx-tog-l" title="Liste ein/aus" aria-label="Liste ein/aus"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+    <button type="button" class="pl-rt" id="lx-tog-r" title="Bedienfelder ein/aus" aria-label="Bedienfelder ein/aus"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+  </nav>
+  <div class="pl-banner" id="pl-banner" hidden></div>
+  <aside class="pl-left" id="pl-left" data-pn="l">
+    <div class="pl-ph" data-title="Geräteliste"></div>
+    <div class="pl-pb"><div id="lx-list"></div></div>
+    <div class="pl-rz" data-rz="l" title="Breite ziehen"></div>
+  </aside>
+  <main class="pl-stage" id="pl-stage">
+    <svg id="lx-svg" xmlns="http://www.w3.org/2000/svg"><defs id="lx-defs"></defs><g id="lx-world"></g><rect id="lx-band" hidden></rect></svg>
+    <div class="pl-hud"><div class="pl-scale" id="pl-scale"></div></div>
+  </main>
+  <aside class="pl-right" id="pl-right" data-pn="r">
+    <div class="pl-ph" data-title="Bedienfelder"></div>
+    <div class="pl-pb"><div id="lx-panel"></div></div>
+    <div class="pl-rz" data-rz="r" title="Breite ziehen"></div>
+  </aside>
+  <div class="pl-dockhint" id="pl-dockhint" hidden></div>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/brand.js"></script>
+<script src="/js/navbar.js"></script>
+<script src="/js/planner-lib.js"></script>
+<script src="/js/planner-lib2.js"></script>
+<script src="/js/planner-lib3.js"></script>
+<script src="/js/planner-lib4.js"></script>
+<script src="/js/planner-desks.js"></script>
+<script src="/js/planner-seats.js"></script>
+<script src="/js/planner-panels.js"></script>
+<script src="/js/touchnav.js"></script>
+<script src="/js/lighting.js"></script>
+<script src="/js/mobilebar.js"></script>
+</body>
+</html>

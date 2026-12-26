@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Preisliste – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:1320px">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Preisliste</h1>
+        <p class="page-subtitle">Mietpreise für Artikel und Cases – Grundlage für Angebote und Rechnungen</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" onclick="exportCsv()"><i data-icon="download"></i> CSV</button>
+        <button class="btn btn-primary" id="save-btn" onclick="save()" disabled>Änderungen speichern</button>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <h2 class="card-title"><i data-icon="calendar"></i> Mietstaffel</h2>
+        <button class="btn btn-ghost btn-sm" onclick="resetFactors()">Standard</button>
+      </div>
+      <p class="form-hint" style="margin-bottom:12px">Preis = Tagespreis × Faktor. Mehrtägige Mieten werden so günstiger pro Tag. Gilt für alle Artikel und Cases; im Beleg lässt sich der Faktor je Position überschreiben.</p>
+      <div class="factor-grid" id="factors"></div>
+      <div class="field-row" style="margin-top:14px;align-items:end">
+        <div class="form-group"><label class="form-label">Jeder weitere Tag</label><input class="form-input" id="extra" inputmode="decimal" style="max-width:120px" /></div>
+        <label class="check-row" style="font-size:13.5px"><input type="checkbox" id="weekend" /> Wochenendpauschale nutzen (Abholung Fr/Sa, Rückgabe So/Mo)</label>
+      </div>
+      <div class="form-hint" id="factor-example" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <h2 class="card-title"><i data-icon="euro"></i> Preisrechner</h2>
+        <button class="btn btn-ghost btn-sm" onclick="resetCalc()">Standard</button>
+      </div>
+      <p class="form-hint" style="margin-bottom:12px">Berechnet den Tagespreis aus dem Wiederbeschaffungswert. Günstige Geräte bekommen einen höheren Prozentsatz, teure einen niedrigeren (Mischkalkulation). Dazwischen wird gleichmäßig (logarithmisch) übergeblendet.</p>
+      <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+        <div class="form-group"><label class="form-label">Satz bei günstigen Geräten (%)</label><input class="form-input" id="calc-max" inputmode="decimal" /></div>
+        <div class="form-group"><label class="form-label">… bis Wert (€)</label><input class="form-input" id="calc-low" inputmode="decimal" /></div>
+        <div class="form-group"><label class="form-label">Satz bei teuren Geräten (%)</label><input class="form-input" id="calc-min" inputmode="decimal" /></div>
+        <div class="form-group"><label class="form-label">… ab Wert (€)</label><input class="form-input" id="calc-high" inputmode="decimal" /></div>
+        <div class="form-group"><label class="form-label">Runden auf (€)</label><select class="form-select" id="calc-round"><option value="0.5">0,50</option><option value="1">1,00</option><option value="5">5,00</option></select></div>
+      </div>
+      <div class="field-row" style="margin-top:12px;align-items:end;flex-wrap:wrap;gap:12px">
+        <div class="form-group"><label class="form-label">Schnellrechner: Wiederbeschaffungswert (€)</label><input class="form-input" id="calc-try" inputmode="decimal" style="max-width:180px" placeholder="z. B. 800" /></div>
+        <div id="calc-try-out" style="font-size:14px;padding-bottom:10px"></div>
+      </div>
+      <div class="form-hint" id="calc-example" style="margin-top:6px"></div>
+      <div class="field-row" style="margin-top:12px;gap:14px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-secondary" style="white-space:normal;height:auto" onclick="applyCalc()">Tagespreise in der Liste berechnen</button>
+        <label class="check-row" style="font-size:13.5px"><input type="checkbox" id="calc-overwrite" /> Vorhandene Tagespreise überschreiben</label>
+        <span class="form-hint" id="calc-result"></span>
+      </div>
+      <p class="form-hint" style="margin-top:8px">Es werden nur Artikel mit eingetragenem Wiederbeschaffungswert berechnet. Die Werte erscheinen in der Tabelle und werden erst mit „Änderungen speichern“ übernommen. Bei Produkten mit mehreren Exemplaren gilt der Preis für alle.</p>
+    </section>
+
+    <div class="tabs-scroll">
+      <div class="segmented" role="tablist" id="tabs">
+        <button class="segmented-item active" data-tab="item" role="tab">Artikel</button>
+        <button class="segmented-item" data-tab="case" role="tab">Cases</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <div class="search-input-wrapper grow">
+        <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+        <input type="search" class="search-input" id="q" placeholder="Artikel suchen …" />
+      </div>
+      <select class="filter-select" id="filter">
+        <option value="">Alle</option><option value="noprice">Ohne Tagespreis</option><option value="priced">Mit Preis</option><option value="norent">Nicht vermietbar</option>
+      </select>
+    </div>
+    <div id="list"><div class="loading-overlay"><div class="loading-spinner"></div> Preise werden geladen …</div></div>
+    <p class="form-hint" style="margin-top:10px">Beträge in Euro. Leere Felder = nicht festgelegt. Der Wiederbeschaffungswert hilft bei der Statistik („Wann hat sich ein Gerät bezahlt gemacht?“) und später beim Mietvertrag.</p>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('prices');
+  const DEFAULT = { factors: { 1: 1, 2: 1.5, 3: 2, 4: 2.5, 5: 3, 6: 3.5, 7: 4 }, extraPerDay: 0.5, weekendEnabled: true };
+  let data = null, tab = 'item';
+  let pricing = null, pricingDirty = false;
+  const changes = new Map(); // key kind:id → {field: cents}
+
+  const ITEM_COLS = [['price_day_cents', 'Tag'], ['price_weekend_cents', 'Wochenende'], ['price_week_cents', 'Woche'], ['replacement_cents', 'Wiederbeschaffung']];
+  const CASE_COLS = [['price_day_cents', 'Pauschale Tag'], ['price_weekend_cents', 'Wochenende'], ['price_week_cents', 'Woche']];
+
+  function updateSaveBtn() {
+    const n = changes.size + (pricingDirty ? 1 : 0);
+    const b = document.getElementById('save-btn');
+    b.disabled = !n;
+    b.textContent = n ? `Änderungen speichern (${changes.size + (pricingDirty ? 1 : 0)})` : 'Änderungen speichern';
+  }
+  window.addEventListener('beforeunload', (e) => { if (changes.size || pricingDirty) { e.preventDefault(); e.returnValue = ''; } });
+  onBeforeIdleLogout(() => { changes.clear(); pricingDirty = false; });
+
+  // ─── Staffel ────────────────────────────────────────────────────────────
+  function factorFor(days) {
+    const f = pricing.factors;
+    if (f[days] !== undefined) return Number(f[days]);
+    const below = Object.keys(f).map(Number).filter(d => d < days).sort((a, b) => a - b).pop();
+    return Math.round((Number(f[below]) + (days - below) * Number(pricing.extraPerDay)) * 1000) / 1000;
+  }
+  function renderFactors() {
+    document.getElementById('factors').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(d => `
+      <label>${d} ${d === 1 ? 'Tag' : 'Tage'}<input class="form-input" data-day="${d}" inputmode="decimal" value="${esc(Billing.num(pricing.factors[d] ?? '', 3))}" ${d === 1 ? 'readonly title="1 Tag ist immer Faktor 1"' : ''} /></label>`).join('');
+    document.getElementById('extra').value = Billing.num(pricing.extraPerDay, 3);
+    document.getElementById('weekend').checked = pricing.weekendEnabled !== false;
+    document.querySelectorAll('#factors input').forEach(i => i.addEventListener('input', () => {
+      const v = Billing.parseNum(i.value, NaN);
+      if (Number.isFinite(v) && v > 0) pricing.factors[i.dataset.day] = v; else delete pricing.factors[i.dataset.day];
+      pricing.factors[1] = 1;
+      pricingDirty = true; updateSaveBtn(); renderExample();
+    }));
+    renderExample();
+  }
+  function renderExample() {
+    const ex = [1, 2, 3, 5, 7, 10, 14].map(d => `${d} T. = ${Billing.money(Math.round(5000 * factorFor(d)))}`);
+    document.getElementById('factor-example').innerHTML = `Beispiel bei 50,00 € Tagespreis: ${ex.join(' · ')}`;
+  }
+  document.getElementById('extra').addEventListener('input', (e) => { pricing.extraPerDay = Billing.parseNum(e.target.value, 0); pricingDirty = true; updateSaveBtn(); renderExample(); });
+  document.getElementById('weekend').addEventListener('change', (e) => { pricing.weekendEnabled = e.target.checked; pricingDirty = true; updateSaveBtn(); });
+  function resetFactors() { pricing = JSON.parse(JSON.stringify(DEFAULT)); pricingDirty = true; renderFactors(); updateSaveBtn(); }
+
+
+  // ─── Preisrechner (Tagespreis aus Wiederbeschaffungswert) ────────────────
+  const CALC_DEFAULT = { max: 11, low: 50, min: 5, high: 3000, round: 1 };
+  let calc = { ...CALC_DEFAULT };
+  try { Object.assign(calc, JSON.parse(localStorage.getItem('wawi_price_calc') || '{}')); } catch (e) {}
+  const num = (v, d) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 ? n : d; };
+  function calcPct(euro) {
+    const lo = Math.log(calc.low), hi = Math.log(Math.max(calc.high, calc.low + 1));
+    const t = Math.min(1, Math.max(0, (Math.log(Math.max(euro, 1)) - lo) / (hi - lo)));
+    return calc.max - (calc.max - calc.min) * t;
+  }
+  function calcDayCents(cents) {
+    const euro = cents / 100, raw = euro * calcPct(euro) / 100;
+    return Math.max(Math.round(calc.round * 100), Math.round(raw / calc.round) * Math.round(calc.round * 100));
+  }
+  const fmtPct = p => p.toFixed(1).replace('.', ',') + ' %';
+  function readCalc() {
+    calc = { max: num(document.getElementById('calc-max').value, CALC_DEFAULT.max), low: num(document.getElementById('calc-low').value, CALC_DEFAULT.low),
+      min: num(document.getElementById('calc-min').value, CALC_DEFAULT.min), high: num(document.getElementById('calc-high').value, CALC_DEFAULT.high), round: parseFloat(document.getElementById('calc-round').value) || 1 };
+    try { localStorage.setItem('wawi_price_calc', JSON.stringify(calc)); } catch (e) {}
+    showCalc();
+  }
+  function showCalc() {
+    const ex = [20, 100, 300, 1000, 3000, 10000].map(v => `${Billing.money(v * 100)} → ${Billing.money(calcDayCents(v * 100))} (${fmtPct(calcPct(v))})`);
+    document.getElementById('calc-example').innerHTML = 'Beispiele (Wert → Tagespreis): ' + ex.join(' · ');
+    const t = Billing.parseEuro(document.getElementById('calc-try').value);
+    document.getElementById('calc-try-out').innerHTML = t ? `Tagespreis: <strong>${Billing.money(calcDayCents(t))}</strong> <span class="muted">(${fmtPct(calcPct(t / 100))} von ${Billing.money(t)})</span>` : '';
+  }
+  function initCalc() {
+    const set = (id, v) => { document.getElementById(id).value = String(v).replace('.', ','); };
+    set('calc-max', calc.max); set('calc-low', calc.low); set('calc-min', calc.min); set('calc-high', calc.high); document.getElementById('calc-round').value = String(calc.round);
+    ['calc-max', 'calc-low', 'calc-min', 'calc-high', 'calc-round', 'calc-try'].forEach(id => document.getElementById(id).addEventListener('input', readCalc));
+    showCalc();
+  }
+  function resetCalc() { calc = { ...CALC_DEFAULT }; try { localStorage.removeItem('wawi_price_calc'); } catch (e) {} initCalc(); }
+  function applyCalc() {
+    const overwrite = document.getElementById('calc-overwrite').checked;
+    let n = 0, skipped = 0, noRepl = 0;
+    data.items.forEach(r => {
+      const repl = value('item', r, 'replacement_cents');
+      if (!repl) { noRepl++; return; }
+      if (value('item', r, 'rentable') === 0 || r.is_fixed_installed) return;
+      const cur = value('item', r, 'price_day_cents');
+      if (cur && !overwrite) { skipped++; return; }
+      const v = calcDayCents(repl);
+      const key = `item:${r.id}`, c = changes.get(key) || {};
+      if (v === (r.price_day_cents ?? null)) delete c.price_day_cents; else c.price_day_cents = v;
+      if (Object.keys(c).length) changes.set(key, c); else changes.delete(key);
+      n++;
+    });
+    document.getElementById('calc-result').textContent = `${n} Tagespreise berechnet · ${skipped} mit vorhandenem Preis übersprungen · ${noRepl} ohne Wiederbeschaffungswert`;
+    tab = 'item'; document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === 'item'));
+    render(); updateSaveBtn();
+    showToast(`${n} Tagespreise berechnet – bitte prüfen und speichern`, 'success');
+  }
+
+  // Tagespreis einer Zeile aus ihrem Wiederbeschaffungswert (Kaufwert) berechnen
+  function calcRow(id) {
+    const r = data.items.find(x => x.id === id); if (!r) return;
+    const repl = value('item', r, 'replacement_cents');
+    if (!repl) { showToast('Bitte zuerst den Wiederbeschaffungswert (Kaufwert) eintragen.', 'warning'); return; }
+    const v = calcDayCents(repl), key = `item:${id}`, c = changes.get(key) || {};
+    if (v === (r.price_day_cents ?? null)) delete c.price_day_cents; else c.price_day_cents = v;
+    if (Object.keys(c).length) changes.set(key, c); else changes.delete(key);
+    render(); updateSaveBtn();
+    showToast(`Tagespreis ${Billing.money(v)} berechnet – bitte speichern`, 'success');
+  }
+
+  // ─── Tabelle ────────────────────────────────────────────────────────────
+  async function load() {
+    try {
+      data = await api.get('/api/billing/prices');
+      pricing = data.pricing ? JSON.parse(JSON.stringify(data.pricing)) : JSON.parse(JSON.stringify(DEFAULT));
+      if (!pricing.factors) pricing.factors = { ...DEFAULT.factors };
+      renderFactors(); render(); if (!window._calcInit) { window._calcInit = 1; initCalc(); }
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  function value(kind, row, field) {
+    const ch = changes.get(`${kind}:${row.id}`);
+    return ch && ch[field] !== undefined ? ch[field] : row[field];
+  }
+
+  function render() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const filter = document.getElementById('filter').value;
+    const kind = tab;
+    const cols = kind === 'item' ? ITEM_COLS : CASE_COLS;
+    let rows = (kind === 'item' ? data.items : data.cases).filter(r => !q || [r.name, r.manufacturer, r.model, r.category_name].filter(Boolean).join(' ').toLowerCase().includes(q));
+    if (filter === 'noprice') rows = rows.filter(r => !value(kind, r, 'price_day_cents'));
+    if (filter === 'priced') rows = rows.filter(r => value(kind, r, 'price_day_cents'));
+    if (filter === 'norent') rows = rows.filter(r => kind === 'item' && (value(kind, r, 'rentable') === 0 || r.is_fixed_installed || r.rentable_eff === 0));
+    const el = document.getElementById('list');
+    if (!rows.length) { el.innerHTML = '<div class="card"><div class="empty-state"><div class="empty-title">Nichts gefunden</div></div></div>'; return; }
+    let lastCat = null;
+    const rowHtml = r => {
+      let group = '';
+      if (kind === 'item' && r.category_name !== lastCat) {
+        lastCat = r.category_name;
+        group = `<tr class="group-row"><td colspan="${cols.length + 3}" class="muted" style="font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.04em">${esc(r.category_name || 'Ohne Kategorie')}</td></tr>`;
+      }
+      const rentable = kind === 'item' ? value(kind, r, 'rentable') !== 0 : true;
+      return group + `<tr data-id="${esc(r.id)}">
+        <td style="min-width:200px">
+          <div style="display:flex;align-items:center;gap:10px">
+            ${kind === 'item' ? itemThumb(r) : `<span class="thumb" style="background:${esc(r.color || '#888')}22">${caseIconHtml(r)}</span>`}
+            <div style="min-width:0">
+              <a class="link" style="font-weight:600" href="${kind === 'item' ? '/item-detail.html?id=' : '/case-detail.html?id='}${esc(r.id)}">${esc(r.name)}</a>${kind === 'item' && r.unit_count > 1 ? ` <span class="muted" style="font-weight:500">× ${r.unit_count}</span>` : ''}
+              <div class="muted" style="font-size:12px">${esc(kind === 'item' ? [r.manufacturer, r.model].filter(Boolean).join(' ') : `${r.item_count} Artikel · Inhalt ${Billing.money(r.content_day_cents)}/Tag`)}</div>
+            </div>
+          </div>
+        </td>
+        ${cols.map(([f]) => `<td><input data-f="${f}" value="${esc(Billing.moneyInput(value(kind, r, f)))}" placeholder="${kind === 'case' && f === 'price_day_cents' ? 'Summe Inhalt' : '–'}" inputmode="decimal" aria-label="${esc(r.name)} ${f}" ${!rentable && f.startsWith('price') ? 'disabled' : ''} /></td>`).join('')}
+        ${kind === 'item' ? `<td style="text-align:center"><input type="checkbox" data-f="rentable" ${rentable ? 'checked' : ''} ${r.rentable_mixed ? 'data-mixed="1" title="Exemplare unterschiedlich – Klick setzt alle gleich (einzeln auf der Produktseite)"' : (r.unit_count > 1 ? 'title="Gilt für alle Exemplare – einzeln auf der Produktseite"' : '')} ${r.is_fixed_installed ? 'disabled title="Fest verbaut"' : ''} aria-label="vermietbar" style="width:auto;min-width:0;min-height:0" /></td>
+        <td style="text-align:right"><button type="button" class="btn btn-secondary btn-sm" onclick="calcRow(${jsStr(r.id)})" ${rentable ? '' : 'disabled'} title="Tagespreis aus dem Wiederbeschaffungswert nach dem Preisrechner oben berechnen">Berechnen</button></td>` : '<td></td><td></td>'}
+      </tr>`;
+    };
+    // Viele Artikel: erst 80 Zeilen zeichnen, den Rest beim Herunterscrollen (die Eingabefelder machen die Tabelle sonst träge)
+    let shown = Math.min(80, rows.length);
+    const body = rows.slice(0, shown).map(rowHtml).join('');
+    el.innerHTML = `
+      <div class="table-wrapper">
+        <table class="price-table">
+          <thead><tr><th>${kind === 'item' ? 'Artikel' : 'Case'}</th>${cols.map(([, l]) => `<th class="num">${l}</th>`).join('')}<th>${kind === 'item' ? 'Vermietbar' : ''}</th><th></th></tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>`;
+    const mark = (root) => root.querySelectorAll('tr[data-id] input').forEach(inp => {
+      const ch = changes.get(`${kind}:${inp.closest('tr').dataset.id}`);
+      if (ch && ch[inp.dataset.f] !== undefined) inp.classList.add('changed');
+      if (inp.dataset.mixed) inp.indeterminate = true;
+    });
+    if (render._io) render._io.disconnect();
+    if (shown < rows.length) {
+      const sent = document.createElement('div'); sent.className = 'items-more'; el.appendChild(sent);
+      const tb = el.querySelector('tbody');
+      render._io = new IntersectionObserver(es => {
+        if (!es.some(x => x.isIntersecting)) return;
+        const tmp = document.createElement('tbody'); tmp.innerHTML = rows.slice(shown, shown + 200).map(rowHtml).join(''); shown += 200;
+        mark(tmp); tb.append(...tmp.children);
+        if (shown >= rows.length) { render._io.disconnect(); sent.remove(); }
+      }, { rootMargin: '1000px 0px' });
+      render._io.observe(sent);
+    }
+    // Markierungen setzen; Eingaben laufen über EINEN Listener an der Tabelle (vorher: je Feld ein Listener und eine Suche über alle Zeilen)
+    el.querySelectorAll('tr[data-id] input').forEach(inp => {
+      const ch = changes.get(`${kind}:${inp.closest('tr').dataset.id}`);
+      if (ch && ch[inp.dataset.f] !== undefined) inp.classList.add('changed');
+      if (inp.dataset.mixed) inp.indeterminate = true;
+    });
+    if (!el._wired) {
+      el._wired = true;
+      const rowOf = (inp) => { const id = inp.closest('tr[data-id]').dataset.id, list = tab === 'item' ? data.items : data.cases; if (!list._byId) list._byId = new Map(list.map(x => [x.id, x])); return { id, orig: list._byId.get(id) }; };
+      const onEdit = (inp) => {
+        const f = inp.dataset.f, { id, orig } = rowOf(inp); if (!orig) return;
+        const key = `${tab}:${id}`, c = changes.get(key) || {};
+        const v = f === 'rentable' ? (inp.checked ? 1 : 0) : (inp.value.trim() === '' ? null : Billing.parseEuro(inp.value));
+        if (f !== 'rentable' && inp.value.trim() !== '' && v === null) { inp.style.borderColor = 'var(--red)'; return; }
+        inp.style.borderColor = '';
+        const origV = f === 'rentable' ? (orig.rentable === 0 ? 0 : 1) : (orig[f] ?? null);
+        if (v === origV) delete c[f]; else c[f] = v;
+        inp.classList.toggle('changed', c[f] !== undefined);
+        if (Object.keys(c).length) changes.set(key, c); else changes.delete(key);
+        updateSaveBtn();
+        if (f === 'rentable') render();
+      };
+      el.addEventListener('input', e => { const inp = e.target.closest('tr[data-id] input[data-f]'); if (inp && inp.dataset.f !== 'rentable') onEdit(inp); });
+      el.addEventListener('change', e => { const inp = e.target.closest('tr[data-id] input[data-f="rentable"]'); if (inp) onEdit(inp); });
+      el.addEventListener('focusout', e => { const inp = e.target.closest('tr[data-id] input[data-f]'); if (!inp || inp.dataset.f === 'rentable') return; const { orig } = rowOf(inp); if (orig) inp.value = Billing.moneyInput(value(tab, orig, inp.dataset.f)); });
+    }
+  }
+
+  async function save() {
+    const btn = document.getElementById('save-btn');
+    btn.disabled = true;
+    try {
+      if (pricingDirty) {
+        await api.put('/api/billing/settings', { pricing });
+        pricingDirty = false;
+      }
+      if (changes.size) {
+        const updates = [...changes.entries()].map(([key, c]) => {
+          const [kind, id] = key.split(':');
+          const u = { kind, id };
+          Object.entries(c).forEach(([f, v]) => { u[f] = v; }); // Ganzzahl = Cent
+          return u;
+        });
+        const r = await api.put('/api/billing/prices', { updates });
+        changes.clear();
+        showToast(`${r.updated} ${r.updated === 1 ? 'Eintrag' : 'Einträge'} gespeichert`, 'success');
+      } else showToast('Staffel gespeichert', 'success');
+      await load();
+    } catch (e) { showToast(e.message, 'error'); }
+    updateSaveBtn();
+  }
+
+  async function exportCsv() {
+    const rows = [['Typ', 'Name', 'Kategorie', 'Hersteller', 'Modell', 'Tag', 'Wochenende', 'Woche', 'Wiederbeschaffung', 'Vermietbar']];
+    const e = (c) => (c === null || c === undefined ? '' : (c / 100).toFixed(2).replace('.', ','));
+    data.items.forEach(r => rows.push(['Artikel', r.name, r.category_name || '', r.manufacturer || '', r.model || '', e(r.price_day_cents), e(r.price_weekend_cents), e(r.price_week_cents), e(r.replacement_cents), r.rentable === 0 ? 'nein' : 'ja']));
+    data.cases.forEach(r => rows.push(['Case', r.name, '', '', '', e(r.price_day_cents), e(r.price_weekend_cents), e(r.price_week_cents), '', '', 'ja']));
+    const cell = (v) => { let t = String(v); if (/^[=+@\t\r]/.test(t) || /^-[^\d]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+    const csv = '﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = await exportName({ scope: 'prices', art: 'Preisliste', ext: 'csv' }, 'Preisliste');
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  document.querySelectorAll('#tabs .segmented-item').forEach(b => b.addEventListener('click', () => {
+    tab = b.dataset.tab;
+    document.querySelectorAll('#tabs .segmented-item').forEach(x => x.classList.toggle('active', x === b));
+    document.getElementById('q').placeholder = tab === 'item' ? 'Artikel suchen …' : 'Case suchen …';
+    document.querySelector('#filter option[value="norent"]').hidden = tab === 'case';
+    render();
+  }));
+  let t;
+  document.getElementById('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 150); });
+  document.getElementById('filter').addEventListener('change', render);
+
+  (async () => { if (await Billing.ensureAccess()) load(); })();
+</script>
+</body>
+</html>

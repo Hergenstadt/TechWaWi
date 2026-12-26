@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Strom-Check – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .card { margin-bottom: 14px; } .pw-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; } .pw-s { font-size: 13px; color: var(--text-muted); } .pw-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; } .pw-k b { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pw-r { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; } .pw-r:last-child { border-bottom: 0; } .pw-r > .g { flex: 1; min-width: 140px; overflow-wrap: anywhere; } .pw-w { width: 92px; text-align: right; } .pw-f { display: flex; align-items: center; gap: 10px; padding: 7px 0; } .pw-f > span { flex: 1; } .pw-q { display: flex; align-items: center; gap: 6px; } .pw-q b { min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+  @media (max-width: 600px) { .pw-r.sel > .g { flex: 1 1 100%; } .pw-r.sel > select { flex: 1; } }
+  .pw-p { display: grid; grid-template-columns: 26px minmax(0, 1fr) 124px; gap: 10px; align-items: center; margin: 7px 0 2px; font-variant-numeric: tabular-nums; } .pw-b { height: 12px; border-radius: 6px; background: var(--fill); overflow: hidden; } .pw-b i { display: block; height: 100%; background: var(--green, #30d158); border-radius: 6px; } .pw-b.l1 i { background: var(--orange, #ff9f0a); } .pw-b.l2 i { background: var(--red, #ff3b30); } .pw-v { text-align: right; font-size: 14px; } .pw-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="#" id="up" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Strom-Check</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const $ = i => document.getElementById(i), pid = new URLSearchParams(location.search).get('project') || '', url = `/api/projects/${encodeURIComponent(pid)}/power`, may = canWrite('projects'), num = (n, d = 1) => n.toLocaleString('de-DE', { maximumFractionDigits: d }), kw = w => w >= 1000 ? num(w / 1000) + ' kW' : num(w, 0) + ' W'; let D = null, openNone = false; $('up').href = '/project-detail.html?id=' + encodeURIComponent(pid);
+  async function load() { try { D = await api.get(url); draw(); } catch (e) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  const save = async b => { try { D = await api.put(url, b); draw(); return true; } catch (e) { showToast(e.message, 'error'); draw(); } }, setW = async (keys, watts) => { try { D = await api.put(url + '/watts', { keys, watts }); draw(); } catch (e) { showToast(e.message, 'error'); draw(); } };
+  const SRC = { spec: 'aus den technischen Daten', light: 'aus der Leuchtendatenbank' };
+  function row(r) {
+    const ed = may && !r.key.startsWith('x:');
+    return `<div class="pw-r${D.cfg.feeds.length > 1 && r.watts > 0 && may ? ' sel' : ''}"><span class="g"><b style="font-weight:600">${r.n > 1 ? r.n + '× ' : ''}${esc(r.name)}</b><span class="pw-s" style="display:block">${[r.watts && r.n > 1 ? 'zusammen ' + kw(r.watts * r.n) : '', SRC[r.src] || '', r.cases.length ? 'in ' + esc(r.cases.join(', ')) : ''].filter(Boolean).join(', ')}</span></span>${D.cfg.feeds.length > 1 && r.watts > 0 && may ? `<select class="form-select" style="width:auto;padding-right:34px" aria-label="Anschluss für ${esc(r.name)}" onchange="save({pin:{key:'${esc(r.key)}',feed:this.value}})"><option value="">automatisch</option>${D.cfg.feeds.map(f => `<option value="${f.type}" ${D.cfg.pins[r.key] === f.type ? 'selected' : ''}>${esc(D.types.find(t => t.key === f.type).name)}</option>`).join('')}</select>` : ''}${ed ? `<span style="display:flex;align-items:center;gap:6px"><input class="form-input pw-w" inputmode="numeric" aria-label="Watt je Stück, ${esc(r.name)}" placeholder="Watt" value="${r.watts == null ? '' : r.watts}" data-k="${esc(r.key)}"><span class="pw-s">W</span></span>` : `<span>${r.watts == null ? '–' : num(r.watts, 0) + ' W'}</span>`}</div>`;
+  }
+  function draw() {
+    const R = D.rows, open = R.filter(r => r.watts == null && !r.none), maybe = R.filter(r => r.none), use = R.filter(r => r.watts > 0 && r.src !== 'extra'), zero = R.filter(r => r.watts === 0), p = D.plan; $('sub').textContent = D.project.name;
+    const F = {}; D.cfg.feeds.forEach(f => F[f.type] = f.qty);
+    $('root').innerHTML = `<section class="card"><div class="pw-k"><div><span class="pw-s">Bedarf</span><b>${kw(D.sum)}</b></div><div><span class="pw-s">Es reicht</span><b>${D.best ? esc(D.best.name) : '–'}</b></div><div><span class="pw-s">Aggregat, falls nötig</span><b>${D.kva ? 'ab ' + D.kva + ' kVA' : '–'}</b></div></div>${D.best && D.best.type === 'schuko' && D.best.qty > 1 ? '<p class="pw-s" style="margin:8px 0 0">Nur an getrennt abgesicherten Stromkreisen. Mehrere Dosen hängen oft an einer Sicherung.</p>' : ''}${D.open ? `<div class="notice notice-warning" style="margin-top:12px">${D.open === 1 ? 'Bei einem Gerät fehlt' : `Bei ${D.open} Geräten fehlt`} die Wattzahl. Der echte Bedarf liegt höher.</div>` : ''}</section>
+      <section class="card"><h2 class="section-title">Welche Anschlüsse gibt es vor Ort?</h2>${D.types.map(t => `<div class="pw-f"><span>${esc(t.name)} <span class="pw-s">bis ${kw(t.w)}</span></span><div class="pw-q">${may ? `<button type="button" class="btn btn-secondary btn-sm" aria-label="${esc(t.name)} weniger" onclick="feed('${t.key}',-1)" ${F[t.key] ? '' : 'disabled'}>−</button>` : ''}<b>${F[t.key] || 0}</b>${may ? `<button type="button" class="btn btn-secondary btn-sm" aria-label="${esc(t.name)} mehr" onclick="feed('${t.key}',1)">+</button>` : ''}</div></div>`).join('')}</section>
+      ${p ? `<section class="card"><div class="pw-h"><h2 class="section-title" style="margin:0">Verteilung</h2><span class="badge ${p.level === 2 ? 'badge-danger' : p.level ? 'badge-warning' : 'badge-success'}">${p.level === 2 ? 'überlastet' : p.level ? 'knapp' : 'passt'}</span></div>${p.lost.length ? `<div class="notice notice-danger" style="margin-bottom:10px">Findet keinen passenden Anschluss: ${esc(p.lost.join(', '))}. Ein einzelnes Gerät braucht mehr, als eine Dose liefert.</div>` : ''}${p.circuits.map(c => `<div style="margin:12px 0 16px"><b style="font-weight:600">${esc(c.name)}</b>${c.phases.map((x, i) => `<div class="pw-p"><span class="pw-s">${c.phases.length > 1 ? 'L' + (i + 1) : ''}</span><div class="pw-b l${x.level}" role="img" aria-label="${x.pct} Prozent ausgelastet"><i style="width:${Math.min(100, x.pct)}%"></i></div><span class="pw-v">${num(x.a)} A <span class="pw-s">von ${c.amp} A</span></span></div><div class="pw-s" style="margin-left:36px">${esc(x.items.map(o => (o.n > 1 ? num(o.n, 0) + '× ' : '') + o.name).join(', ')) || 'frei'}</div>`).join('')}</div>`).join('')}${p.split.length ? `<p class="pw-s">Als Drehstromgerät angenommen und auf drei Phasen verteilt: ${esc(p.split.join(', '))}.</p>` : ''}<p class="pw-s" style="margin:0">Ein Vorschlag, große Verbraucher zuerst. Grün heißt höchstens 10 A Dauerlast an Schuko und 80 % an CEE.</p></section>` : ''}
+      ${open.length ? `<section class="card"><h2 class="section-title">Hier fehlt die Wattzahl</h2><p class="pw-s" style="margin:0 0 4px">Steht auf dem Typenschild. Bei Lautsprechern und Endstufen die Aufnahme eintragen, nicht die Musikleistung. Braucht etwas keinen Strom, trag 0 ein.</p>${open.map(row).join('')}</section>` : ''}
+      <section class="card"><div class="pw-h"><h2 class="section-title" style="margin:0">Weitere Verbraucher</h2>${may ? '<button type="button" class="btn btn-secondary btn-sm" onclick="extra()">+ Verbraucher</button>' : ''}</div>${D.cfg.extra.map((x, i) => `<div class="pw-r"><span class="g">${x.n > 1 ? x.n + '× ' : ''}${esc(x.name)}</span><span>${kw(x.w * x.n)}</span>${may ? `<button type="button" class="btn btn-ghost btn-sm" aria-label="${esc(x.name)} entfernen" onclick="drop(${i})">×</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Catering, Kühlschrank, Heizlüfter oder die Band mit eigener Technik.</p>'}</section>
+      <section class="card"><h2 class="section-title">Aus der Packliste</h2>${use.map(row).join('') || '<p class="muted" style="margin:0">Noch nichts mit Wattzahl.</p>'}${zero.length ? `<details style="margin-top:8px"><summary class="pw-s" style="cursor:pointer">Ohne Strombedarf (${zero.length})</summary>${zero.map(row).join('')}</details>` : ''}${maybe.length ? `<details style="margin-top:8px" ${openNone ? 'open' : ''} ontoggle="openNone=this.open"><summary class="pw-s" style="cursor:pointer">Vermutlich ohne Strombedarf, nicht mitgerechnet (${maybe.length})</summary>${maybe.map(row).join('')}${may ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-top:10px" onclick="setW(D.rows.filter(r=>r.none).map(r=>r.key),0)">Stimmt, alle ohne Strom</button>` : ''}</details>` : ''}
+        ${may ? `<div class="pw-f" style="margin-top:8px"><span>Läuft gleichzeitig</span><select class="form-select" style="width:auto;padding-right:34px" aria-label="Läuft gleichzeitig" onchange="save({factor:this.value})">${[100, 90, 80, 70, 60, 50].map(f => `<option value="${f}" ${f === D.cfg.factor ? 'selected' : ''}>${f} %</option>`).join('')}</select></div>` : ''}</section>
+      <details class="card"><summary class="section-title" style="cursor:pointer">Spannungsfall bei langen Leitungen</summary><div class="pw-3" style="margin-top:12px"><div><label class="form-label" for="v-a">Strom (A)</label><input class="form-input" id="v-a" inputmode="decimal" value="16"></div><div><label class="form-label" for="v-l">Länge (m)</label><input class="form-input" id="v-l" inputmode="decimal" value="50"></div><div><label class="form-label" for="v-q">Querschnitt</label><select class="form-select" id="v-q">${[1.5, 2.5, 4, 6, 10, 16, 25, 35].map(q => `<option value="${q}" ${q === 2.5 ? 'selected' : ''}>${num(q)} mm²</option>`).join('')}</select></div><div><label class="form-label" for="v-p">Netz</label><select class="form-select" id="v-p"><option value="1">230 V</option><option value="3">400 V Drehstrom</option></select></div></div><p id="v-r" style="margin:12px 0 0"></p></details>
+      <p class="pw-s">Nicht berücksichtigt: Einschaltströme (Endstufen, Netzteile, Nebel), Blindleistung, Belastung des Neutralleiters durch LED-Netzteile, Absicherung und Auswahl der Leitungen. Das ist eine Planungshilfe. Anschluss und Prüfung macht eine Elektrofachkraft.</p>`;
+    $('root').querySelectorAll('[data-k]').forEach(i => i.addEventListener('change', () => setW([i.dataset.k], i.value)));
+    const drop = () => { const f = s => parseFloat($(s).value.replace(',', '.')), a = f('v-a'), l = f('v-l'), three = $('v-p').value === '3', U = three ? 400 : 230, v = (three ? Math.sqrt(3) : 2) * l * a / (56 * f('v-q')), pc = v / U * 100; $('v-r').innerHTML = v > 0 ? `<b>${num(pc)} %</b> oder ${num(v)} V weniger am Ende der Leitung. ${pc > 5 ? 'Zu viel, nimm einen größeren Querschnitt oder eine kürzere Leitung.' : pc > 3 ? 'Grenzwertig, üblich sind höchstens 3 bis 5 %.' : 'Unkritisch, üblich sind höchstens 3 bis 5 %.'} <span class="pw-s">Gerechnet für Kupfer.</span>` : ''; }; ['v-a', 'v-l', 'v-q', 'v-p'].forEach(i => $(i).addEventListener('input', drop)); drop();
+  }
+  function feed(k, d) { const L = D.types.map(t => ({ type: t.key, qty: ((D.cfg.feeds.find(f => f.type === t.key) || {}).qty || 0) + (t.key === k ? d : 0) })).filter(f => f.qty > 0); save({ feeds: L }); }
+  const drop = i => save({ extra: D.cfg.extra.filter((_, j) => j !== i) });
+  function extra() {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Weiterer Verbraucher</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form"><div class="form-group"><label class="form-label" for="e-n">Was?</label><input class="form-input" id="e-n" maxlength="80" required placeholder="z. B. Kaffeemaschine"></div><div class="pw-3"><div class="form-group"><label class="form-label" for="e-w">Watt je Stück</label><input class="form-input" id="e-w" inputmode="numeric" required></div><div class="form-group"><label class="form-label" for="e-q">Anzahl</label><input class="form-input" id="e-q" type="number" min="1" max="999" value="1"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Hinzufügen</button></div></form>`), v = s => m.querySelector(s).value; setTimeout(() => m.querySelector('#e-n').focus(), 60);
+    m.querySelector('form').onsubmit = async e => { e.preventDefault(); if (await save({ extra: [...D.cfg.extra, { name: v('#e-n'), w: v('#e-w'), n: v('#e-q') }] })) close(); };
+  }
+  load();
+</script>
+</body>
+</html>

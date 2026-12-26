@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Artikel – TechWaWi</title>
+  <meta name="description" content="Alle Tech-Artikel verwalten, filtern und suchen." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Artikel</h1>
+        <p class="page-subtitle" id="item-count-sub">Wird geladen …</p>
+      </div>
+      <div class="topbar-actions">
+        <a href="/sets.html" class="btn btn-secondary"><i data-icon="layers"></i> Sets</a>
+        <a href="/repairs.html" class="btn btn-secondary"><i data-icon="wrench"></i> Werkstatt</a>
+        <a href="/add-item.html" class="btn btn-primary"><i data-icon="plus"></i> Artikel</a>
+      </div>
+    </div>
+
+    <!-- Eine Leiste für Suche, Ort und Ansicht -->
+    <div class="items-toolbar">
+      <div class="search-input-wrapper items-search">
+        <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+        <input type="search" class="search-input" id="search" placeholder="Suchen: Name, Hersteller, Modell, Seriennummer, Zubehör, QR-Code …" autocomplete="off" />
+      </div>
+      <select class="filter-select" id="filter-location" aria-label="Lagerort"><option value="">Alle Lagerorte</option></select>
+      <select class="filter-select" id="sort-by" aria-label="Sortieren">
+        <option value="name">Name</option>
+        <option value="category">Kategorie</option>
+        <option value="status">Verfügbarkeit</option>
+        <option value="count">Anzahl</option>
+        <option value="location">Lagerort</option>
+        <option value="condition">Zustand</option>
+      </select>
+      <div class="segmented view-switch" id="view-switch" role="group" aria-label="Ansicht">
+        <button type="button" class="segmented-item" data-view="big" title="Große Symbole" aria-label="Große Symbole"><i data-icon="image"></i></button>
+        <button type="button" class="segmented-item" data-view="grid" title="Kacheln" aria-label="Kacheln"><i data-icon="grid"></i></button>
+        <button type="button" class="segmented-item" data-view="list" title="Liste" aria-label="Liste"><i data-icon="list"></i></button>
+        <button type="button" class="segmented-item" data-view="table" title="Details" aria-label="Details"><i data-icon="menu"></i></button>
+      </div>
+      <label class="zoom-ctl" title="Größe – Doppelklick setzt auf 100 % zurück">
+        <span aria-hidden="true">A</span>
+        <input type="range" id="zoom" min="70" max="200" step="10" value="100" aria-label="Größe" />
+        <span id="zoom-val" class="zoom-val">100 %</span>
+      </label>
+    </div>
+
+    <!-- Status und Kategorie: ein Klick, Anzahl direkt sichtbar -->
+    <div class="chip-row chip-row-scroll" id="status-chips" role="group" aria-label="Status"></div>
+    <div class="chip-row chip-row-scroll" id="cat-chips" role="group" aria-label="Kategorie"></div>
+    <div class="chip-row chip-row-scroll chip-row-sub" id="sub-chips" role="group" aria-label="Unterkategorie" style="display:none"></div>
+
+    <div class="items-subbar">
+      <label class="check-row items-group-toggle"><input type="checkbox" id="group-toggle" /> Gleiche Artikel zusammenfassen</label>
+      <label class="check-row"><input type="checkbox" id="excl-fixed" /> <span><abbr title="Fest verbaut">FV</abbr> / Privat ausblenden</span></label>
+      <button type="button" class="btn btn-ghost btn-sm" id="reset-filters" style="visibility:hidden">Filter zurücksetzen</button>
+    </div>
+
+    <div id="items-container" class="item-grid">
+      <div class="loading-overlay" style="grid-column:1/-1;padding:60px"><div class="loading-spinner"></div> Artikel werden geladen …</div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+
+  // ─── Zustand (pro Gerät gemerkt) ─────────────────────────────────────────
+  const VIEWS = ['big', 'grid', 'list', 'table'];
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('wawi_items_' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('wawi_items_' + k, v); } catch (e) {} }
+  };
+  let viewMode = VIEWS.includes(store.get('view', 'grid')) ? store.get('view', 'grid') : 'grid';
+  let [sortKey, sortDirS] = String(store.get('sort', 'name:asc')).split(':');
+  let sortDir = sortDirS === 'desc' ? -1 : 1;
+  let grouped = store.get('grouped', '1') === '1';
+  const f = { search: '', status: '', category: '', location: '', exclFixed: store.get('exclFixed', '0') === '1' };
+
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('status') === 'checkedout') f.status = 'out';
+  else if (qs.get('status') === 'available') f.status = 'available';
+  if (qs.get('condition') === 'defekt') f.status = 'defekt';
+  if (qs.get('category')) f.category = qs.get('category');
+  if (qs.get('search')) f.search = qs.get('search');
+
+  let allItems = [], categories = [];
+
+  // ─── Filter ──────────────────────────────────────────────────────────────
+  const STATUS = [
+    ['', 'Alle', () => true],
+    ['available', 'Verfügbar', i => !i.checked_out_by && !i.is_fixed_installed && i.condition !== 'defekt'],
+    ['out', 'Ausgeliehen', i => !!i.checked_out_by],
+    ['case', 'Im ' + CL().s, i => !!i.case_id],
+    ['fixed', 'FV / Privat', i => !!i.is_fixed_installed],
+    ['external', 'Fremd', i => !!i.is_external],
+    ['defekt', 'Defekt', i => i.condition === 'defekt']
+  ];
+  const norm = (s) => String(s || '').toLowerCase();
+  function matchSearch(i) {
+    if (!f.search) return true;
+    const hay = norm([i.name, i.manufacturer, i.model, i.serial_number, i.ean, i.qr_code, i.description, i.installed_location, i.installed_contact_name, i.category_name, i.location_name, i.case_name, i.parts_text].join(' '));
+    return norm(f.search).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+  }
+  const byStatus = (key) => (STATUS.find(s => s[0] === key) || STATUS[0])[2];
+  const base = (i) => matchSearch(i) && (!f.location || i.location_id === f.location) && !(f.exclFixed && i.is_fixed_installed);
+
+  function renderChips() {
+    const catIds = f.category ? catSelfAndKids(categories, f.category) : null;
+    const pool = allItems.filter(i => base(i) && (!catIds || catIds.has(i.category_id)));
+    document.getElementById('status-chips').innerHTML = STATUS.filter(([k, , fn]) => !k || ['available', 'out'].includes(k) || pool.some(fn)).map(([k, label, fn]) =>
+      `<button type="button" class="chip ${f.status === k ? 'active' : ''}" data-status="${k}" ${k === 'fixed' ? 'title="Fest verbaut / Privatgerät"' : ''} aria-pressed="${f.status === k}">${label}<span class="chip-count">${pool.filter(fn).length}</span></button>`).join('');
+    const pool2 = allItems.filter(i => base(i) && byStatus(f.status)(i));
+    const sel = categories.find(c => c.id === f.category);
+    const activeTop = sel ? (sel.parent_id || sel.id) : '';
+    const cnt = (c) => { const ids = catSelfAndKids(categories, c.id); return pool2.filter(i => ids.has(i.category_id)).length; };
+    const used = catTops(categories).filter(c => cnt(c) > 0 || c.id === activeTop);
+    document.getElementById('cat-chips').innerHTML = [`<button type="button" class="chip ${!f.category ? 'active' : ''}" data-cat="" aria-pressed="${!f.category}">Alle Kategorien</button>`]
+      .concat(used.map(c => `<button type="button" class="chip ${activeTop === c.id ? 'active' : ''}" data-cat="${esc(c.id)}" aria-pressed="${activeTop === c.id}" style="--chip-color:${esc(c.color || 'var(--accent)')}"><span aria-hidden="true" class="chip-ic">${catIcon(c.icon)}</span>${esc(c.name)}<span class="chip-count">${cnt(c)}</span></button>`)).join('');
+    // Unterkategorien der gewählten Oberkategorie
+    const subs = activeTop ? catKids(categories, activeTop).filter(k => pool2.some(i => i.category_id === k.id) || k.id === f.category) : [];
+    const subEl = document.getElementById('sub-chips');
+    subEl.style.display = subs.length ? '' : 'none';
+    subEl.innerHTML = subs.length ? [`<button type="button" class="chip chip-sub ${f.category === activeTop ? 'active' : ''}" data-cat="${esc(activeTop)}" aria-pressed="${f.category === activeTop}">Alle</button>`]
+      .concat(subs.map(k => `<button type="button" class="chip chip-sub ${f.category === k.id ? 'active' : ''}" data-cat="${esc(k.id)}" aria-pressed="${f.category === k.id}">${esc(k.name)}<span class="chip-count">${pool2.filter(i => i.category_id === k.id).length}</span></button>`)).join('') : '';
+    document.getElementById('reset-filters').style.visibility = (f.search || f.status || f.category || f.location || f.exclFixed) ? 'visible' : 'hidden'; // Platz bleibt reserviert, damit die Liste nicht springt
+  }
+
+  // ─── Einträge: einzeln oder zusammengefasst ─────────────────────────────
+  const COND = ['neu', 'gut', 'okay', 'defekt'];
+  const SORT = {
+    name: e => e.name, category: e => e.rep.category_name || '', count: e => -e.count, location: e => e.rep.location_name || '',
+    status: e => (e.count ? 1 - e.avail / e.count : 0), condition: e => Math.max(...e.items.map(i => COND.indexOf(i.condition)))
+  };
+  function entries() {
+    const full = new Map(groupItems(allItems).map(g => [g.key, g]));
+    const shownIds = f.category ? catSelfAndKids(categories, f.category) : null;
+    const shown = allItems.filter(i => base(i) && (!shownIds || shownIds.has(i.category_id)) && byStatus(f.status)(i));
+    let list;
+    if (grouped) {
+      // Anzeige aus den passenden Exemplaren, Verfügbarkeit aus der ganzen Gruppe
+      list = groupItems(shown).map(g => ({ ...g, total: full.get(g.key) }));
+    } else {
+      list = shown.map(i => ({ key: itemGroupKey(i), items: [i], count: i.bulk ? (i.qty_total || 0) : 1, avail: i.bulk ? bulkAvail(i) : !i.checked_out_by && !i.is_fixed_installed ? 1 : 0, name: i.name, rep: i, total: null }));
+    }
+    const fn = SORT[sortKey] || SORT.name;
+    return list.sort((a, b) => {
+      const x = fn(a), y = fn(b);
+      const r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'de', { numeric: true, sensitivity: 'base' });
+      return (r || String(a.name).localeCompare(String(b.name), 'de', { numeric: true })) * sortDir;
+    });
+  }
+
+  const isGroup = (e) => !e.rep.bulk && e.total && e.total.count > 1;
+  const href = (e) => isGroup(e) ? `/product.html?key=${encodeURIComponent(e.key)}` : `/item-detail.html?id=${encodeURIComponent(e.rep.id)}`;
+  function statusOf(e) {
+    if (!isGroup(e)) return getItemStatus(e.rep, true);
+    const t = e.total;
+    if (t.items.every(i => i.is_fixed_installed && !i.checked_out_by)) return { label: '<abbr title="Fest verbaut">FV</abbr> / Privat', cls: 'status-fixed' };
+    const cls = t.avail === 0 ? 'status-checkedout' : t.avail < t.count ? 'status-partial' : 'status-available';
+    return { label: `${t.avail} von ${t.count} verfügbar`, cls };
+  }
+  function subOf(e) {
+    return e.rep.category_name || 'Ohne Kategorie'; // immer Kategorie (mit Unterkategorie), nie Hersteller/Modell
+  }
+  function placeOf(e) {
+    const vals = [...new Set(e.items.map(i => i.is_fixed_installed ? (i.installed_contact_name || '') : i.case_name ? `${i.case_icon || ''} ${i.case_name}` : (i.location_name || '')).filter(Boolean))];
+    return vals.length > 1 ? 'verschiedene Orte' : (vals[0] || '–');
+  }
+  function actionOf(e) {
+    if (isGroup(e) || e.rep.bulk) return '';
+    const i = e.rep;
+    if (i.is_fixed_installed) return '';
+    return i.checked_out_by
+      ? `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();returnItem(${jsStr(i.id)}, ${jsStr(i.name)})">Zurückgeben</button>`
+      : `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();checkoutItem(${jsStr(i.id)}, ${jsStr(i.name)})">Ausleihen</button>`;
+  }
+  const countBadge = (e) => e.rep.bulk ? `<span class="count-badge" title="${e.rep.qty_total || 0} Stück im Bestand">${e.rep.qty_total || 0}×</span>` : isGroup(e) ? `<span class="count-badge" title="${e.total.count} Exemplare">${e.total.count}×</span>` : '';
+  const img = (e, cls) => itemThumb(e.rep, cls);
+
+  function renderItems() {
+    renderChips();
+    document.querySelectorAll('#view-switch [data-view]').forEach(b => { const on = b.dataset.view === viewMode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+    const list = entries();
+    const units = list.reduce((n, e) => n + e.items.length, 0);
+    document.getElementById('item-count-sub').textContent = grouped && units !== list.length ? `${list.length} Produkte · ${units} Exemplare` : `${units} Artikel`;
+    const c = document.getElementById('items-container');
+    applyZoom();
+    if (!list.length) {
+      c.className = '';
+      c.innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-icon="search"></i></div><div class="empty-title">Keine Artikel gefunden</div>
+        <div class="empty-text">${allItems.length ? 'Filter oder Suchbegriff ändern.' : 'Lege den ersten Artikel an.'}</div>
+        ${allItems.length ? '<button class="btn btn-secondary" onclick="resetFilters()">Filter zurücksetzen</button>' : '<a href="/add-item.html" class="btn btn-primary">Artikel anlegen</a>'}</div>`;
+      return;
+    }
+    const open = (e) => `onclick="location.href='${href(e)}'" onkeydown="if(event.key==='Enter')location.href='${href(e)}'" tabindex="0"`;
+    let row, wrap = (h) => h, cls;
+    if (viewMode === 'big') {
+      cls = 'item-grid item-grid-big';
+      row = e => { const st = statusOf(e); return `
+        <div class="item-big" ${open(e)}>
+          <div class="item-big-img">${e.rep.image_path ? `<img src="${esc(e.rep.image_path)}" alt="" loading="lazy" />` : `<span>${catIcon(e.rep.category_icon)}</span>`}
+            <span class="status-dot ${st.cls}" title="${esc(st.label)}"></span>${countBadge(e)}</div>
+          <div class="item-big-name">${esc(e.name)}</div>
+          <div class="item-big-sub">${esc(st.label.replace(/<[^>]+>/g, ''))}</div>
+        </div>`; };
+    } else if (viewMode === 'list') {
+      cls = 'case-list items-list';
+      row = e => { const st = statusOf(e); const r = e.rep; const place = placeOf(e);
+        const cond = !isGroup(e) && r.condition && r.condition !== 'gut' && r.condition !== 'neu' ? conditionBadge(r.condition) : '';
+        return `
+        <div class="case-card" ${open(e)}>
+          <div class="case-icon-wrap" style="background:var(--surface2)">${r.image_path ? `<img class="case-img" src="${esc(r.image_path)}" alt="" loading="lazy" style="object-fit:contain;background:#fff" />` : catIcon(r.category_icon)}</div>
+          <div class="case-info">
+            <div class="case-name">${esc(e.name)} ${countBadge(e)}</div>
+            <div class="case-desc">${esc(subOf(e))}</div>
+            <div class="case-meta">
+              <span class="status-badge ${st.cls}">${st.label}</span>
+              ${place !== '–' ? `<span style="font-size:12px;color:var(--text-muted)">${icon('pin')} ${esc(place)}</span>` : ''}
+              ${cond}
+            </div>
+          </div>
+          <div class="case-actions" onclick="event.stopPropagation()"><button class="btn btn-secondary btn-sm btn-icon" data-write onclick="quickEdit(${jsStr(e.rep.id)})" title="Schnell bearbeiten" aria-label="Schnell bearbeiten">${icon('edit')}</button>${actionOf(e)}</div>
+        </div>`; };
+    } else if (viewMode === 'table') {
+      cls = 'table-wrapper';
+      const th = (k, l) => `<th class="sortable" onclick="setSort('${k}')" aria-sort="${sortKey === k ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'}">${l}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+      wrap = (h) => `<table><thead><tr>${th('name', 'Name')}${th('count', 'Anzahl')}${th('category', 'Kategorie')}${th('location', 'Ort / Case')}${th('status', 'Status')}${th('condition', 'Zustand')}<th></th></tr></thead><tbody>${h}</tbody></table>`;
+      row = e => { const st = statusOf(e); return `<tr ${open(e)} style="cursor:pointer">
+          <td><div style="display:flex;align-items:center;gap:10px">${img(e, 'thumb')}<div><strong>${esc(e.name)}</strong><br><span style="font-size:11.5px;color:var(--text-muted)">${esc(subOf(e))}</span></div></div></td>
+          <td>${isGroup(e) ? e.total.count : 1}</td>
+          <td>${e.rep.category_name ? `${catIcon(e.rep.category_icon)} ${esc(e.rep.category_name)}` : '–'}</td>
+          <td>${esc(placeOf(e))}</td>
+          <td><span class="status-badge ${st.cls}">${st.label}</span></td>
+          <td>${isGroup(e) ? '' : conditionBadge(e.rep.condition)}</td>
+          <td>${actionOf(e)}</td></tr>`; };
+    } else {
+      cls = 'item-grid';
+      row = e => { const st = statusOf(e); const pl = placeOf(e), ac = actionOf(e); return `
+        <div class="item-card" ${open(e)}>
+          <div class="item-card-top">
+            <div style="position:relative">${img(e, 'item-card-img')}${countBadge(e)}</div>
+            <div style="flex:1;min-width:0">
+              <div class="item-name">${esc(e.name)}</div>
+              <div class="item-sub">${esc(subOf(e))}</div>
+              <div style="margin-top:6px"><span class="status-badge ${st.cls}">${st.label}</span></div>
+            </div>
+          </div>
+          ${pl !== '–' || ac ? `<div class="item-footer">
+            <div class="item-meta" style="margin:0">${pl !== '–' ? `<span>${icon('pin')}${esc(pl)}</span>` : ''}</div>
+            <div>${ac}</div>
+          </div>` : ''}
+        </div>`; };
+    }
+    // Große Bestände in Etappen zeichnen: erst 120 Einträge, weitere beim Herunterscrollen (spart bei 3000 Artikeln über eine Sekunde auf dem Handy)
+    c.className = cls;
+    const FIRST = 120, STEP = 240; let shown = Math.min(FIRST, list.length);
+    c.innerHTML = wrap(list.slice(0, shown).map(row).join(''));
+    if (renderItems._io) renderItems._io.disconnect();
+    let sent = document.getElementById('items-more'); if (sent) sent.remove();
+    if (shown < list.length) {
+      sent = document.createElement('div'); sent.id = 'items-more'; sent.className = 'items-more'; sent.setAttribute('aria-hidden', 'true'); c.after(sent);
+      const more = () => {
+        const next = list.slice(shown, shown + STEP); shown += next.length;
+        (c.querySelector('tbody') || c).insertAdjacentHTML('beforeend', next.map(row).join(''));
+        if (shown >= list.length) { renderItems._io.disconnect(); sent.remove(); }
+      };
+      renderItems._io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) more(); }, { rootMargin: '1200px 0px' });
+      renderItems._io.observe(sent);
+    }
+  }
+
+  // ─── Größe pro Ansicht ───────────────────────────────────────────────────
+  const zoomFor = (v) => +store.get('zoom_' + v, 100) || 100;
+  function applyZoom() {
+    const z = zoomFor(viewMode);
+    document.getElementById('items-container').style.zoom = z === 100 ? '' : z / 100;
+    document.getElementById('zoom').value = z;
+    document.getElementById('zoom-val').textContent = z + ' %';
+  }
+  function setSort(k) {
+    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = 1; }
+    store.set('sort', `${sortKey}:${sortDir > 0 ? 'asc' : 'desc'}`);
+    document.getElementById('sort-by').value = sortKey;
+    renderItems();
+  }
+  function resetFilters() {
+    Object.assign(f, { search: '', status: '', category: '', location: '', exclFixed: false });
+    document.getElementById('excl-fixed').checked = false; store.set('exclFixed', '0');
+    document.getElementById('search').value = '';
+    document.getElementById('filter-location').value = '';
+    history.replaceState(null, '', location.pathname);
+    renderItems();
+  }
+
+  // ─── Laden & Aktionen ────────────────────────────────────────────────────
+  async function loadItems() {
+    try { allItems = await api.get('/api/items'); } catch (e) { showToast(e.message, 'error'); return; }
+    renderItems();
+  }
+  async function loadMeta() {
+    try { categories = await api.get('/api/categories'); } catch (e) {}
+    try {
+      const locs = await api.get('/api/locations');
+      document.getElementById('filter-location').insertAdjacentHTML('beforeend', locs.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join(''));
+    } catch (e) {}
+  }
+  // Schnellbearbeitung (Listenansicht): wichtigste Felder ohne Umweg über die Detailseite
+  async function quickEdit(id) {
+    let item, locs = [], cases = [];
+    try { [item, locs] = await Promise.all([api.get(`/api/items/${id}`), api.get('/api/locations')]); if (item.case_id) cases = await api.get('/api/cases'); }
+    catch (e) { showToast(e.message, 'error'); return; }
+    const multi = (item.docs_group_size || 1) > 1;
+    const cs = cases.find(c => c.id === item.case_id);
+    const lockLoc = !!(cs && cs.location_id);
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Schnell bearbeiten</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form" id="qe-form">
+        ${multi ? `<p class="form-hint" style="margin:0 0 10px">Name, Hersteller, Modell und Kategorie gelten für alle ${item.docs_group_size} Exemplare. Zustand, Lagerort und Seriennummer gelten nur für dieses Exemplar${unitText(item) ? ' (' + esc(unitText(item)) + ')' : ''}.</p>` : ''}
+        <div class="form-group"><label class="form-label">Name *</label><input class="form-input" id="qe-name" required value="${esc(item.name)}" /></div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Hersteller</label><input class="form-input" id="qe-man" value="${esc(item.manufacturer || '')}" /></div>
+          <div class="form-group"><label class="form-label">Modell</label><input class="form-input" id="qe-model" value="${esc(item.model || '')}" /></div>
+        </div>
+        <div class="form-group"><label class="form-label">Kategorie</label><select class="form-select" id="qe-cat"><option value="">Keine Kategorie</option>${categoryOptionsHtml(categories, item.category_id)}</select></div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Lagerort</label><select class="form-select" id="qe-loc" ${lockLoc ? 'disabled title="Artikel im Case übernehmen den Lagerort des Cases"' : ''}><option value="">Kein Lagerort</option>${locs.map(l => `<option value="${esc(l.id)}" ${l.id === (lockLoc ? cs.location_id : item.location_id) ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">Zustand</label><select class="form-select" id="qe-cond">${['neu', 'gut', 'okay', 'defekt'].map(c => `<option value="${c}" ${c === item.condition ? 'selected' : ''}>${c.charAt(0).toUpperCase() + c.slice(1)}</option>`).join('')}</select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Seriennummer</label><input class="form-input" id="qe-sn" value="${esc(item.serial_number || '')}" /></div>
+        <div class="modal-footer"><a class="btn btn-ghost" href="/item-detail.html?id=${encodeURIComponent(id)}" style="margin-right:auto">Alle Details</a><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+      </form>`);
+    enhanceCategorySelect(m.querySelector('#qe-cat'), categories);
+    enhanceConditionSelect(m.querySelector('#qe-cond'));
+    m.querySelector('#qe-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        await api.put(`/api/items/${id}`, { name: m.querySelector('#qe-name').value, manufacturer: m.querySelector('#qe-man').value, model: m.querySelector('#qe-model').value,
+          category_id: m.querySelector('#qe-cat').value || null, location_id: m.querySelector('#qe-loc').value || null, condition: m.querySelector('#qe-cond').value, serial_number: m.querySelector('#qe-sn').value });
+        close(); showToast('Gespeichert', 'success'); loadItems();
+      } catch (err) { showToast(err.message, 'error'); }
+    });
+    setTimeout(() => m.querySelector('#qe-name').focus(), 50);
+  }
+  function checkoutItem(id, name) {
+    checkoutItemFlow(id, name, () => loadItems());
+  }
+  async function returnItem(id, name) {
+    try { if (!(await returnWithCheck('item', id, name))) return; showToast(`„${name}“ zurückgegeben`, 'success'); loadItems(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ─── Bedienung ───────────────────────────────────────────────────────────
+  let t;
+  document.getElementById('search').value = f.search;
+  document.getElementById('search').addEventListener('input', (e) => { clearTimeout(t); t = setTimeout(() => { f.search = e.target.value.trim(); renderItems(); }, 150); });
+  document.getElementById('filter-location').addEventListener('change', (e) => { f.location = e.target.value; renderItems(); });
+  document.getElementById('status-chips').addEventListener('click', (e) => { const b = e.target.closest('[data-status]'); if (b) { f.status = b.dataset.status; renderItems(); } });
+  ['cat-chips', 'sub-chips'].forEach(id => document.getElementById(id).addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { f.category = b.dataset.cat; renderItems(); } }));
+  document.getElementById('excl-fixed').checked = f.exclFixed;
+  document.getElementById('excl-fixed').addEventListener('change', (e) => { f.exclFixed = e.target.checked; store.set('exclFixed', f.exclFixed ? '1' : '0'); renderItems(); });
+  document.getElementById('reset-filters').addEventListener('click', resetFilters);
+  document.getElementById('view-switch').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) { viewMode = b.dataset.view; store.set('view', viewMode); renderItems(); } });
+  const sortSel = document.getElementById('sort-by');
+  sortSel.value = SORT[sortKey] ? sortKey : 'name';
+  sortSel.addEventListener('change', () => { sortKey = sortSel.value; sortDir = 1; store.set('sort', `${sortKey}:asc`); renderItems(); });
+  const gt = document.getElementById('group-toggle');
+  gt.checked = grouped;
+  gt.addEventListener('change', () => { grouped = gt.checked; store.set('grouped', grouped ? '1' : '0'); renderItems(); });
+  const zoomEl = document.getElementById('zoom');
+  zoomEl.addEventListener('input', () => { store.set('zoom_' + viewMode, zoomEl.value); applyZoom(); });
+  zoomEl.addEventListener('dblclick', () => { zoomEl.value = 100; zoomEl.dispatchEvent(new Event('input')); });
+
+  loadMeta().then(loadItems);
+</script>
+</body>
+</html>

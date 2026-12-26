@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Koffer & Cases – TechWaWi</title>
+  <meta name="description" content="Alle Cases und Boxen verwalten." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title" data-cl-tpl="{p}">Cases</h1>
+        <p class="page-subtitle" id="cases-count">Koffer, Sets und Taschen mit Inhalt und Zubehör verwalten</p>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-secondary" href="/case-rack.html?new=1">Rack-Case planen</a>
+        <button class="btn btn-primary" onclick="openAddCase()"><i data-icon="plus"></i> <span data-cl-tpl="{s}">Case</span></button>
+      </div>
+    </div>
+
+    <div class="items-toolbar">
+      <div class="search-input-wrapper items-search">
+        <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+        <input type="search" class="search-input" id="search" placeholder="Suchen: Name, Beschreibung, Zubehör …" autocomplete="off" />
+      </div>
+      <select class="filter-select" id="sort-by" aria-label="Sortieren">
+        <option value="name">Name</option>
+        <option value="status">Verfügbarkeit</option>
+        <option value="count">Anzahl Artikel</option>
+        <option value="missing">Fehlendes Zubehör</option>
+      </select>
+      <div class="segmented view-switch" id="view-switch" role="group" aria-label="Ansicht">
+        <button type="button" class="segmented-item" data-view="big" title="Große Symbole" aria-label="Große Symbole"><i data-icon="image"></i></button>
+        <button type="button" class="segmented-item" data-view="grid" title="Kacheln" aria-label="Kacheln"><i data-icon="grid"></i></button>
+        <button type="button" class="segmented-item" data-view="list" title="Liste" aria-label="Liste"><i data-icon="list"></i></button>
+        <button type="button" class="segmented-item" data-view="table" title="Details" aria-label="Details"><i data-icon="menu"></i></button>
+      </div>
+      <label class="zoom-ctl" title="Größe – Doppelklick setzt auf 100 % zurück">
+        <span aria-hidden="true">A</span>
+        <input type="range" id="zoom" min="70" max="200" step="10" value="100" aria-label="Größe" />
+        <span id="zoom-val" class="zoom-val">100 %</span>
+      </label>
+    </div>
+
+    <div class="chip-row chip-row-scroll" id="status-chips" role="group" aria-label="Status"></div>
+
+    <div class="items-subbar">
+      <button type="button" class="btn btn-ghost btn-sm" id="reset-filters" style="display:none">Filter zurücksetzen</button>
+    </div>
+
+    <div id="cases-container" class="item-grid">
+      <div class="loading-overlay" style="grid-column:1/-1;padding:60px"><div class="loading-spinner"></div> Wird geladen...</div>
+    </div>
+  </main>
+</div>
+
+
+<!-- Add/Edit Case Modal -->
+<div class="modal-overlay" id="case-modal" onclick="if(event.target===this)closeCase()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="case-modal-title">Case anlegen</div>
+      <button class="modal-close" onclick="closeCase()">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveCase(event)">
+      <div class="form-group">
+        <label class="form-label">Name *</label>
+        <input class="form-input" id="case-name" placeholder="z.B. GoPro Kit, Studio Box..." required />
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Icon (optional)</label>
+          <input class="form-input" id="case-icon" placeholder="leer = Standard" maxlength="4" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Farbe</label>
+          <input type="color" class="form-input" id="case-color" value="#6366f1" style="padding:6px;height:42px;cursor:pointer" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Foto (ersetzt das Symbol)</label>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span class="case-icon-wrap" id="case-img-preview" style="background:var(--surface2)"></span>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer"><i data-icon="upload"></i> Foto wählen<input type="file" id="case-img-file" accept="image/jpeg,image/png,image/webp" hidden onchange="previewCaseImg(this)" /></label>
+          <button type="button" class="btn btn-ghost btn-sm" id="case-img-remove" style="display:none" onclick="removeCaseImg()">Foto entfernen</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lagerort *</label>
+        <select class="form-select" id="case-location" required><option value="">– bitte wählen –</option></select>
+        <div class="form-hint">Artikel in diesem Case übernehmen automatisch den Lagerort des Cases.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bauart / Produkt</label>
+        <input class="form-input" id="case-product" maxlength="120" placeholder="Was ist das Case selbst? z. B. Flightcase 19″ 8 HE, Peli 1650" />
+      </div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><label class="form-label">Höheneinheiten (HE)</label><input class="form-input" id="case-rack-u" type="number" min="1" max="60" placeholder="leer = kein Rack" /></div>
+        <div><label class="form-label">Nutztiefe (cm) – Pflicht bei HE</label><input class="form-input" id="case-rack-depth" type="number" min="10" max="200" placeholder="z. B. 45" /></div>
+        <div style="grid-column:1/-1"><label class="form-label">Außenmaße (cm) für die 3D-Ansicht im Planer</label><div style="display:flex;gap:8px"><input class="form-input" id="case-dim-l" type="number" min="10" max="400" placeholder="Länge" /><input class="form-input" id="case-dim-b" type="number" min="10" max="400" placeholder="Breite" /><input class="form-input" id="case-dim-h" type="number" min="10" max="400" placeholder="Höhe" /></div></div>
+        <div class="form-hint" style="grid-column:1/-1;margin:0">Nur bei 19-Zoll-Rack-Cases ausfüllen – dann gibt es die grafische Belegung vorne und hinten.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Beschreibung</label>
+        <textarea class="form-textarea" id="case-desc" placeholder="Was ist das für ein Set?"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="case-delete-btn" class="btn btn-danger btn-sm" style="display:none" onclick="deleteCase()" style="margin-right:auto"><i data-icon="trash"></i> Löschen</button>
+        <button type="button" class="btn btn-secondary" onclick="closeCase()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('cases');
+  let editingCaseId = null;
+  let allCases = [];
+
+  // ─── Ansicht, Suche, Filter (wie bei den Artikeln; pro Gerät gemerkt) ───
+  const VIEWS = ['big', 'grid', 'list', 'table'];
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('wawi_cases_' + k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('wawi_cases_' + k, v); } catch (e) {} }
+  };
+  let viewMode = VIEWS.includes(store.get('view', 'grid')) ? store.get('view', 'grid') : 'grid';
+  let [sortKey, sortDirS] = String(store.get('sort', 'name:asc')).split(':');
+  let sortDir = sortDirS === 'desc' ? -1 : 1;
+  const f = { search: '', status: '' };
+  const STATUS = [
+    ['', 'Alle', () => true],
+    ['available', 'Verfügbar', c => !c.checked_out_by],
+    ['out', 'Ausgeliehen', c => !!c.checked_out_by],
+    ['missing', 'Zubehör fehlt', c => c.missing_count > 0]
+  ];
+  const byStatus = k => (STATUS.find(s => s[0] === k) || STATUS[0])[2];
+  const norm = s => String(s || '').toLowerCase();
+  const matchSearch = c => !f.search || norm(f.search).split(/\s+/).filter(Boolean).every(w => norm([c.name, c.product_name, c.description, c.parts_text].join(' ')).includes(w));
+  const SORT = {
+    name: c => c.name, status: c => (c.checked_out_by ? 1 : 0), count: c => -(c.item_count || 0), missing: c => -(c.missing_count || 0)
+  };
+
+  const thumb = (c, cls) => c.image_path
+    ? `<span class="${cls}"><img src="${esc(c.image_path)}" alt="" loading="lazy" style="object-fit:cover;background:none" /></span>`
+    : `<span class="${cls} placeholder case-ph" style="background:${esc(c.color || '#6366f1')}26;color:${esc(c.color || '#6366f1')}">${caseIconHtml(c)}</span>`;
+  const open = c => `onclick="location.href='/case-detail.html?id=${esc(c.id)}'" onkeydown="if(event.key==='Enter')location.href='/case-detail.html?id=${esc(c.id)}'" tabindex="0"`;
+  const actionOf = c => c.checked_out_by
+    ? `<button class="btn btn-success btn-sm" onclick="event.stopPropagation();returnCase(${jsStr(c.id)}, ${jsStr(c.name)})">Zurückgeben</button>`
+    : `<button class="btn btn-warning btn-sm" onclick="event.stopPropagation();checkoutCase(${jsStr(c.id)}, ${jsStr(c.name)})">Ausleihen</button>`;
+  const editBtn = c => `<button class="btn btn-secondary btn-sm btn-icon" onclick="event.stopPropagation();openEditCase(${jsStr(c.id)})" title="Bearbeiten" aria-label="Bearbeiten">${icon('edit')}</button>`;
+  const missBadge = c => c.missing_count ? `<span class="badge badge-warning">${c.missing_count} Zubehör fehlt</span>` : '';
+
+  function renderChips() {
+    const pool = allCases.filter(matchSearch);
+    document.getElementById('status-chips').innerHTML = STATUS.filter(([k, , fn]) => !k || ['available', 'out'].includes(k) || pool.some(fn)).map(([k, label, fn]) =>
+      `<button type="button" class="chip ${f.status === k ? 'active' : ''}" data-status="${k}" aria-pressed="${f.status === k}">${label}<span class="chip-count">${pool.filter(fn).length}</span></button>`).join('');
+    document.getElementById('reset-filters').style.display = (f.search || f.status) ? '' : 'none';
+  }
+
+  function applyZoom() {
+    const z = +store.get('zoom_' + viewMode, 100) || 100;
+    document.getElementById('cases-container').style.zoom = z === 100 ? '' : z / 100;
+    document.getElementById('zoom').value = z;
+    document.getElementById('zoom-val').textContent = z + ' %';
+  }
+
+  function renderCases() {
+    renderChips();
+    document.querySelectorAll('#view-switch [data-view]').forEach(b => { const on = b.dataset.view === viewMode; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+    const fn = SORT[sortKey] || SORT.name;
+    const list = allCases.filter(c => matchSearch(c) && byStatus(f.status)(c)).sort((a, b) => {
+      const x = fn(a), y = fn(b);
+      const r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'de', { numeric: true, sensitivity: 'base' });
+      return (r || String(a.name).localeCompare(String(b.name), 'de', { numeric: true })) * sortDir;
+    });
+    const c = document.getElementById('cases-container');
+    applyZoom();
+    if (!allCases.length) {
+      c.className = '';
+      c.innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-icon="case"></i></div><div class="empty-title">Noch nichts angelegt</div>
+        <div class="empty-text">Lege ein Set an, um mehrere Artikel samt Zubehör gemeinsam zu verwalten.</div>
+        <button class="btn btn-primary" onclick="openAddCase()">+ ${esc(CL().s)} anlegen</button></div>`;
+      return;
+    }
+    if (!list.length) {
+      c.className = '';
+      c.innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-icon="search"></i></div><div class="empty-title">Nichts gefunden</div>
+        <div class="empty-text">Filter oder Suchbegriff ändern.</div><button class="btn btn-secondary" onclick="resetFilters()">Filter zurücksetzen</button></div>`;
+      return;
+    }
+    document.getElementById('cases-count').textContent = `${list.length}${list.length !== allCases.length ? ' von ' + allCases.length : ''} ${list.length === 1 ? CL().s : CL().p}`;
+    if (viewMode === 'big') {
+      c.className = 'item-grid item-grid-big';
+      c.innerHTML = list.map(x => { const st = getCaseStatus(x); return `
+        <div class="item-big" ${open(x)}>
+          <div class="item-big-img">${x.image_path ? `<img src="${esc(x.image_path)}" alt="" loading="lazy" />` : `<span class="case-ph" style="color:${esc(x.color || '#6366f1')}">${caseIconHtml(x)}</span>`}
+            <span class="status-dot ${st.cls}" title="${esc(st.label.replace(/<[^>]+>/g, ''))}"></span><span class="count-badge">${x.item_count}×</span></div>
+          <div class="item-big-name">${esc(x.name)}</div>
+          <div class="item-big-sub">${esc(st.label.replace(/<[^>]+>/g, ''))}</div>
+        </div>`; }).join('');
+    } else if (viewMode === 'list') {
+      c.className = 'case-list';
+      c.innerHTML = list.map(x => { const st = getCaseStatus(x); return `
+        <div class="case-card" ${open(x)}>
+          <div class="case-icon-wrap" style="background:${esc(x.color || '#6366f1')}26;color:${esc(x.color || '#6366f1')}">${caseIconHtml(x)}</div>
+          <div class="case-info">
+            <div class="case-name">${esc(x.name)}</div>
+            ${x.product_name ? `<div class="case-desc">${esc(x.product_name)}</div>` : ''}${x.description ? `<div class="case-desc">${esc(x.description)}</div>` : ''}
+            <div class="case-meta">
+              <span class="status-badge ${st.cls}">${st.label}</span>
+              <span style="font-size:12px;color:var(--text-muted)">${x.item_count} Artikel</span>
+              ${missBadge(x)}
+              ${x.checked_out_at ? `<span style="font-size:12px;color:var(--text-muted)">${esc(timeAgo(x.checked_out_at))}</span>` : ''}
+            </div>
+          </div>
+          <div class="case-actions" onclick="event.stopPropagation()">${editBtn(x)}${actionOf(x)}</div>
+        </div>`; }).join('');
+    } else if (viewMode === 'table') {
+      c.className = 'table-wrapper';
+      const th = (k, l) => `<th class="sortable" onclick="setSort('${k}')" aria-sort="${sortKey === k ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'}">${l}${sortKey === k ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+      c.innerHTML = `<table><thead><tr>${th('name', 'Name')}${th('count', 'Artikel')}${th('missing', 'Zubehör')}${th('status', 'Status')}<th>Seit</th><th></th></tr></thead><tbody>
+        ${list.map(x => { const st = getCaseStatus(x); return `<tr ${open(x)} style="cursor:pointer">
+          <td><div style="display:flex;align-items:center;gap:10px">${thumb(x, 'thumb')}<div><strong>${esc(x.name)}</strong>${x.description ? `<br><span style="font-size:11.5px;color:var(--text-muted)">${esc(x.description)}</span>` : ''}</div></div></td>
+          <td>${x.item_count}</td>
+          <td>${x.missing_count ? missBadge(x) : '–'}</td>
+          <td><span class="status-badge ${st.cls}">${st.label}</span></td>
+          <td style="font-size:12px;color:var(--text-muted)">${x.checked_out_at ? esc(timeAgo(x.checked_out_at)) : ''}</td>
+          <td style="white-space:nowrap">${editBtn(x)} ${actionOf(x)}</td></tr>`; }).join('')}</tbody></table>`;
+    } else {
+      c.className = 'item-grid';
+      c.innerHTML = list.map(x => { const st = getCaseStatus(x); return `
+        <div class="item-card" ${open(x)}>
+          <div class="item-card-top">
+            <div style="position:relative">${thumb(x, 'item-card-img')}</div>
+            <div style="flex:1;min-width:0">
+              <div class="item-name">${esc(x.name)}</div>
+              <div class="item-sub">${x.description ? esc(x.description) : x.item_count + ' Artikel'}</div>
+              <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="status-badge ${st.cls}">${st.label}</span>${missBadge(x)}</div>
+            </div>
+          </div>
+          <div class="item-footer">
+            <div class="item-meta" style="margin:0"><span>${x.item_count} Artikel${x.checked_out_at ? ' · ' + esc(timeAgo(x.checked_out_at)) : ''}</span></div>
+            <div style="display:flex;gap:6px">${editBtn(x)}${actionOf(x)}</div>
+          </div>
+        </div>`; }).join('');
+    }
+  }
+
+  function setSort(k) {
+    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = 1; }
+    store.set('sort', `${sortKey}:${sortDir > 0 ? 'asc' : 'desc'}`);
+    document.getElementById('sort-by').value = sortKey;
+    renderCases();
+  }
+  function resetFilters() {
+    Object.assign(f, { search: '', status: '' });
+    document.getElementById('search').value = '';
+    renderCases();
+  }
+
+  async function loadCases() {
+    try { allCases = await api.get('/api/cases'); } catch (e) { showToast('Fehler: ' + e.message, 'error'); return; }
+    renderCases();
+  }
+
+  let st_t;
+  document.getElementById('search').addEventListener('input', e => { clearTimeout(st_t); st_t = setTimeout(() => { f.search = e.target.value.trim(); renderCases(); }, 150); });
+  document.getElementById('status-chips').addEventListener('click', e => { const b = e.target.closest('[data-status]'); if (b) { f.status = b.dataset.status; renderCases(); } });
+  document.getElementById('reset-filters').addEventListener('click', resetFilters);
+  document.getElementById('view-switch').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) { viewMode = b.dataset.view; store.set('view', viewMode); renderCases(); } });
+  const sortSel = document.getElementById('sort-by');
+  sortSel.value = SORT[sortKey] ? sortKey : 'name';
+  sortSel.addEventListener('change', () => { sortKey = sortSel.value; sortDir = 1; store.set('sort', `${sortKey}:asc`); renderCases(); });
+  const zoomEl = document.getElementById('zoom');
+  zoomEl.addEventListener('input', () => { store.set('zoom_' + viewMode, zoomEl.value); applyZoom(); });
+  zoomEl.addEventListener('dblclick', () => { zoomEl.value = 100; zoomEl.dispatchEvent(new Event('input')); });
+
+  let caseImgRemove = false;
+  function showCaseImg(c, fileUrl) {
+    const url = fileUrl || (!caseImgRemove && c && c.image_path);
+    document.getElementById('case-img-preview').innerHTML = url ? `<img class="case-img" src="${esc(url)}" alt="" />` : icon('case');
+    document.getElementById('case-img-remove').style.display = url ? '' : 'none';
+  }
+  function previewCaseImg(input) {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    caseImgRemove = false;
+    showCaseImg(null, URL.createObjectURL(f));
+  }
+  function removeCaseImg() {
+    caseImgRemove = true;
+    document.getElementById('case-img-file').value = '';
+    showCaseImg(null);
+  }
+  let caseLocs = [];
+  async function fillCaseLocations(sel) {
+    try { if (!caseLocs.length) caseLocs = await api.get('/api/locations'); } catch (e) {}
+    document.getElementById('case-location').innerHTML = '<option value="">– bitte wählen –</option>' + caseLocs.map(l => `<option value="${esc(l.id)}" ${l.id === sel ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
+  }
+  function openAddCase() {
+    editingCaseId = null;
+    caseImgRemove = false; document.getElementById('case-img-file').value = ''; showCaseImg(null);
+    document.getElementById('case-modal-title').textContent = CL().s + ' anlegen';
+    document.getElementById('case-name').value = '';
+    document.getElementById('case-icon').value = '';
+    document.getElementById('case-color').value = '#6366f1';
+    document.getElementById('case-desc').value = '';
+    document.getElementById('case-product').value = '';
+    document.getElementById('case-rack-u').value = ''; document.getElementById('case-rack-depth').value = ''; ['l', 'b', 'h'].forEach(k => { document.getElementById('case-dim-' + k).value = ''; });
+    fillCaseLocations('');
+    document.getElementById('case-delete-btn').style.display = 'none';
+    document.getElementById('case-modal').classList.add('open');
+  }
+
+  function openEditCase(id) {
+    const c = allCases.find(x => x.id === id);
+    if (!c) return;
+    editingCaseId = id;
+    caseImgRemove = false; document.getElementById('case-img-file').value = ''; showCaseImg(c);
+    document.getElementById('case-modal-title').textContent = CL().s + ' bearbeiten';
+    document.getElementById('case-name').value = c.name;
+    document.getElementById('case-icon').value = c.icon || '';
+    document.getElementById('case-color').value = c.color || '#6366f1';
+    document.getElementById('case-desc').value = c.description || '';
+    document.getElementById('case-product').value = c.product_name || '';
+    document.getElementById('case-rack-u').value = c.rack_u || ''; document.getElementById('case-rack-depth').value = c.rack_depth || ''; ['l', 'b', 'h'].forEach(k => { document.getElementById('case-dim-' + k).value = c['dim_' + k] || ''; });
+    fillCaseLocations(c.location_id || '');
+    document.getElementById('case-delete-btn').style.display = 'inline-flex';
+    document.getElementById('case-modal').classList.add('open');
+  }
+
+  function closeCase() { document.getElementById('case-modal').classList.remove('open'); }
+
+  async function saveCase(e) {
+    e.preventDefault();
+    const data = {
+      name: document.getElementById('case-name').value,
+      icon: document.getElementById('case-icon').value.trim(),
+      color: document.getElementById('case-color').value,
+      description: document.getElementById('case-desc').value,
+      product_name: document.getElementById('case-product').value,
+      rack_u: document.getElementById('case-rack-u').value, rack_depth: document.getElementById('case-rack-depth').value, dim_l: document.getElementById('case-dim-l').value, dim_b: document.getElementById('case-dim-b').value, dim_h: document.getElementById('case-dim-h').value,
+      location_id: document.getElementById('case-location').value || null,
+    };
+    if (data.rack_u && !String(data.rack_depth).trim()) { showToast('Bitte die Nutztiefe (cm) angeben', 'error'); document.getElementById('case-rack-depth').focus(); return; }
+    try {
+      let id = editingCaseId;
+      if (id) {
+        await api.put(`/api/cases/${id}`, data);
+        showToast('Gespeichert', 'success');
+      } else {
+        id = (await api.post('/api/cases', data)).id;
+        showToast(CL().s + ' angelegt', 'success');
+      }
+      const file = document.getElementById('case-img-file').files[0];
+      if (file) { const fd = new FormData(); fd.append('file', file); await api.upload(`/api/cases/${id}/image`, fd); }
+      else if (caseImgRemove && editingCaseId) await api.del(`/api/cases/${id}/image`);
+      closeCase();
+      loadCases();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function deleteCase() {
+    if (!await askConfirm(CL().s + ' wirklich löschen? Die enthaltenen Artikel werden nicht gelöscht.')) return;
+    try {
+      await api.del(`/api/cases/${editingCaseId}`);
+      closeCase();
+      showToast(CL().s + ' gelöscht', 'success');
+      loadCases();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function checkoutCase(id, name) {
+    openCheckoutModal(name, async (userId) => {
+      try {
+        await api.post(`/api/cases/${id}/checkout`, { user_id: userId });
+        showToast(`„${name}“ ausgeliehen`, 'success');
+        loadCases();
+      } catch(e) { showToast(e.message, 'error'); }
+    });
+  }
+
+  async function returnCase(id, name) {
+    try {
+      if (!(await returnWithCheck('case', id, name))) return;
+      showToast(`„${name}“ zurückgegeben`, 'success');
+      loadCases();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  document.title = CL().p + ' – TechWaWi';
+  loadCases().then(() => { const e = new URLSearchParams(location.search).get('edit'); if (e) openEditCase(e); });
+</script>
+</body>
+</html>

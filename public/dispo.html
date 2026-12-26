@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Zeitleiste – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .dp-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; } .dp-bar .segmented { flex: none; margin: 0; }
+  .dp { --n: 170px; padding: 0; overflow: clip; } .dp-h, .dp-r { display: grid; grid-template-columns: var(--n) minmax(0, 1fr); } .dp-h { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .dp-r { border-top: 1px solid var(--border); } .dp-r:first-child { border-top: 0; } .dp-nm { padding: 8px 10px 8px 14px; font-size: 13.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; min-width: 0; } .dp-nm small { display: block; font-weight: 400; color: var(--text-muted); font-size: 12px; } .dp-nm a { color: inherit; text-decoration: none; }
+  .dp-t { position: relative; min-height: 40px; background-image: var(--grid); touch-action: pan-y; } .dp-d { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); font-size: 11px; color: var(--text-muted); text-align: center; line-height: 1.25; } .dp-d span { padding: 3px 0; overflow: visible; white-space: nowrap; } .dp-d .we { opacity: .6; } .dp-d .td { color: var(--accent-text); font-weight: 700; } .dp-m { display: flex; font-size: 12px; font-weight: 600; } .dp-m span { overflow: hidden; white-space: nowrap; padding: 4px 0 0 4px; }
+  .dp-b { position: absolute; height: 26px; border: 0; border-radius: 7px; padding: 0 7px; font: 600 12px/26px inherit; font-family: inherit; text-align: left; color: #fff; background: #3a6ea8; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; } .dp-b.done { background: var(--fill, #77777755); color: var(--text-muted); } .dp-b.res { background: #8a6420; } .dp-b.out { background: #5b5b66; } .dp-b.bad { background: #b3372f; } .dp-b.mv { cursor: grab; } .dp-b.drag { cursor: grabbing; opacity: .85; z-index: 3; box-shadow: 0 4px 14px rgba(0,0,0,.35); } .dp-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dp-b { min-width: 6px; } .dp-b:empty { padding: 0; } .dp-x { position: absolute; font-size: 12px; line-height: 26px; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; pointer-events: none; } .dp-t { overflow: hidden; }
+  .dp-o { position: absolute; bottom: 0; height: 4px; background: var(--red); border-radius: 2px; } .dp-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); opacity: .7; pointer-events: none; z-index: 1; }
+  .dp-g { padding: 12px 14px 6px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); border-top: 1px solid var(--border); } .dp-lg { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: var(--text-muted); } .dp-lg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .dp-p { margin-top: 10px; overflow-wrap: anywhere; }
+  @media (max-width: 700px) { .dp-h, .dp-r { display: block; } .dp-nm { padding: 7px 10px 2px; } .dp-nm small { display: inline; margin-left: 6px; } .dp-h .dp-nm { display: none; } .dp-t { min-height: 34px; } .dp-bar .form-input { flex: 1 1 100%; } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="breadcrumb"><a href="/calendar.html" class="btn btn-secondary btn-sm">‹ Kalender</a></div>
+    <div class="topbar"><div><h1 class="page-title">Zeitleiste</h1><p class="page-subtitle">Was ist wann unterwegs, und wo wird es eng?</p></div><div class="topbar-actions" id="act"></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('calendar');
+  const $ = i => document.getElementById(i), small = matchMedia('(max-width: 700px)').matches, may = canWrite('projects'), LS = (k, v) => { try { return v === undefined ? localStorage.getItem('dispo_' + k) : localStorage.setItem('dispo_' + k, v); } catch (e) { return null; } };
+  const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), diff = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5), now = () => new Date().toLocaleDateString('sv-SE'), dow = d => new Date(d + 'T12:00:00Z').getUTCDay(), nice = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' }), span = x => x.s === x.e ? nice(x.s) : `${nice(x.s)} bis ${nice(x.e)}`;
+  const ZOOM = [[14, '2 Wochen'], [42, '6 Wochen'], [91, '3 Monate']]; let view = LS('view') === 'geraete' ? 'geraete' : 'projekte', days = ZOOM.some(z => z[0] === +LS('days')) ? +LS('days') : small ? 14 : 42, bad = false, q = '', D = null, from = home();
+  function home() { return add(now(), days > 14 ? -7 : -2); }
+  let px = 20;
+  $('root').innerHTML = `<div class="dp-bar"><div class="segmented" id="v">${[['projekte', 'Projekte'], ['geraete', 'Geräte']].map(([k, l]) => `<button type="button" class="segmented-item" data-v="${k}">${l}</button>`).join('')}</div>
+      <span style="display:flex;gap:6px"><button type="button" class="btn btn-secondary btn-sm btn-icon" id="pv" aria-label="Früher">‹</button><button type="button" class="btn btn-secondary btn-sm" id="td">Heute</button><button type="button" class="btn btn-secondary btn-sm btn-icon" id="nx" aria-label="Später">›</button></span>
+      <select class="form-select" id="z" aria-label="Zeitraum" style="width:auto;padding-right:36px">${ZOOM.map(([n, l]) => `<option value="${n}" ${n === days ? 'selected' : ''}>${l}</option>`).join('')}</select><label class="check-row"><input type="checkbox" id="b"> Nur Probleme</label><input class="form-input" id="q" type="search" placeholder="Suchen" aria-label="Suchen" style="flex:1 1 140px;min-width:0"></div><div id="out"><div class="loading-spinner"></div></div>`;
+  const pct = n => (n * 100 / days).toFixed(4) + '%';
+  function place(x) { const a = Math.max(0, diff(D.from, x.s)), b = Math.min(days - 1, diff(D.from, x.e)); return `left:calc(${pct(a)} + 1px);width:calc(${pct(b - a + 1)} - 2px)`; }
+  // Passt der Name nicht in den Balken, steht er daneben und bekommt dort Platz
+  const short = b => { const n = Math.min(days, diff(b.s < D.from ? D.from : b.s, b.e) + 1) * px, t = (b.q > 1 ? b.q + '× ' : '') + b.label, need = Math.min(150, t.length * 7 + 16); return { t, out: n < Math.min(need, 90), need: Math.ceil((need + 4) / px) }; };
+  const side = b => { const e = Math.min(days - 1, diff(D.from, b.e)) + 1, s = Math.max(0, diff(D.from, b.s)), k = short(b).need; return days - e < k && s >= k ? `right:calc(${pct(days - s)} + 4px)` : `left:calc(${pct(e)} + 4px)`; };
+  function lanes(L) { const E = []; return L.map(x => { let i = E.findIndex(e => e < x.s); if (i < 0) i = E.length; const k = short(x); E[i] = k.out ? add(x.e, k.need) : x.e; return i; }); }
+  function draw() {
+    document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('active', b.dataset.v === view)); const ds = Array.from({ length: days }, (_, i) => add(D.from, i)), step = days > 60 ? 7 : days > 20 ? (small ? 7 : 1) : 1;
+    const months = []; ds.forEach(d => { const k = d.slice(0, 7), l = months[months.length - 1]; l && l.k === k ? l.n++ : months.push({ k, n: 1 }); }); const track = $('out').clientWidth - 32 - (small ? 0 : 170); px = Math.max(3, track / days);
+    const we = ds.map((d, i) => [d, i]).filter(([d]) => dow(d) === 0 || dow(d) === 6).map(([, i]) => `linear-gradient(90deg,transparent ${pct(i)},color-mix(in srgb,var(--text) 6%,transparent) ${pct(i)} ${pct(i + 1)},transparent ${pct(i + 1)})`).join(','), tn = diff(D.from, D.today), line = tn >= 0 && tn < days ? `<i class="dp-now" style="left:${pct(tn + .5)}"></i>` : '';
+    const head = `<div class="dp-h"><div class="dp-nm"></div><div><div class="dp-m">${months.map(m => `<span style="width:${pct(m.n)}">${m.n * px > 44 ? new Date(m.k + '-15').toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'de-DE', m.n * px > 115 ? { month: 'long', year: 'numeric' } : { month: 'short' }) : ''}</span>`).join('')}</div><div class="dp-d">${ds.map((d, i) => `<span class="${d === D.today ? 'td' : dow(d) % 6 ? '' : 'we'}">${step === 1 || dow(d) === 1 ? +d.slice(8) : ''}</span>`).join('')}</div></div></div>`, has = s => !q || s.toLowerCase().includes(q); let H = '';
+    if (view === 'projekte') {
+      const L = D.projects.filter(p => has(p.name) && (!bad || p.problems)); H = L.map(p => `<div class="dp-r"><div class="dp-nm"><a href="/project-detail.html?id=${esc(p.id)}">${esc(p.name)}</a><small>${p.problems ? `<span style="color:var(--red-text)">${p.problems === 1 ? '1 Problem' : p.problems + ' Probleme'}</span>` : p.done ? 'abgeschlossen' : p.items ? (p.items === 1 ? '1 Position' : `${p.items} Positionen`) : 'noch kein Equipment'}</small></div><div class="dp-t">${line}<button type="button" class="dp-b ${p.done ? 'done' : p.problems ? 'bad' : ''} ${may && !p.done && !small ? 'mv' : ''}" data-p="${esc(p.id)}" data-s="${p.s}" style="top:7px;${place(p)}" title="${esc(span(p))}" aria-label="${esc(p.name)}, ${esc(span(p))}"></button></div></div>`).join('') || empty(bad ? 'Keine Projekte mit Problemen in diesem Zeitraum.' : 'Keine Projekte in diesem Zeitraum.');
+    } else {
+      const L = D.rows.filter(r => (q ? has(r.name + ' ' + r.cat) : r.bars.length) && (!bad || r.over.length || r.bars.some(b => b.dup))); let c = null; H = L.map(r => { const n = lanes(r.bars), hgt = Math.max(1, ...n.map(x => x + 1)) * 30 + 8, g = r.cat !== c ? `<div class="dp-g">${esc(c = r.cat)}</div>` : '', runs = []; r.over.forEach(d => { const l = runs[runs.length - 1]; l && add(l.e, 1) === d ? l.e = d : runs.push({ s: d, e: d }); });
+        return `${g}<div class="dp-r"><div class="dp-nm"><a href="/item-detail.html?id=${esc(r.id)}">${esc(r.name)}</a><small>${r.over.length ? '<span style="color:var(--red-text)">zu viel verplant</span>' : r.bars.some(b => b.dup) ? '<span style="color:var(--red-text)">doppelt verplant</span>' : r.total + ' Stück'}</small></div><div class="dp-t" style="height:${hgt}px">${line}${r.bars.map((b, i) => `<button type="button" class="dp-b ${b.dup || r.over.some(d => d >= b.s && d <= b.e) ? 'bad' : b.type === 'reservation' ? 'res' : b.type === 'out' ? 'out' : ''}" ${b.pid ? `data-p="${esc(b.pid)}"` : `data-i="${esc(r.id)}"`} style="top:${n[i] * 30 + 6}px;${place(b)}" title="${esc(b.label)}, ${esc(span(b))}" aria-label="${esc(short(b).t)}, ${esc(span(b))}">${short(b).out ? '' : esc(short(b).t)}</button>${short(b).out ? `<span class="dp-x" aria-hidden="true" style="top:${n[i] * 30 + 6}px;${side(b)}">${esc(short(b).t)}</span>` : ''}`).join('')}${runs.map(x => `<i class="dp-o" style="${place(x)}"></i>`).join('')}</div></div>`; }).join('') || empty(bad ? 'Kein Gerät ist zu viel verplant.' : 'In diesem Zeitraum ist nichts verplant.');
+    }
+    const lg = [['#3a6ea8', 'Projekt'], ...(view === 'geraete' ? [['#8a6420', 'Vormerkung'], ['#5b5b66', 'Ohne Projekt unterwegs']] : []), ['#b3372f', 'Problem']];
+    $('out').innerHTML = `<div class="card dp" style="--days:${days};--grid:${we || 'none'}">${head}<div>${H}</div></div><div class="dp-lg">${lg.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>${may && !small && view === 'projekte' ? '<p class="form-hint">Zum Verschieben einen Balken ziehen. Vor dem Speichern siehst du, was dann knapp wird.</p>' : ''}${view === 'projekte' && D.undated.length ? `<details style="margin-top:12px"><summary class="form-label" style="cursor:pointer">Ohne Datum (${D.undated.length})</summary>${D.undated.map(p => `<div style="padding:4px 0"><a class="link-plain" href="/project-detail.html?id=${esc(p.id)}">${esc(p.name)}</a></div>`).join('')}</details>` : ''}`;
+  }
+  const empty = t => `<div class="form-hint" style="padding:20px 14px;margin:0">${t}</div>`; let seq = 0;
+  async function load() { const n = ++seq; try { const r = await api.get(`/api/dispo?from=${from}&days=${days}`); if (n !== seq) return; D = r; draw(); } catch (e) { $('out').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  $('v').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; LS('view', view); if (D) draw(); } }; $('pv').onclick = () => { from = add(from, -Math.round(days / 2)); load(); }; $('nx').onclick = () => { from = add(from, Math.round(days / 2)); load(); }; $('td').onclick = () => { from = home(); load(); };
+  $('z').onchange = e => { days = +e.target.value; LS('days', days); from = home(); load(); }; $('b').onchange = e => { bad = e.target.checked; if (D) draw(); }; $('q').oninput = e => { q = e.target.value.trim().toLowerCase(); if (D) draw(); };
+
+  // Ziehen mit der Maus, ein Klick ohne Bewegung öffnet das Projektblatt
+  let drag = null, skip = false;
+  $('out').addEventListener('pointerdown', e => { const b = e.target.closest('.dp-b.mv'); if (!b || e.button || e.pointerType === 'touch') return; drag = { b, x: e.clientX, w: b.parentElement.clientWidth / days, n: 0 }; b.setPointerCapture(e.pointerId); });
+  $('out').addEventListener('pointermove', e => { if (!drag) return; const n = Math.round((e.clientX - drag.x) / drag.w); if (Math.abs(e.clientX - drag.x) > 4) drag.b.classList.add('drag'); if (n !== drag.n) { drag.n = n; drag.b.style.transform = `translateX(${n * drag.w}px)`; drag.b.textContent = nice(add(drag.b.dataset.s, n)); } });
+  const drop = () => { if (!drag) return; const d = drag; drag = null; skip = d.b.classList.contains('drag'); if (skip) setTimeout(() => { skip = false; }, 50); if (d.n) moveDlg(d.b.dataset.p, add(d.b.dataset.s, d.n)); else if (skip) draw(); };
+  $('out').addEventListener('pointerup', drop); $('out').addEventListener('pointercancel', () => { if (drag) { drag = null; draw(); } });
+  $('out').addEventListener('click', e => { if (skip) return; const b = e.target.closest('.dp-b'); if (!b) return; if (b.dataset.p) sheet(b.dataset.p); else location.href = '/item-detail.html?id=' + encodeURIComponent(b.dataset.i); });
+
+  async function sheet(id) {
+    let P; try { P = await api.get(`/api/projects/${id}/dispo`); } catch (e) { return showToast(e.message, 'error'); }
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title" style="overflow-wrap:anywhere">${esc(P.name)}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-body"><div>${esc(span(P))}</div><div id="pr"></div></div><div class="modal-footer">${may && !P.done ? '<button type="button" class="btn btn-secondary" id="mv">Verschieben</button>' : ''}<a class="btn btn-primary" href="/project-detail.html?id=${esc(P.id)}">Projekt öffnen</a></div>`);
+    const show = () => { m.querySelector('#pr').innerHTML = P.done ? '<div class="dp-p muted">Abgeschlossen.</div>' : P.problems.length ? P.problems.map(x => `<div class="dp-p"><b>${esc(x.name)}</b><div>${esc(x.label.charAt(0).toUpperCase() + x.label.slice(1))}</div>${x.twin && may ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;white-space:normal;height:auto" data-w="${esc(x.item_id)}">Freies Stück nehmen: ${esc(x.twin.name)}</button>` : ''}</div>`).join('') : '<div class="dp-p muted">Alles frei, keine Überschneidungen.</div>'; };
+    show(); m.addEventListener('click', async e => { const w = e.target.closest('[data-w]'); if (!w) return; w.disabled = true; try { P = await api.post(`/api/projects/${id}/swap`, { item_id: w.dataset.w }); show(); showToast('Getauscht', 'success'); load(); } catch (x) { showToast(x.message, 'error'); w.disabled = false; } });
+    const b = m.querySelector('#mv'); if (b) b.onclick = () => { close(); moveDlg(id, P.s); };
+  }
+  async function moveDlg(id, start) {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Projekt verschieben</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-body"><div class="form-group"><label class="form-label" for="ms">Neuer Beginn</label><input class="form-input" type="date" id="ms" value="${esc(start)}"></div><div id="mp" aria-live="polite" style="margin-top:12px"></div></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="mo" disabled>Verschieben</button></div>`), i = m.querySelector('#ms'), o = m.querySelector('#mo'), box = m.querySelector('#mp'); let V = null, n = 0;
+    const t = setInterval(() => { if (!m.isConnected) { clearInterval(t); if (D && !m.done) draw(); } }, 250), ul = L => `<ul style="margin:4px 0 0;padding-left:18px">${L.slice(0, 8).map(x => `<li>${esc(x)}</li>`).join('')}${L.length > 8 ? `<li>und ${L.length - 8} weitere</li>` : ''}</ul>`;
+    const look = async () => { const k = ++n; V = null; o.disabled = true; if (!i.value) { box.innerHTML = ''; return; } let v; try { v = await api.get(`/api/projects/${id}/move?start=${i.value}`); } catch (e) { if (k === n) box.innerHTML = `<div class="notice notice-danger">${esc(e.message)}</div>`; return; } if (k !== n) return; V = v; o.disabled = !v.delta;
+      box.innerHTML = !v.delta ? `<div class="muted">Bisher: ${esc(span(v.old))}. Wähle den neuen Beginn.</div>` : `<div><b>${esc(v.name)}</b><br>${esc(span(v.old))}<br><b>neu: ${esc(span(v))}</b> (${Math.abs(v.delta) === 1 ? '1 Tag' : Math.abs(v.delta) + ' Tage'} ${v.delta > 0 ? 'später' : 'früher'})</div>
+        ${v.neu.length ? `<div class="notice notice-warning" style="margin-top:12px"><b>Am neuen Termin nicht frei</b>${ul(v.neu)}</div>` : `<div class="notice notice-success" style="margin-top:12px">Keine neuen Überschneidungen beim Equipment.${v.solved ? (v.solved === 1 ? ' Ein bisheriges Problem löst sich.' : ` ${v.solved} bisherige Probleme lösen sich.`) : ''}</div>`}${v.stay ? `<div class="dp-p muted">${v.stay === 1 ? 'Ein bisheriges Problem bleibt.' : `${v.stay} bisherige Probleme bleiben.`}</div>` : ''}
+        ${v.moves.length ? `<div class="dp-p">Wandert mit: ${v.moves.map(x => `${x.n} ${esc(x.label)}`).join(', ')}.</div>` : ''}${v.again ? `<div class="dp-p">${v.again === 1 ? 'Eine Zusage gilt für den alten Tag und wird neu angefragt.' : `${v.again} Zusagen von Helfern gelten für den alten Tag und werden neu angefragt.`}</div>` : ''}${v.away.length ? `<div class="dp-p">Dann abwesend: ${esc(v.away.join(', '))}</div>` : ''}${v.same.length ? `<div class="dp-p">Zur gleichen Zeit: ${esc(v.same.join(', '))}</div>` : ''}${v.warn.map(x => `<div class="dp-p" style="color:var(--orange-text)">${esc(x)}</div>`).join('')}`; };
+    i.addEventListener('change', look); look();
+    o.onclick = async () => { if (!V) return; o.disabled = true; try { await api.post(`/api/projects/${id}/move`, { start: V.s, from: V.old.s }); m.done = true; close(); showToast('Projekt verschoben', 'success'); load(); } catch (e) { showToast(e.message, 'error'); o.disabled = false; } };
+  }
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (D && !drag) draw(); }, 150); });
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Karte – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:1400px">
+    <div class="breadcrumb"><a href="/projects.html" data-up>Projekte</a><span class="breadcrumb-sep">›</span><a id="bc-p" href="#" data-up>Projekt</a><span class="breadcrumb-sep">›</span><span class="breadcrumb-current" id="bc-d">Karte</span></div>
+    <div class="topbar">
+      <div style="min-width:0;flex:1"><input class="form-input" id="m-title" aria-label="Name der Karte" style="font-size:20px;font-weight:600;max-width:520px"></div>
+      <div class="topbar-actions">
+        <span class="text-muted" id="m-save" style="font-size:13px"></span>
+        <select class="form-input" id="ex-scope" aria-label="Exportumfang" style="width:auto;height:36px"></select>
+        <button class="btn btn-secondary" id="b-png">PNG</button>
+        <button class="btn btn-secondary" id="b-jpg">JPEG</button>
+        <button class="btn btn-primary" id="b-pdf">PDF</button>
+      </div>
+    </div>
+    <div id="mp-wrap"><div class="loading-overlay"><div class="loading-spinner"></div> Lädt …</div></div>
+  </main>
+</div>
+<script src="/js/brand.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/map-symbols.js"></script>
+<script>
+  initSidebar('projects');
+  const mapId = new URLSearchParams(location.search).get('id');
+  const T = 256, W0 = 1200, H0 = 760;
+  let hoverSnap = null, wheelAcc = 0, wheelAt = 0, brand = null, curSym = 'barrier', rec = null, st = null, dirtyT = null, prevT = null, hist = [], sel = null, tool = 'sel', draft = null, cur = { color: '#1a9e4b', dash: false, w: 5, arrow: true }, hover = null;
+  const PAL = ['#1a9e4b', '#0a60d8', '#d33a2c', '#ff9500', '#7a3fc4', '#111111'];
+  const KINDS = { route: ['Umzugsstrecke', '#1a9e4b', false, true, 5], divert: ['Umleitung', '#0a60d8', true, true, 4], rescue: ['Rettungsweg', '#d33a2c', true, false, 4], barrier: ['Absperrung', '#111111', false, false, 7] };
+  const uidn = () => Math.random().toString(36).slice(2, 9);
+  const world = (lat, lon, z) => { const n = T * 2 ** z, r = lat * Math.PI / 180; return { x: (lon + 180) / 360 * n, y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n }; };
+  const geo = (x, y, z) => { const n = T * 2 ** z; return { lon: x / n * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI }; };
+  const R = 6371008.8, rad = d => d * Math.PI / 180;
+  const lenM = (p) => { let t = 0; for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], dl = rad(b.lat - a.lat), dn = rad(b.lon - a.lon), h = Math.sin(dl / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dn / 2) ** 2; t += 2 * R * Math.asin(Math.sqrt(h)); } return t; };
+  const areaM = (p) => { if (p.length < 3) return 0; const k = Math.cos(rad(p.reduce((a, q) => a + q.lat, 0) / p.length)); const xy = p.map(q => [rad(q.lon) * R * k, rad(q.lat) * R]); let a = 0; for (let i = 0; i < xy.length; i++) { const [x1, y1] = xy[i], [x2, y2] = xy[(i + 1) % xy.length]; a += x1 * y2 - x2 * y1; } return Math.abs(a) / 2; };
+  const fM = m => m >= 1000 ? (m / 1000).toFixed(2).replace('.', ',') + ' km' : Math.round(m) + ' m';
+  const fA = a => a >= 10000 ? (a / 10000).toFixed(2).replace('.', ',') + ' ha' : Math.round(a) + ' m²';
+  const gid = i => document.getElementById(i);
+  const layerOf = id => st.layers.find(l => l.id === id);
+  let layerOnly = null;
+  const visible = it => { if (layerOnly && it.layer !== layerOnly) return false; const l = layerOf(it.layer); return !l || l.visible; };
+
+  // ── Kacheln ──
+  const tiles = new Map();
+  function tileP(z, x, y) { const k = z + '/' + x + '/' + y; if (tiles.has(k)) return tiles.get(k).p;
+    const e = { img: null, p: null }; tiles.set(k, e);
+    e.p = fetch('/api/studio/tile/' + k, { headers: getAuthHeader() }).then(r => r.ok ? r.blob() : Promise.reject()).then(bl => new Promise(ok => { const i = new Image(); i.onload = () => { e.img = i; ok(i); }; i.onerror = () => ok(null); i.src = URL.createObjectURL(bl); })).catch(() => null);
+    e.p.then(() => schedule()); return e.p; }
+  const tileImg = (z, x, y) => { tileP(z, x, y); return tiles.get(z + '/' + x + '/' + y).img; };
+
+  // ── Zeichnen ──
+  let cv, cx, W = W0, H = H0, raf = 0;
+  const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+  function paint(ctx, v, w, h, o) {
+    const c = world(v.lat, v.lon, v.z), x0 = c.x - w / 2, y0 = c.y - h / 2, n = 2 ** v.z;
+    ctx.fillStyle = '#e8e8e8'; ctx.fillRect(0, 0, w, h);
+    const hi = o.hi || 0, tp = T / 2 ** hi, nk = n * 2 ** hi;
+    for (let ty = Math.floor(y0 / tp); ty <= Math.floor((y0 + h) / tp); ty++) for (let tx = Math.floor(x0 / tp); tx <= Math.floor((x0 + w) / tp); tx++) {
+      if (ty < 0 || ty >= nk) continue; const tix = ((tx % nk) + nk) % nk; const im = o.sync ? tiles.get((v.z + hi) + '/' + tix + '/' + ty)?.img : tileImg(v.z + hi, tix, ty); if (im) ctx.drawImage(im, tx * tp - x0, ty * tp - y0, tp + (hi ? .6 : 0), tp + (hi ? .6 : 0)); }
+    const P = (p) => { const q = world(p.lat, p.lon, v.z); return { x: q.x - x0, y: q.y - y0 }; };
+    const mpp = 156543.03 * Math.cos(v.lat * Math.PI / 180) / n;
+    const label = (txt, x, y, col) => { ctx.font = '600 14px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineJoin = 'round'; ctx.strokeText(txt, x, y); ctx.fillStyle = col || '#111'; ctx.fillText(txt, x, y); };
+    let pn = 0;
+    const path = (pts, close) => { ctx.beginPath(); pts.forEach((p, i) => { const q = P(p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); if (close) ctx.closePath(); };
+    const items = st.items.filter(visible);
+    items.forEach(it => {
+      if (it.t === 'pin') pn++;
+      const on = !o.out && sel === it.id;
+      if (it.t === 'area') { path(it.pts, true); ctx.fillStyle = hexA(it.color, .22); ctx.fill(); ctx.lineWidth = on ? 4 : 2.5; ctx.strokeStyle = it.color; ctx.setLineDash(it.dash ? [10, 7] : []); ctx.stroke(); ctx.setLineDash([]); }
+      else if (it.t === 'line') {
+        if (on) { path(it.pts); ctx.lineWidth = it.w + 6; ctx.strokeStyle = 'rgba(10,96,216,.35)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
+        path(it.pts); ctx.lineWidth = it.w; ctx.strokeStyle = it.color; ctx.lineCap = it.dash ? 'butt' : 'round'; ctx.lineJoin = 'round'; ctx.setLineDash(it.dash ? [it.w * 2.4, it.w * 1.6] : []); ctx.stroke(); ctx.setLineDash([]);
+        if (it.arrow) arrows(ctx, it, P, it.pts); }
+      else if (it.t === 'circle') { const q = P(it.pts[0]), rp = it.r / mpp; ctx.beginPath(); ctx.arc(q.x, q.y, rp, 0, 7); ctx.fillStyle = hexA(it.color, .14); ctx.fill(); ctx.lineWidth = on ? 4 : 2.5; ctx.strokeStyle = it.color; ctx.setLineDash(it.dash ? [10, 7] : []); ctx.stroke(); ctx.setLineDash([]); }
+      else if (it.t === 'sym') drawSym(ctx, it, P(it.pts[0]), on);
+      else if (it.t === 'pin') { const q = P(it.pts[0]); ctx.beginPath(); ctx.arc(q.x, q.y, 14, 0, 7); ctx.fillStyle = it.color; ctx.fill(); ctx.lineWidth = on ? 4 : 3; ctx.strokeStyle = on ? '#0a60d8' : '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.font = '700 15px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(pn), q.x, q.y + 1); it._n = pn; }
+    });
+    // Beschriftungen
+    items.forEach(it => {
+      if (it.t === 'line') { const m = mid(it.pts, v.z, P); const txt = [it.label, fM(lenM(it.pts))].filter(Boolean).join(' · '); label(txt, m.x, m.y - it.w - 9, it.color); }
+      else if (it.t === 'area') { const c = cen(it.pts, P); label([it.label, fA(areaM(it.pts))].filter(Boolean).join(' · '), c.x, c.y, '#111'); }
+      else if (it.t === 'circle') { const q = P(it.pts[0]); label([it.label, 'r ' + Math.round(it.r) + ' m'].filter(Boolean).join(' · '), q.x, q.y, '#111'); }
+      else if (it.t === 'text') { const q = P(it.pts[0]); label(it.label || 'Text', q.x, q.y, it.color); if (!o.out && sel === it.id) { ctx.strokeStyle = '#0a60d8'; ctx.lineWidth = 2; ctx.strokeRect(q.x - 44, q.y - 14, 88, 28); } }
+      else if (it.t === 'sym' && it.label) { const q = P(it.pts[0]); label(it.label, q.x, q.y + symBox(SY(it.sym), it.scale || 1).h / 2 + 13, '#111'); }
+      else if (it.t === 'pin' && it.label) { const q = P(it.pts[0]); label(it.label, q.x, q.y - 26, '#111'); }
+    });
+    if (!o.out) {
+      const s = st.items.find(i => i.id === sel); if (s && (s.t === 'line' || s.t === 'area') && visible(s)) s.pts.forEach(p => { const q = P(p); ctx.beginPath(); ctx.arc(q.x, q.y, 6, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#0a60d8'; ctx.stroke(); });
+      if (draft) { const pts = draft.pts.concat(hover ? [hover] : []); if (pts.length) { path(pts, false); ctx.lineWidth = 3; ctx.strokeStyle = draft.color; ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
+        draft.pts.forEach((p, i) => { const q = P(p); ctx.beginPath(); ctx.arc(q.x, q.y, i === 0 && draft.t === 'area' ? 8 : 5, 0, 7); ctx.fillStyle = draft.color; ctx.fill(); if (i === 0 && draft.t === 'area') { ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); } });
+        if (hoverSnap && hoverSnap.g) { const q = P(hoverSnap.g); ctx.beginPath(); ctx.arc(q.x, q.y, hoverSnap.close ? 14 : 9, 0, 7); ctx.lineWidth = 3; ctx.strokeStyle = hoverSnap.close ? '#1a9e4b' : '#0a60d8'; ctx.stroke(); if (hoverSnap.close) { ctx.fillStyle = hexA('#1a9e4b', .25); ctx.fill(); } }
+        if (pts.length > 1) { const m = pts[pts.length - 1], q = P(m); const txt = draft.t === 'area' && pts.length > 2 ? fA(areaM(pts)) : fM(lenM(pts)); label(txt, q.x + 40, q.y - 18, '#111'); } } }
+    }
+    if (o.out) { const nx = w - 34, ny = 38; ctx.save(); ctx.translate(nx, ny); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(0, 0, 24, 0, 7); ctx.fill(); ctx.strokeStyle = '#333'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#111'; ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(7, 7); ctx.lineTo(0, 2); ctx.lineTo(-7, 7); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(7, 7); ctx.lineTo(0, -17); ctx.closePath(); ctx.fillStyle = '#9aa0a8'; ctx.fill();
+      ctx.fillStyle = '#111'; ctx.font = '700 12px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', 0, 16.5); ctx.restore(); }
+    // Maßstab und Quelle
+    const nice = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000]; const tgt = 130 * mpp; const sm = nice.filter(x => x <= tgt).pop() || 10; const sw = sm / mpp;
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(10, h - 44, sw + 24, 34); ctx.strokeStyle = '#111'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(22, h - 22); ctx.lineTo(22, h - 16); ctx.lineTo(22 + sw, h - 16); ctx.lineTo(22 + sw, h - 22); ctx.stroke();
+    ctx.fillStyle = '#111'; ctx.font = '12px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(fM(sm), 22, h - 28);
+    const cr = '© OpenStreetMap-Mitwirkende'; ctx.font = '12px sans-serif'; ctx.textAlign = 'right'; const cw = ctx.measureText(cr).width; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(w - cw - 14, h - 22, cw + 14, 22); ctx.fillStyle = '#333'; ctx.fillText(cr, w - 7, h - 7);
+  }
+  const SY = (k) => MAP_SYMBOLS.find(x => x.k === k) || MAP_SYMBOLS[MAP_SYMBOLS.length - 1];
+  const symImgs = new Map();
+  const symUrl = (d) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${d.vb[0]} ${d.vb[1]}" width="${d.vb[0] * 4}" height="${d.vb[1] * 4}">${d.s}</svg>`);
+  const loadSyms = () => Promise.all(MAP_SYMBOLS.map(d => new Promise(ok => { const i = new Image(); i.onload = () => { symImgs.set(d.k, i); ok(); }; i.onerror = () => ok(); i.src = symUrl(d); })));
+  const symBox = (d, sc = 1) => { const f = d.px * sc / Math.max(d.vb[0], d.vb[1]); return { w: d.vb[0] * f, h: d.vb[1] * f }; };
+  function drawSym(ctx, it, q, on) { const d = SY(it.sym), im = symImgs.get(d.k), b = symBox(d, it.scale || 1);
+    ctx.save(); ctx.translate(q.x, q.y); if (d.rot) ctx.rotate((it.rot || 0) * Math.PI / 180);
+    if (on) { ctx.strokeStyle = '#0a60d8'; ctx.lineWidth = 3; ctx.setLineDash([5, 3]); ctx.strokeRect(-b.w / 2 - 4, -b.h / 2 - 4, b.w + 8, b.h + 8); ctx.setLineDash([]); }
+    ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 1;
+    if (im) ctx.drawImage(im, -b.w / 2, -b.h / 2, b.w, b.h); else { ctx.fillStyle = d.c; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); }
+    ctx.restore(); }
+  const symSvg = (d, z = 30) => { const m = Math.max(d.vb[0], d.vb[1]); return `<svg viewBox="0 0 ${d.vb[0]} ${d.vb[1]}" width="${d.vb[0] / m * z}" height="${d.vb[1] / m * z}" aria-hidden="true">${d.s}</svg>`; };
+  function hexA(h, a) { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+  function mid(pts, z, P) { const q = pts.map(P); let tot = 0; const seg = []; for (let i = 1; i < q.length; i++) { const d = Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y); seg.push(d); tot += d; } let h = tot / 2; for (let i = 0; i < seg.length; i++) { if (h <= seg[i] || i === seg.length - 1) { const t = seg[i] ? Math.min(1, h / seg[i]) : 0; return { x: q[i].x + (q[i + 1].x - q[i].x) * t, y: q[i].y + (q[i + 1].y - q[i].y) * t }; } h -= seg[i]; } return q[0]; }
+  function cen(pts, P) { const q = pts.map(P); return { x: q.reduce((a, p) => a + p.x, 0) / q.length, y: q.reduce((a, p) => a + p.y, 0) / q.length }; }
+  function arrows(ctx, it, P, pts) { const q = pts.map(P); const step = 90; ctx.fillStyle = it.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+    let acc = step / 2; for (let i = 1; i < q.length; i++) { const dx = q[i].x - q[i - 1].x, dy = q[i].y - q[i - 1].y, d = Math.hypot(dx, dy); if (!d) continue; const a = Math.atan2(dy, dx); let pos = acc; while (pos < d) { const x = q[i - 1].x + dx * pos / d, y = q[i - 1].y + dy * pos / d, s = 6 + it.w; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath(); ctx.moveTo(s, 0); ctx.lineTo(-s * .7, -s * .8); ctx.lineTo(-s * .7, s * .8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); pos += step; } acc = pos - d; } }
+  function draw() { if (!cx) return; paint(cx, st.view, W, H, {}); }
+
+  // ── Hilfen zu Koordinaten und Treffern ──
+  const toXY = (p, v = st.view) => { const c = world(v.lat, v.lon, v.z), q = world(p.lat, p.lon, v.z); return { x: q.x - c.x + W / 2, y: q.y - c.y + H / 2 }; };
+  const toGeo = (x, y) => { const c = world(st.view.lat, st.view.lon, st.view.z); return geo(c.x + x - W / 2, c.y + y - H / 2, st.view.z); };
+  const segD = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy; let t = l ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / l : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+  const inPoly = (p, q) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i].y > p.y) !== (q[j].y > p.y) && p.x < (q[j].x - q[i].x) * (p.y - q[i].y) / (q[j].y - q[i].y) + q[i].x) c = !c; return c; };
+  function hit(p) {
+    const mpp = 156543.03 * Math.cos(st.view.lat * Math.PI / 180) / 2 ** st.view.z;
+    const list = st.items.filter(visible).slice().reverse();
+    for (const it of list) { const q = it.pts.map(x => toXY(x));
+      if (it.t === 'pin' && Math.hypot(p.x - q[0].x, p.y - q[0].y) < 18) return it;
+      if (it.t === 'sym' && Math.hypot(p.x - q[0].x, p.y - q[0].y) < symBox(SY(it.sym), it.scale || 1).w / 2 + 3) return it;
+      if (it.t === 'text' && Math.abs(p.x - q[0].x) < 50 && Math.abs(p.y - q[0].y) < 16) return it;
+      if (it.t === 'line' && q.some((a, i) => i && segD(p, q[i - 1], a) < Math.max(8, it.w / 2 + 4))) return it; }
+    for (const it of list) { const q = it.pts.map(x => toXY(x));
+      if (it.t === 'circle' && Math.hypot(p.x - q[0].x, p.y - q[0].y) < it.r / mpp) return it;
+      if (it.t === 'area' && inPoly(p, q)) return it; }
+    return null; }
+  function snapG(p) {
+    if (draft && draft.t === 'area' && draft.pts.length >= 3) { const q = toXY(draft.pts[0]); if (Math.hypot(p.x - q.x, p.y - q.y) < 18) return { g: draft.pts[0], close: true }; }
+    for (const it of st.items.filter(visible)) if (it.t === 'line' || it.t === 'area') for (const v of it.pts) { const q = toXY(v); if (Math.hypot(p.x - q.x, p.y - q.y) < 10) return { g: { lat: v.lat, lon: v.lon }, vertex: true }; }
+    return { g: toGeo(p.x, p.y) };
+  }
+  const vertexAt = (it, p) => it.pts.findIndex(x => { const q = toXY(x); return Math.hypot(p.x - q.x, p.y - q.y) < 10; });
+
+  // ── Zustand ──
+  const snap = () => { hist.push(JSON.stringify(st)); if (hist.length > 60) hist.shift(); };
+  function undo() { if (!hist.length) return; st = JSON.parse(hist.pop()); if (!st.items.some(i => i.id === sel)) sel = null; changed(false); panel(); }
+  function changed(record = true) { if (typeof material === 'function' && gid('mat')) material(); if (typeof legendUI === 'function') legendUI(); gid('m-save').textContent = 'Ungespeichert …'; clearTimeout(dirtyT); dirtyT = setTimeout(() => save(), 1200); clearTimeout(prevT); prevT = setTimeout(() => preview(), 5000); schedule(); }
+  async function save() { clearTimeout(dirtyT); dirtyT = null; try { await api.put('/api/studio/maps/' + mapId, { title: gid('m-title').value, state: st }); gid('m-save').textContent = 'Gespeichert'; } catch (e) { gid('m-save').textContent = 'Fehler beim Speichern'; showToast(e.message, 'error'); } }
+
+  function fitView(w, h) { const pts = st.items.filter(visible).flatMap(i => i.t === 'circle' ? circleBox(i) : i.pts); if (!pts.length) return { ...st.view };
+    const la = pts.map(p => p.lat), lo = pts.map(p => p.lon); const cla = (Math.min(...la) + Math.max(...la)) / 2, clo = (Math.min(...lo) + Math.max(...lo)) / 2;
+    for (let z = 17; z >= 1; z--) { const a = world(Math.max(...la), Math.min(...lo), z), b = world(Math.min(...la), Math.max(...lo), z); if (z <= 17 && b.x - a.x <= w * .7 && b.y - a.y <= h * .7) return { lat: cla, lon: clo, z }; } return { lat: cla, lon: clo, z: 1 }; }
+  const circleBox = (i) => { const d = i.r / 111320, dl = d / Math.cos(rad(i.pts[0].lat)); return [{ lat: i.pts[0].lat + d, lon: i.pts[0].lon + dl }, { lat: i.pts[0].lat - d, lon: i.pts[0].lon - dl }]; };
+  async function loadTiles(v, w, h, hi = 0) { const c = world(v.lat, v.lon, v.z), tp = T / 2 ** hi, nk = 2 ** (v.z + hi); const ps = [];
+    for (let ty = Math.floor((c.y - h / 2) / tp); ty <= Math.floor((c.y + h / 2) / tp); ty++) for (let tx = Math.floor((c.x - w / 2) / tp); tx <= Math.floor((c.x + w / 2) / tp); tx++) if (ty >= 0 && ty < nk) ps.push(tileP(v.z + hi, ((tx % nk) + nk) % nk, ty));
+    await Promise.race([Promise.all(ps), new Promise(r => setTimeout(r, 25000))]); }
+  async function render(w, h) { const v = fitView(w, h); await loadTiles(v, w, h); const oc = document.createElement('canvas'); oc.width = w; oc.height = h; paint(oc.getContext('2d'), v, w, h, { out: true, sync: true });
+    return new Promise(r => oc.toBlob(r, 'image/png')); }
+  async function preview() { clearTimeout(prevT); if (dirtyT) await save(); try { const bl = await render(1600, 1000); const fd = new FormData(); fd.append('file', bl, 'k.png'); await api.upload('/api/studio/maps/' + mapId + '/preview', fd); } catch (e) {} }
+
+  // ── Legende ──
+  const KIND_BY_COLOR = { '#1a9e4b': 'Umzugsstrecke', '#0a60d8': 'Umleitung', '#d33a2c': 'Rettungsweg', '#111111': 'Absperrung' };
+  function legendEntries() {
+    const lg = st.legend || {}, map = new Map(), out = []; let pn = 0;
+    const get = (key, init) => { if (!map.has(key)) { const e = Object.assign({ key }, init); map.set(key, e); out.push(e); } return map.get(key); };
+    st.items.filter(visible).forEach(it => {
+      if (it.t === 'line') { const e = get('L' + it.color + (it.dash ? 'd' : 's'), { kind: 'line', color: it.color, dash: it.dash, def: KIND_BY_COLOR[it.color] || 'Strecke', len: 0 }); e.len += lenM(it.pts); }
+      else if (it.t === 'area') { const e = get('A' + it.color, { kind: 'area', color: it.color, def: 'Fläche', area: 0 }); e.area += areaM(it.pts); }
+      else if (it.t === 'circle') get('C' + it.color, { kind: 'circle', color: it.color, def: 'Radius' });
+      else if (it.t === 'pin') { pn++; get('P' + it.id, { kind: 'pin', color: it.color, def: pn + ' ' + (it.label || 'Markierung') }); }
+      else if (it.t === 'sym') { const e = get('S' + it.sym, { kind: 'sym', sym: it.sym, color: SY(it.sym).c, def: SY(it.sym).n, count: 0 }); e.count++; } });
+    out.forEach(e => { if (e.kind === 'line') e.def += ' · ' + fM(e.len); if (e.kind === 'area') e.def += ' · ' + fA(e.area); });
+    (lg.extra || []).forEach(x => out.push({ key: 'X' + x.id, kind: 'extra', xid: x.id, color: x.color, def: x.label }));
+    out.forEach(e => { e.label = e.kind === 'extra' ? e.def : ((lg.names || {})[e.key] ?? e.def); e.shown = !(lg.hide || []).includes(e.key); });
+    return out;
+  }
+  const legIcon = (e) => e.kind === 'sym' ? symSvg(SY(e.sym), 22) : e.kind === 'line' ? `<svg width="24" height="12"><path d="M1 6h22" stroke="${e.color}" stroke-width="4" stroke-linecap="round" ${e.dash ? 'stroke-dasharray="6 4"' : ''}/></svg>` : e.kind === 'circle' ? `<svg width="22" height="22"><circle cx="11" cy="11" r="8.5" fill="${hexA(e.color, .2)}" stroke="${e.color}" stroke-width="2.4"/></svg>` : e.kind === 'pin' ? `<svg width="22" height="22"><circle cx="11" cy="11" r="8" fill="${e.color}" stroke="#fff" stroke-width="2"/></svg>` : `<svg width="22" height="16"><rect x="1.5" y="1.5" width="19" height="13" rx="2" fill="${hexA(e.color, .25)}" stroke="${e.color}" stroke-width="2.2"/></svg>`;
+  let legSig = '';
+  function legendUI(force) {
+    const el = gid('leg'); if (!el || !st) return; const lg = st.legend = st.legend || { on: true, hide: [], names: {}, extra: [] }; lg.hide = lg.hide || []; lg.names = lg.names || {}; lg.extra = lg.extra || [];
+    const es = legendEntries(), sig = es.map(e => e.key + '/' + (e.count || '')).join('|') + '#' + lg.extra.map(x => x.id).join(','); if (!force && sig === legSig) return; legSig = sig;
+    el.innerHTML = `<label class="mp-chk" style="margin-top:0"><input type="checkbox" id="lg-on" ${lg.on !== false ? 'checked' : ''}> Legende im Export zeigen</label>` +
+      (es.length ? es.map(e => `<div class="mp-row"><input type="checkbox" data-lh="${esc(e.key)}" ${e.shown ? 'checked' : ''} aria-label="Eintrag zeigen"><span class="mp-lgi">${legIcon(e)}</span>${e.count ? `<span class="text-muted" style="font-size:12px;min-width:24px">${e.count}×</span>` : ''}<input class="form-input" data-lt="${esc(e.key)}" value="${esc(e.label)}" style="flex:1;min-width:0;height:30px">${e.kind === 'extra' ? `<input type="color" data-lc="${e.xid}" value="${e.color}" style="width:28px;height:28px;padding:0;border:0;background:none"><button class="btn btn-ghost btn-sm" data-lx="${e.xid}" aria-label="Eintrag löschen">×</button>` : ''}</div>`).join('') : '<p class="text-muted" style="margin:6px 0;font-size:13px">Die Legende füllt sich, sobald du etwas zeichnest.</p>') +
+      `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn btn-ghost btn-sm" id="lg-add">+ Eintrag</button><button class="btn btn-ghost btn-sm" id="lg-reset">Zurücksetzen</button></div>`;
+    gid('lg-on').addEventListener('change', e => { lg.on = e.target.checked; changed(); });
+    el.querySelectorAll('[data-lh]').forEach(c => c.addEventListener('change', () => { lg.hide = c.checked ? lg.hide.filter(k => k !== c.dataset.lh) : [...lg.hide, c.dataset.lh]; changed(); }));
+    el.querySelectorAll('[data-lt]').forEach(c => c.addEventListener('input', () => { const k = c.dataset.lt; if (k[0] === 'X') { const x = lg.extra.find(z => 'X' + z.id === k); if (x) x.label = c.value; } else { const e = es.find(z => z.key === k); if (c.value === '' || c.value === (e && e.def)) delete lg.names[k]; else lg.names[k] = c.value; } changed(); }));
+    el.querySelectorAll('[data-lc]').forEach(c => c.addEventListener('input', () => { const x = lg.extra.find(z => z.id === c.dataset.lc); if (x) x.color = c.value; changed(); }));
+    el.querySelectorAll('[data-lx]').forEach(c => c.addEventListener('click', () => { lg.extra = lg.extra.filter(z => z.id !== c.dataset.lx); changed(); legendUI(true); }));
+    gid('lg-add').addEventListener('click', () => { lg.extra.push({ id: uidn(), label: 'Neuer Eintrag', color: '#888888' }); changed(); legendUI(true); });
+    gid('lg-reset').addEventListener('click', () => { st.legend = { on: true, hide: [], names: {}, extra: [] }; changed(); legendUI(true); });
+  }
+
+  // ── Blatt für Export (Überschrift, Logo, Nordpfeil, Maßstab, Hinweis) ──
+  const todayDe = () => new Date().toLocaleDateString('de-DE');
+  const defDisc = () => `Planungsunterlage zur Veranstaltungsvorbereitung. Alle Angaben ohne Gewähr; Lage, Maße und Symbole sind schematisch dargestellt und ersetzen weder eine verkehrsrechtliche Anordnung noch behördliche Genehmigungen oder die Abstimmung mit Polizei, Feuerwehr und Rettungsdienst. Kartendaten © OpenStreetMap-Mitwirkende (ODbL, openstreetmap.org/copyright). Urheber- und Nutzungsrechte: © ${new Date().getFullYear()} ${(st.sheet && st.sheet.by) || (brand && brand.by) || 'Ersteller'}. Vervielfältigung und Weitergabe nur mit Zustimmung des Erstellers und nur für den vereinbarten Zweck.`;
+  function sheetUI() {
+    const el = gid('sheet'); if (!el) return; const sh = st.sheet = st.sheet || { sub: '', by: '', disc: '' };
+    el.innerHTML = `<label class="form-label" style="margin-top:0">Untertitel</label><input class="form-input" id="sh-sub" value="${esc(sh.sub || '')}" placeholder="z. B. Faschingsumzug 2027, Stand Entwurf">
+      <label class="form-label">Erstellt von</label><input class="form-input" id="sh-by" value="${esc(sh.by || '')}" placeholder="${esc((brand && brand.by) || '')}">
+      <label class="form-label">Hinweis und Nutzungsrechte (Fußzeile)</label><textarea class="form-input" id="sh-disc" rows="6" style="font-size:12px">${esc(sh.disc || defDisc())}</textarea>
+      <div style="display:flex;justify-content:space-between;margin-top:4px"><span class="form-hint">Titel, Logo, Nordpfeil und Maßstab sind immer dabei.</span><button class="btn btn-ghost btn-sm" id="sh-reset">Standardtext</button></div>`;
+    gid('sh-sub').addEventListener('input', e => { sh.sub = e.target.value; changed(); });
+    gid('sh-by').addEventListener('input', e => { sh.by = e.target.value; changed(); });
+    gid('sh-disc').addEventListener('input', e => { sh.disc = e.target.value === defDisc() ? '' : e.target.value; changed(); });
+    gid('sh-reset').addEventListener('click', () => { sh.disc = ''; gid('sh-disc').value = defDisc(); changed(); });
+  }
+  const wrapLines = (g, text, maxW) => { const out = []; String(text).split('\n').forEach(par => { let line = ''; par.split(/\s+/).forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; }); out.push(line); }); return out; };
+  async function composeSheet(mime) {
+    const Wl = 1123, Hl = 794, M = 30, S = 2.5, head = 82, foot = 78, lg = st.legend || {};
+    const c = document.createElement('canvas'); c.width = Wl * S; c.height = Hl * S; const g = c.getContext('2d'); g.scale(S, S); g.fillStyle = '#fff'; g.fillRect(0, 0, Wl, Hl);
+    const sh = st.sheet || {}, title = (gid('m-title').value || 'Karte') + (layerOnly ? ' – ' + (layerOf(layerOnly) || {}).name : ''), es = lg.on === false ? [] : legendEntries().filter(e => e.shown);
+    g.textBaseline = 'top';
+    // Kopf: Logo, Titel, Untertitel, Datum
+    let x = M; if (brand && brand.logoImg) { const li = brand.logoImg, r = Math.min(160 / li.width, 44 / li.height); g.drawImage(li, M, M - 8, li.width * r, li.height * r); x = M + li.width * r + 20; }
+    g.fillStyle = '#111'; g.font = '700 24px Arial, Helvetica, sans-serif'; let tt = title; while (g.measureText(tt).width > Wl - x - M - 130 && tt.length > 4) tt = tt.slice(0, -2); g.fillText(tt === title ? tt : tt + '…', x, M - 8);
+    if (sh.sub) { g.fillStyle = '#555'; g.font = '14px Arial, Helvetica, sans-serif'; g.fillText(sh.sub, x, M + 22); }
+    g.fillStyle = '#666'; g.font = '12px Arial, Helvetica, sans-serif'; g.textAlign = 'right'; g.fillText('Stand ' + todayDe(), Wl - M, M - 4); g.textAlign = 'left';
+    g.strokeStyle = '#c9ccd1'; g.lineWidth = 1; g.beginPath(); g.moveTo(M, head - 8); g.lineTo(Wl - M, head - 8); g.stroke();
+    // Karte
+    const legW = es.length ? 232 : 0, mx = M, my = head, mw = Wl - 2 * M - (legW ? legW + 14 : 0), mh = Hl - head - foot - 4;
+    const v = fitView(mw, mh); await loadTiles(v, mw, mh, 1);
+    const mc = document.createElement('canvas'); mc.width = mw * S; mc.height = mh * S; const mg = mc.getContext('2d'); mg.scale(S, S); paint(mg, v, mw, mh, { out: true, sync: true, hi: 1 });
+    g.drawImage(mc, mx, my, mw, mh); g.strokeStyle = '#555'; g.lineWidth = 1; g.strokeRect(mx, my, mw, mh);
+    // Legende
+    if (legW) { const lx = mx + mw + 14; let y = my; g.fillStyle = '#111'; g.font = '700 14px Arial, Helvetica, sans-serif'; g.fillText('Legende', lx, y); y += 24; g.font = '11.5px Arial, Helvetica, sans-serif';
+      for (const e of es) { const label = (e.count ? e.count + ' × ' : '') + e.label; const ls = wrapLines(g, label, legW - 34), h = Math.max(22, ls.length * 14 + 6); if (y + h > my + mh) { g.fillStyle = '#777'; g.fillText('…', lx, y); break; }
+        const cy = y + 9; g.save();
+        if (e.kind === 'line') { g.strokeStyle = e.color; g.lineWidth = 4; g.lineCap = 'round'; g.setLineDash(e.dash ? [6, 4] : []); g.beginPath(); g.moveTo(lx + 1, cy); g.lineTo(lx + 23, cy); g.stroke(); }
+        else if (e.kind === 'sym') { const d = SY(e.sym), im = symImgs.get(d.k); if (im) { const m = Math.max(d.vb[0], d.vb[1]), w = d.vb[0] / m * 24, hh = d.vb[1] / m * 24; g.drawImage(im, lx + 12 - w / 2, cy - hh / 2, w, hh); } }
+        else if (e.kind === 'pin') { g.fillStyle = e.color; g.beginPath(); g.arc(lx + 11, cy, 8, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke(); }
+        else if (e.kind === 'circle') { g.fillStyle = hexA(e.color, .2); g.strokeStyle = e.color; g.lineWidth = 2.4; g.beginPath(); g.arc(lx + 11, cy, 8.5, 0, 7); g.fill(); g.stroke(); }
+        else { g.fillStyle = hexA(e.color, .25); g.strokeStyle = e.color; g.lineWidth = 2.2; g.fillRect(lx + 1, cy - 6.5, 21, 13); g.strokeRect(lx + 1, cy - 6.5, 21, 13); }
+        g.restore(); g.fillStyle = '#111'; g.textBaseline = 'top'; ls.forEach((t, i) => g.fillText(t, lx + 32, y + 2 + i * 14)); y += h; } }
+    // Fuß: Hinweis, Ersteller, Maßstab
+    const fy = Hl - foot + 6; g.strokeStyle = '#c9ccd1'; g.beginPath(); g.moveTo(M, fy - 4); g.lineTo(Wl - M, fy - 4); g.stroke();
+    g.fillStyle = '#555'; g.font = '9px Arial, Helvetica, sans-serif'; const dl = wrapLines(g, sh.disc || defDisc(), Wl - 2 * M - 250); dl.slice(0, 6).forEach((t, i) => g.fillText(t, M, fy + i * 11.5));
+    const mpp = 156543.03 * Math.cos(v.lat * Math.PI / 180) / 2 ** v.z, N0 = mpp / 0.000264583, step = N0 > 5000 ? 500 : N0 > 1500 ? 250 : N0 > 500 ? 100 : 50, N = Math.max(step, Math.round(N0 / step) * step);
+    g.font = '10.5px Arial, Helvetica, sans-serif'; g.fillStyle = '#333'; const rx = Wl - M - 235;
+    [['Erstellt von', (sh.by || (brand && brand.by) || '')], ['Maßstab', 'ca. 1 : ' + N.toLocaleString('de-DE') + ' (A4)'], ['Stand', todayDe()], ['Nordung', 'Norden oben']].forEach(([k, val], i) => { g.fillStyle = '#777'; g.fillText(k, rx, fy + i * 14); g.fillStyle = '#222'; let t = val; while (g.measureText(t).width > 150 && t.length > 4) t = t.slice(0, -2); g.fillText(t, rx + 72, fy + i * 14); });
+    // Marke als Stempel unten rechts (Wortmarke als Kontur, daher ohne Schrift identisch)
+    try { if (window.TWBrand) { const bh = 8.5, r = TWBrand.width(bh), im = new Image(), u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${r * 4}" height="${bh * 4}" viewBox="0 0 ${r} ${bh}">${TWBrand.svg(0, 0, bh, { opacity: .55 })}</svg>`); await new Promise(res => { im.onload = res; im.onerror = res; im.src = u; }); g.drawImage(im, Wl - M - r, Hl - 8 - bh, r, bh); } } catch (e) {}
+    return new Promise(r => c.toBlob(r, mime, .92));
+  }
+  const fname = () => (gid('m-title').value || 'Karte').replace(/[^\wäöüÄÖÜß .-]/g, '').trim() || 'Karte';
+  // Umfang: gesamt, eine Ebene oder jede Ebene einzeln
+  const scopeLayers = () => { const v = gid('ex-scope') ? gid('ex-scope').value : 'all'; return v === 'all' ? [null] : v === 'each' ? st.layers.filter(l => l.visible && st.items.some(i => i.layer === l.id)).map(l => l.id) : [v]; };
+  const withLayer = async (id, fn) => { layerOnly = id; try { return await fn(); } finally { layerOnly = null; } };
+  async function exportSheet(fmt) { try { showToast('Blatt wird erstellt …', 'info', 2500); if (dirtyT) await save(); const ids = scopeLayers(); if (!ids.length) return showToast('Keine Ebene mit Objekten', 'error');
+    for (const id of ids) { const bl = await withLayer(id, () => composeSheet(fmt === 'png' ? 'image/png' : 'image/jpeg')); const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = await exportName({ scope: 'map:' + mapId, ctx: fname(), art: 'Kartenblatt', after: id ? (layerOf(id).name || '') : '', ext: fmt === 'png' ? 'png' : 'jpg' }); a.click(); await new Promise(r => setTimeout(r, 400)); } } catch (e) { showToast(e.message || 'Export fehlgeschlagen', 'error'); } }
+  async function openPdf() { try { showToast('PDF wird erstellt …', 'info', 2500); if (dirtyT) await save(); await preview(); const ids = scopeLayers(); if (!ids.length) return showToast('Keine Ebene mit Objekten', 'error');
+    for (let k = 0; k < ids.length; k++) { const bl = await withLayer(ids[k], () => composeSheet('image/jpeg')); const fd = new FormData(); fd.append('file', bl, 'blatt.jpg'); await api.upload('/api/studio/maps/' + encodeURIComponent(mapId) + '/sheet?i=' + k, fd); }
+    Billing.openFile('/api/studio/maps/' + encodeURIComponent(mapId) + '/pdf'); } catch (e) { showToast(e.message || 'PDF fehlgeschlagen', 'error'); } }
+  function scopeUI() { const el = gid('ex-scope'); if (!el) return; const keep = el.value || 'all'; el.innerHTML = `<option value="all">Gesamt</option>${st.layers.map(l => `<option value="${l.id}">Nur: ${esc(l.name)}</option>`).join('')}${st.layers.length > 1 ? '<option value="each">Jede Ebene einzeln</option>' : ''}`; el.value = [...el.options].some(o => o.value === keep) ? keep : 'all'; }
+  async function loadBrand() { try { brand = await api.get('/api/studio/maps/brand'); if (brand.logo) { const r = await fetch(brand.logo, { headers: getAuthHeader() }); if (r.ok) { const u = URL.createObjectURL(await r.blob()); brand.logoImg = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; }); } } } catch (e) { brand = brand || { by: '' }; } }
+
+  // ── Oberfläche ──
+  const TOOLS = [['sel', 'Auswählen'], ['pan', 'Verschieben'], ['line', 'Strecke'], ['area', 'Fläche'], ['pin', 'Markierung'], ['sym', 'Symbol'], ['circle', 'Radius'], ['text', 'Text']];
+  function build() {
+    gid('mp-wrap').innerHTML = `<div class="mp-grid">
+      <div class="mp-left">
+        <div class="mp-bar"><div class="segmented" id="tools">${TOOLS.map(([k, l]) => `<button type="button" class="segmented-item ${k === tool ? 'active' : ''}" data-tool="${k}">${l}</button>`).join('')}</div>
+          <span style="flex:1"></span><button class="btn btn-ghost btn-sm" id="b-undo" aria-label="Rückgängig">Zurück</button><button class="btn btn-ghost btn-sm" id="b-fit">Alles zeigen</button><button class="btn btn-ghost btn-sm" id="zo" aria-label="Verkleinern">−</button><button class="btn btn-ghost btn-sm" id="zi" aria-label="Vergrößern">+</button></div>
+        <div class="mp-kinds" id="kinds">${Object.entries(KINDS).map(([k, v]) => `<button type="button" class="btn btn-secondary btn-sm" data-kind="${k}"><span class="mp-sw" style="background:${v[1]}"></span>${v[0]}</button>`).join('')}</div>
+        <div style="position:relative"><canvas id="cv" style="width:100%;display:block;border:1px solid var(--border);border-radius:10px;touch-action:none;background:#e8e8e8"></canvas>
+          <div id="pal" class="mp-palette" hidden></div><div id="fin" class="mp-fin" hidden><button class="btn btn-primary btn-sm" id="b-fin">Fertig</button><button class="btn btn-secondary btn-sm" id="b-cancel">Abbrechen</button></div></div>
+        <div class="form-hint" id="hint" style="margin-top:6px"></div>
+      </div>
+      <div class="mp-right">
+        <div class="card" style="padding:12px"><div style="display:flex;gap:6px"><input class="form-input" id="q" placeholder="Adresse oder Ort suchen" style="flex:1"><button class="btn btn-secondary btn-sm" id="b-q">Suchen</button></div><div id="qres"></div></div>
+        <div class="card" style="padding:12px"><div class="mp-h">Eigenschaften</div><div id="props"></div></div>
+        <div class="card" style="padding:12px"><div class="mp-h">Ebenen</div><div id="layers"></div><button class="btn btn-ghost btn-sm" id="b-addl" style="margin-top:6px">+ Ebene</button></div>
+        <div class="card" style="padding:12px"><div class="mp-h">Legende</div><div id="leg"></div></div>
+        <div class="card" style="padding:12px"><div class="mp-h">Blatt für den Export</div><div id="sheet"></div></div>
+        <div class="card" style="padding:12px"><div class="mp-h">Material und Schilder</div><div id="mat"></div></div>
+        <div class="card" style="padding:12px"><div class="mp-h">Objekte</div><div id="list"></div></div>
+      </div></div>`;
+    cv = gid('cv'); cx = cv.getContext('2d'); size(); new ResizeObserver(size).observe(cv.parentElement);
+    gid('tools').querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+    gid('kinds').querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { const k = KINDS[b.dataset.kind]; cur = { color: k[1], dash: k[2], arrow: k[3], w: k[4] }; const s = selItem(); if (s && s.t === 'line') { snap(); Object.assign(s, { color: k[1], dash: k[2], arrow: k[3], w: k[4] }); if (!s.label) s.label = k[0]; changed(); panel(); } else { setTool('line'); cur.label = k[0]; } }));
+    gid('b-undo').addEventListener('click', undo);
+    gid('b-fit').addEventListener('click', () => { st.view = fitView(W, H); changed(); });
+    gid('zi').addEventListener('click', () => zoom(1, W / 2, H / 2)); gid('zo').addEventListener('click', () => zoom(-1, W / 2, H / 2));
+    gid('b-fin').addEventListener('click', finish); gid('b-cancel').addEventListener('click', () => { draft = null; fin(); schedule(); });
+    gid('b-q').addEventListener('click', search); gid('q').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+    gid('b-addl').addEventListener('click', () => { snap(); st.layers.push({ id: 'l' + uidn(), name: 'Ebene ' + (st.layers.length + 1), visible: true }); changed(); panel(); });
+    palette(); events(); panel(); legendUI(true); sheetUI(); hint(); draw();
+  }
+  function palette() { const el = gid('pal'); const groups = [...new Set(MAP_SYMBOLS.map(x => x.g))];
+    el.innerHTML = groups.map(g => `<div class="mp-pg"><div class="mp-pgh">${g}</div><div class="mp-pgb">${MAP_SYMBOLS.filter(x => x.g === g).map(x => `<button type="button" class="mp-sy ${x.k === curSym ? 'on' : ''}" data-sy="${x.k}" title="${x.n}" aria-label="${x.n}">${symSvg(x, 34)}</button>`).join('')}</div></div>`).join('') + `<div class="form-hint" id="sy-n" style="margin-top:4px">${SY(curSym).n}: Klick auf die Karte setzt das Symbol.</div>`;
+    el.querySelectorAll('[data-sy]').forEach(b => b.addEventListener('click', () => { curSym = b.dataset.sy; el.querySelectorAll('.mp-sy').forEach(x => x.classList.toggle('on', x === b)); gid('sy-n').textContent = SY(curSym).n + ': Klick auf die Karte setzt das Symbol.'; })); }
+  function size() { const r = cv.parentElement.getBoundingClientRect(); const w = Math.max(320, Math.round(r.width)), h = Math.max(380, Math.min(760, Math.round(window.innerHeight * .72))); const d = Math.min(2, window.devicePixelRatio || 1);
+    if (w === W && h === H && cv.width === w * d) return; W = w; H = h; cv.width = w * d; cv.height = h * d; cv.style.height = h + 'px'; cx.setTransform(d, 0, 0, d, 0, 0); draw(); }
+  const selItem = () => st.items.find(i => i.id === sel);
+  function setTool(t) { tool = t; draft = null; fin(); gid('pal').hidden = t !== 'sym'; gid('tools').querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b.dataset.tool === t)); cv.style.cursor = t === 'pan' ? 'grab' : t === 'sel' ? 'default' : 'crosshair'; hint(); schedule(); }
+  function hint() { gid('hint').textContent = { sel: 'Objekt anklicken, Punkte ziehen. Doppelklick auf eine Linie fügt einen Punkt ein, Alt-Klick auf einen Punkt entfernt ihn. Entf löscht das Objekt.', pan: 'Karte ziehen, Mausrad zoomt.', line: 'Klicke die Punkte der Strecke, vorhandene Punkte rasten ein. Doppelklick oder Fertig beendet, Rücktaste nimmt den letzten Punkt zurück.', area: 'Klicke die Ecken der Fläche. Ein Klick auf den ersten Punkt schließt die Fläche (rastet automatisch ein). Auch Doppelklick oder Fertig beendet.', pin: 'Klick setzt eine nummerierte Markierung.', circle: 'Klick setzt einen Radius, die Größe stellst du rechts ein.', text: 'Klick setzt einen Text, den Inhalt trägst du rechts ein.', sym: 'Symbol links wählen, dann auf die Karte klicken. Mit Esc oder „Auswählen“ beenden.' }[tool]; }
+  const fin = () => { gid('fin').hidden = !(draft && draft.pts.length); };
+  function zoom(d, px, py) { const v = st.view, z = Math.min(19, Math.max(1, v.z + d)); if (z === v.z) return; const c = world(v.lat, v.lon, v.z), g = geo(c.x + px - W / 2, c.y + py - H / 2, v.z), nx = world(g.lat, g.lon, z), ng = geo(nx.x - (px - W / 2), nx.y - (py - H / 2), z); st.view = { z, lat: ng.lat, lon: ng.lon }; changed(); }
+  function finish() { hoverSnap = null; if (!draft) return; const min = draft.t === 'line' ? 2 : 3; if (draft.pts.length >= min) { snap(); const it = { id: uidn(), t: draft.t, layer: st.layers.find(l => l.visible)?.id || st.layers[0].id, pts: draft.pts, label: draft.label || '', color: draft.color, dash: draft.dash, w: draft.w, arrow: draft.t === 'line' ? draft.arrow : undefined }; st.items.push(it); sel = it.id; cur.label = ''; changed(); panel(); setTool('sel'); } draft = null; fin(); schedule(); }
+  function add(t, g) { snap(); const it = { id: uidn(), t, layer: st.layers.find(l => l.visible)?.id || st.layers[0].id, pts: [g], label: t === 'text' ? 'Text' : '', color: t === 'pin' ? '#0a60d8' : t === 'text' ? '#111111' : '#d33a2c', dash: false, w: 4, r: t === 'circle' ? 100 : undefined }; st.items.push(it); sel = it.id; changed(); panel(); setTool('sel'); }
+
+  function events() {
+    const pt = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+    let drag = null, lastClick = 0, lastP = { x: -99, y: -99 };
+    cv.addEventListener('wheel', e => { e.preventDefault(); const p = pt(e); wheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : 1); const now = Date.now(); if (Math.abs(wheelAcc) >= 110 && now - wheelAt > 220) { zoom(wheelAcc < 0 ? 1 : -1, p.x, p.y); wheelAcc = 0; wheelAt = now; } }, { passive: false });
+    cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const p = pt(e); drag = { p0: p, moved: 0, view: { ...st.view }, mode: 'pan', snapped: false };
+      if (tool === 'sel') { const s = selItem(); if (s && (s.t === 'line' || s.t === 'area')) { const vi = vertexAt(s, p); if (vi >= 0) { if (e.altKey && s.pts.length > (s.t === 'line' ? 2 : 3)) { snap(); s.pts.splice(vi, 1); changed(); panel(); drag = null; return; } drag.mode = 'vertex'; drag.item = s; drag.vi = vi; return; } }
+        const h = hit(p); if (h) { sel = h.id; drag.mode = 'move'; drag.item = h; drag.orig = JSON.parse(JSON.stringify(h.pts)); drag.start = toGeo(p.x, p.y); panel(); schedule(); } else { if (sel) { sel = null; panel(); schedule(); } } } });
+    cv.addEventListener('pointermove', e => { const p = pt(e); if ((tool === 'line' || tool === 'area') && draft) { hoverSnap = snapG(p); hover = hoverSnap.g; schedule(); }
+      if (!drag) return; const dx = p.x - drag.p0.x, dy = p.y - drag.p0.y; drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy)); if (drag.moved < 4) return;
+      if (drag.mode === 'vertex') { if (!drag.snapped) { snap(); drag.snapped = true; } drag.item.pts[drag.vi] = toGeo(p.x, p.y); changed(); panel(true); }
+      else if (drag.mode === 'move') { if (!drag.snapped) { snap(); drag.snapped = true; } const g = toGeo(p.x, p.y), dla = g.lat - drag.start.lat, dlo = g.lon - drag.start.lon; drag.item.pts = drag.orig.map(q => ({ lat: q.lat + dla, lon: q.lon + dlo })); changed(); panel(true); }
+      else if (tool === 'pan' || tool === 'sel' || drag.moved > 6) { const c = world(drag.view.lat, drag.view.lon, drag.view.z), g = geo(c.x - dx, c.y - dy, drag.view.z); st.view = { z: drag.view.z, lat: Math.max(-84, Math.min(84, g.lat)), lon: g.lon }; changed(); } });
+    cv.addEventListener('pointerup', e => { if (!drag) return; const p = pt(e), click = drag.moved < 4, d = drag; drag = null; if (!click) return;
+      const now = Date.now(), dbl = now - lastClick < 400 && Math.hypot(p.x - lastP.x, p.y - lastP.y) < 8; lastClick = now; lastP = p;
+      if (tool === 'line' || tool === 'area') { const sn = snapG(p), g = sn.g; if (sn.close) { finish(); return; } if (!draft) draft = { t: tool, pts: [], ...cur, label: cur.label || '' }; if (tool === 'area' && !draft.pts.length) { draft.color = '#e8590c'; draft.dash = false; } if (dbl && draft.pts.length) { finish(); return; } draft.pts.push(g); fin(); schedule(); }
+      else if (tool === 'sym') { snap(); const g = toGeo(p.x, p.y); const it = { id: uidn(), t: 'sym', sym: curSym, layer: st.layers.find(l => l.visible)?.id || st.layers[0].id, pts: [g], label: '', color: SY(curSym).c, dash: false, w: 4, rot: 0, scale: 1 }; st.items.push(it); sel = it.id; changed(); panel(); }
+      else if (tool === 'pin' || tool === 'circle' || tool === 'text') add(tool, toGeo(p.x, p.y));
+      else if (tool === 'sel' && dbl) { const s = selItem(); if (s && s.t === 'line') { const q = s.pts.map(x => toXY(x)); for (let i = 1; i < q.length; i++) if (segD(p, q[i - 1], q[i]) < 10) { snap(); s.pts.splice(i, 0, toGeo(p.x, p.y)); changed(); break; } } } });
+    window.addEventListener('keydown', e => { if (/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
+      else if (e.key === 'Enter') finish(); else if (e.key === 'Escape') { draft = null; fin(); sel = null; panel(); schedule(); }
+      else if (e.key === 'Backspace' && draft) { e.preventDefault(); draft.pts.pop(); if (!draft.pts.length) draft = null; fin(); schedule(); }
+      else if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); remove(sel); } });
+  }
+  function remove(id) { snap(); st.items = st.items.filter(i => i.id !== id); if (sel === id) sel = null; changed(); panel(); }
+
+  const NAMES = { line: 'Strecke', area: 'Fläche', pin: 'Markierung', circle: 'Radius', text: 'Text', sym: 'Symbol' };
+  const itName = (it) => it.t === 'sym' ? SY(it.sym).n : NAMES[it.t];
+  function panel(light) {
+    const s = selItem(); const pe = gid('props');
+    if (!light || !pe.dataset.id || pe.dataset.id !== sel) {
+      pe.dataset.id = sel || '';
+      pe.innerHTML = !s ? '<p class="text-muted" style="margin:0;font-size:13px">Objekt auswählen, um Beschriftung, Farbe und Ebene zu ändern.</p>' : `
+        <label class="form-label">Beschriftung</label><input class="form-input" id="p-l" value="${esc(s.label || '')}">
+        ${s.t === 'sym' ? `<div class="form-hint" style="margin-top:6px">${SY(s.sym).n}</div>${SY(s.sym).rot ? `<label class="form-label">Drehung</label><input type="range" id="p-rot" min="-180" max="180" value="${s.rot || 0}">` : ''}<label class="form-label">Größe</label><input type="range" id="p-sc" min="0.6" max="2.4" step="0.1" value="${s.scale || 1}">` : ''}
+        ${s.t === 'sym' ? '' : `<div class="mp-pal" id="p-c">${PAL.map(c => `<button type="button" aria-label="Farbe ${c}" data-c="${c}" class="${s.color === c ? 'on' : ''}" style="background:${c}"></button>`).join('')}</div>`}
+        ${s.t === 'line' || s.t === 'area' || s.t === 'circle' ? `<label class="mp-chk"><input type="checkbox" id="p-d" ${s.dash ? 'checked' : ''}> gestrichelt</label>` : ''}
+        ${s.t === 'line' ? `<label class="mp-chk"><input type="checkbox" id="p-a" ${s.arrow ? 'checked' : ''}> Richtungspfeile</label><label class="form-label">Linienstärke</label><input type="range" id="p-w" min="2" max="12" value="${s.w}">` : ''}
+        ${s.t === 'circle' ? `<label class="form-label">Radius in m</label><input class="form-input" type="number" id="p-r" min="1" max="50000" value="${Math.round(s.r)}">` : ''}
+        ${s.t === 'line' ? `<div class="mp-bulk"><div class="mp-h" style="font-size:13px;margin:10px 0 6px">Symbole entlang der Strecke</div><div style="display:flex;gap:6px;align-items:center"><select class="form-input" id="b-sym" style="flex:1">${MAP_SYMBOLS.map(x => `<option value="${x.k}" ${x.k === curSym ? 'selected' : ''}>${x.n}</option>`).join('')}</select><input class="form-input" id="b-d" type="number" min="1" max="5000" value="25" style="width:70px"><span style="font-size:13px">m</span></div><button class="btn btn-secondary btn-sm" id="b-go" style="margin-top:6px">Entlang setzen</button></div>` : ''}
+        <label class="form-label">Ebene</label><select class="form-input" id="p-y">${st.layers.map(l => `<option value="${l.id}" ${l.id === s.layer ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select>
+        <div id="p-m" class="text-muted" style="font-size:13px;margin:8px 0">${meas(s)}</div>
+        <button class="btn btn-ghost btn-sm" id="p-x" style="color:var(--red-text)">Objekt löschen</button>`;
+      if (s) { const q = (i) => gid(i), ch = (fn) => { snap(); fn(); changed(); schedule(); list(); };
+        q('p-rot') && q('p-rot').addEventListener('input', e => { s.rot = +e.target.value; changed(); }); q('p-sc') && q('p-sc').addEventListener('input', e => { s.scale = +e.target.value; changed(); });
+        q('b-go') && q('b-go').addEventListener('click', () => { const n = bulk(s, q('b-sym').value, Math.max(1, +q('b-d').value || 25)); showToast(n + ' Symbole gesetzt', 'success', 1500); });
+        q('p-l').addEventListener('input', e => { s.label = e.target.value; changed(); list(); }); q('p-l').addEventListener('focus', () => snap(), { once: true });
+        q('p-c') && q('p-c').querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => { ch(() => { s.color = b.dataset.c; cur.color = b.dataset.c; }); q('p-c').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }));
+        q('p-d') && q('p-d').addEventListener('change', e => ch(() => { s.dash = e.target.checked; })); q('p-a') && q('p-a').addEventListener('change', e => ch(() => { s.arrow = e.target.checked; }));
+        q('p-w') && q('p-w').addEventListener('input', e => { s.w = +e.target.value; changed(); }); q('p-r') && q('p-r').addEventListener('input', e => { s.r = Math.max(1, +e.target.value || 1); changed(); });
+        q('p-y').addEventListener('change', e => ch(() => { s.layer = e.target.value; })); q('p-x').addEventListener('click', () => remove(s.id)); }
+    } else if (s && gid('p-m')) gid('p-m').textContent = meas(s);
+    layers(); list(); material(); legendUI(); scopeUI();
+  }
+  const meas = (s) => s.t === 'line' ? 'Länge ' + fM(lenM(s.pts)) + (s.pts.length > 1 ? ` · bei 3 km/h ca. ${Math.max(1, Math.round(lenM(s.pts) / 50))} min` : '') : s.t === 'area' ? 'Fläche ' + fA(areaM(s.pts)) + ' · Umfang ' + fM(lenM(s.pts.concat(s.pts[0]))) : s.t === 'circle' ? 'Fläche ' + fA(Math.PI * s.r * s.r) : '';
+  function bulk(line, key, every) { const d = SY(key); const pts = line.pts; const out = []; let carry = 0; const segs = [];
+    for (let i = 1; i < pts.length; i++) segs.push(lenM([pts[i - 1], pts[i]]));
+    for (let i = 1; i < pts.length && out.length < 300; i++) { const L = segs[i - 1]; const a = pts[i - 1], b = pts[i]; const xa = toXY(a), xb = toXY(b); let ang = Math.atan2(xb.y - xa.y, xb.x - xa.x) * 180 / Math.PI + (d.perp ? 90 : 0); if (ang > 180) ang -= 360;
+      let pos = carry; while (pos <= L && out.length < 300) { const t = L ? pos / L : 0; out.push({ lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t, rot: Math.round(ang) }); pos += every; } carry = pos - L; }
+    snap(); out.forEach(o => st.items.push({ id: uidn(), t: 'sym', sym: key, layer: line.layer, pts: [{ lat: o.lat, lon: o.lon }], label: '', color: d.c, dash: false, w: 4, rot: d.rot ? o.rot : 0, scale: 1 })); curSym = key; changed(); panel(); return out.length; }
+  function material() { const el = gid('mat'); const agg = new Map(); st.items.filter(i => i.t === 'sym' && visible(i)).forEach(i => agg.set(i.sym, (agg.get(i.sym) || 0) + 1));
+    el.innerHTML = agg.size ? `<table class="mp-tb">${[...agg].sort((a, b) => SY(a[0]).n.localeCompare(SY(b[0]).n, 'de')).map(([k, n]) => `<tr><td>${symSvg(SY(k), 20)}</td><td style="width:100%">${SY(k).n}</td><td><b>${n}</b></td></tr>`).join('')}</table><a class="btn btn-ghost btn-sm" id="b-csv" style="margin-top:6px">Als Excel-Datei (CSV)</a>` : '<p class="text-muted" style="margin:0;font-size:13px">Noch keine Symbole gesetzt.</p>';
+    const c = gid('b-csv'); if (c) c.addEventListener('click', async () => { if (dirtyT) await save(); const r = await fetch('/api/studio/maps/' + mapId + '/material.csv', { headers: getAuthHeader() }); const bl = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = decodeURIComponent((r.headers.get('content-disposition') || '').replace(/^.*filename\*=UTF-8''/i, '')) || 'Materialliste.csv'; a.click(); }); }
+  function layers() { const el = gid('layers'); el.innerHTML = st.layers.map(l => `<div class="mp-row"><input type="checkbox" data-lv="${l.id}" ${l.visible ? 'checked' : ''} aria-label="Ebene sichtbar"><input class="form-input" data-ln="${l.id}" value="${esc(l.name)}" style="flex:1;height:30px">${st.layers.length > 1 ? `<button class="btn btn-ghost btn-sm" data-ld="${l.id}" aria-label="Ebene löschen">×</button>` : ''}</div>`).join('');
+    el.querySelectorAll('[data-lv]').forEach(c => c.addEventListener('change', () => { layerOf(c.dataset.lv).visible = c.checked; if (!c.checked && selItem() && selItem().layer === c.dataset.lv) sel = null; changed(); panel(); }));
+    el.querySelectorAll('[data-ln]').forEach(c => c.addEventListener('input', () => { layerOf(c.dataset.ln).name = c.value || 'Ebene'; changed(); scopeUI(); }));
+    el.querySelectorAll('[data-ld]').forEach(c => c.addEventListener('click', async () => { const l = layerOf(c.dataset.ld); const n = st.items.filter(i => i.layer === l.id).length; if (n && !await askConfirm(`Ebene „${l.name}“ mit ${n} Objekt${n === 1 ? '' : 'en'} löschen?`)) return; snap(); st.items = st.items.filter(i => i.layer !== l.id); st.layers = st.layers.filter(x => x !== l); sel = null; changed(); panel(); })); }
+  function list() { const el = gid('list'); let pn = 0;
+    const rows = st.items.map(it => { if (it.t === 'pin') pn++; return { it, n: pn }; });
+    el.innerHTML = rows.length ? rows.map(({ it, n }) => `<button type="button" class="mp-it ${it.id === sel ? 'on' : ''}" data-i="${it.id}"><span class="mp-sw" style="background:${it.color}"></span><span style="flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${it.t === 'pin' ? n + ' ' : ''}${esc(it.label || itName(it))}</span><span class="text-muted" style="font-size:12px">${it.t === 'line' ? fM(lenM(it.pts)) : it.t === 'area' ? fA(areaM(it.pts)) : it.t === 'circle' ? Math.round(it.r) + ' m' : ''}</span></button>`).join('') + (st.items.some(i => i.t === 'line') ? `<div class="text-muted" style="font-size:13px;margin-top:8px">Strecken gesamt: <b>${fM(st.items.filter(i => i.t === 'line' && visible(i)).reduce((a, i) => a + lenM(i.pts), 0))}</b></div>` : '') : '<p class="text-muted" style="margin:0;font-size:13px">Noch nichts gezeichnet.</p>';
+    el.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { sel = b.dataset.i; const it = selItem(); if (it) { const c = it.t === 'circle' || it.t === 'pin' || it.t === 'text' ? it.pts[0] : { lat: it.pts.reduce((a, p) => a + p.lat, 0) / it.pts.length, lon: it.pts.reduce((a, p) => a + p.lon, 0) / it.pts.length }; st.view = { ...st.view, lat: c.lat, lon: c.lon }; } setTool('sel'); changed(); panel(); })); }
+  async function search() { const q = gid('q').value.trim(); if (q.length < 3) return; const box = gid('qres'); box.textContent = 'Suche …';
+    try { const r = await api.get('/api/studio/geocode?q=' + encodeURIComponent(q)); box.innerHTML = r.length ? r.map((x, i) => `<button type="button" class="btn btn-ghost btn-sm mp-res" data-g="${i}">${esc(x.name || x.label || x.display_name || '')}</button>`).join('') : '<span class="text-muted">Nichts gefunden.</span>';
+      box.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { const g = r[+b.dataset.g]; st.view = { lat: g.lat, lon: g.lon, z: Math.min(Math.max(st.view.z, 15), 16) }; box.innerHTML = ''; changed(); })); }
+    catch (e) { box.innerHTML = `<span style="color:var(--red-text)">${esc(e.message)}</span>`; } }
+
+  async function load() {
+    await Promise.all([loadSyms(), loadBrand()]);
+    try { rec = await api.get('/api/studio/maps/' + encodeURIComponent(mapId)); } catch (e) { gid('mp-wrap').innerHTML = `<div class="card"><p style="margin:0;color:var(--red-text)">${esc(e.message)}</p></div>`; return; }
+    st = rec.state; gid('m-title').value = rec.title; document.title = rec.title + ' – TechWaWi'; gid('bc-d').textContent = rec.title;
+    try { const p = await api.get('/api/projects/' + encodeURIComponent(rec.project_id)); gid('bc-p').textContent = p.name || 'Projekt'; } catch (e) {}
+    gid('bc-p').href = '/project-detail.html?id=' + encodeURIComponent(rec.project_id) + '#maps';
+    if (st.items.length && st.view.z <= 6) st.view = fitView(W0, H0);
+    build();
+    gid('m-title').addEventListener('input', () => { gid('bc-d').textContent = gid('m-title').value; changed(); });
+    gid('b-pdf').addEventListener('click', openPdf);
+    gid('b-png').addEventListener('click', () => exportSheet('png'));
+    gid('b-jpg').addEventListener('click', () => exportSheet('jpg'));
+    window.addEventListener('pagehide', () => { if (dirtyT) { try { fetch('/api/studio/maps/' + mapId, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json', ...getAuthHeader() }, body: JSON.stringify({ title: gid('m-title').value, state: st }) }); } catch (e) {} } });
+  }
+  load();
+</script>
+<style>
+  .mp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start; }
+  @media (max-width: 1000px) { .mp-grid { grid-template-columns: 1fr; } }
+  .mp-right { display: flex; flex-direction: column; gap: 12px; }
+  .mp-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .mp-kinds { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .mp-sw { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; flex: none; }
+  .mp-h { font-weight: 600; margin-bottom: 8px; }
+  .mp-fin { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; }
+  .mp-pal { display: flex; gap: 6px; margin: 10px 0; }
+  .mp-pal button { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .mp-pal button.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mp-chk { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 14px; }
+  .mp-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .mp-it { display: flex; width: 100%; align-items: center; gap: 4px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; font: inherit; }
+  .mp-it:hover, .mp-it.on { background: var(--surface2); }
+  .mp-right .form-label { display: block; margin-top: 8px; }
+  .mp-right input[type=range] { width: 100%; }
+  .mp-fin[hidden] { display: none; }
+  .mp-palette { position: absolute; right: 10px; top: 10px; z-index: 3; width: 236px; max-height: calc(100% - 20px); overflow-y: auto; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; background: var(--surface); box-shadow: var(--shadow-lg); }
+  .mp-pgh { font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 6px 0 2px; }
+  .mp-pgb { display: flex; flex-wrap: wrap; gap: 2px; }
+  .mp-palette[hidden] { display: none; }
+  .mp-pg { display: block; }
+  .mp-lgi { display: inline-flex; width: 28px; justify-content: center; flex: none; }
+  .mp-sy { border: 2px solid transparent; background: transparent; border-radius: 8px; padding: 2px; cursor: pointer; line-height: 0; }
+  .mp-sy.on { border-color: var(--accent); }
+  .mp-tb { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .mp-tb td { padding: 3px 6px 3px 0; vertical-align: middle; }
+  .mp-res { display: block; width: 100%; text-align: left; white-space: normal; height: auto; }
+</style>
+</body>
+</html>

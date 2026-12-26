@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Mein Pass – TechWaWi</title>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body { display:block; padding:16px; }
+    .wrap { max-width:480px; margin:0 auto; }
+    .card { margin-bottom:14px; }
+    .qr { background:#fff; border-radius:14px; padding:14px; width:min(78vw,300px); margin:12px auto 4px; display:block; }
+    .av { width:64px; height:64px; border-radius:50%; background:var(--fill); object-fit:cover; display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--text-muted); flex:none; overflow:hidden; }
+    .row { display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
+    .row:last-child { border-bottom:0; }
+    .dot { width:12px; height:12px; border-radius:50%; flex:none; }
+    .today { background:var(--green-soft); border-radius:10px; padding-left:8px; padding-right:8px; }
+  </style>
+</head>
+<body>
+<div class="wrap pub-brand"><img src="/icons/logo.svg?v=4" alt=""><span class="wordmark"><i>Tech</i><b>WaWi</b></span></div>
+<div class="wrap" id="root"><div class="form-hint">Lädt …</div></div>
+<script>
+  const T = new URLSearchParams(location.search).get('t') || '';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dshort = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  const ini = n => String(n || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  const when = x => `${x.day ? dshort(x.day) : ''}<div class="form-hint" style="margin:0">${esc(x.t_from ? x.t_from + (x.t_to ? '–' + x.t_to : '') : '')}</div>`;
+  const srow = (x, act, extra) => `<div class="row" style="flex-wrap:wrap"><div style="width:84px;flex:none;font-weight:600">${when(x)}</div><div style="flex:1;min-width:150px;overflow-wrap:anywhere"><div style="font-weight:600">${esc(x.name)}</div><div class="form-hint" style="margin:0">${esc([x.place, x.note].filter(Boolean).join(' · '))}</div>${extra || ''}</div><div style="display:flex;gap:6px">${act}</div></div>`;
+  const btn = (x, a, l, p) => `<button class="btn btn-sm ${p ? 'btn-primary' : 'btn-secondary'}" data-s="${esc(x.id)}" data-a="${a}">${l}</button>`;
+  async function send(sid, answer, o = {}) {
+    try { const r = await fetch(`/api/evp/p/${encodeURIComponent(T)}/shift/${encodeURIComponent(sid)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answer, ...o }) }), d = await r.json().catch(() => ({}));
+      if (d.code === 'clash') return ask(d.error + ' Trotzdem zusagen?', 'Trotzdem zusagen', () => send(sid, answer, { clash_ok: true })); if (!r.ok) throw new Error(d.error || 'Das hat nicht geklappt.'); await load(); say(answer === 'yes' ? 'Danke, du bist dabei.' : 'Danke für die Rückmeldung.');
+    } catch (e) { await load(); say(e.message, true); }
+  }
+  let sayT; function say(t, bad) { let b = document.getElementById('msg'); if (!b) { b = document.createElement('div'); b.id = 'msg'; b.setAttribute('role', 'status'); document.body.appendChild(b); } b.className = 'notice ' + (bad ? 'notice-danger' : 'notice-success'); b.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:50;background:var(--surface);box-shadow:0 6px 30px rgba(0,0,0,.35)'; b.textContent = t; clearTimeout(sayT); sayT = setTimeout(() => b.remove(), 5000); }
+  function ask(text, label, ok, note) {
+    const d = document.createElement('dialog'); d.className = 'card'; d.style.cssText = 'max-width:420px;width:calc(100% - 32px);margin:auto;color:var(--text)'; d.innerHTML = `<p style="margin:0 0 12px;font-weight:600">${esc(text)}</p>${note ? '<input class="form-input" maxlength="200" placeholder="Grund (freiwillig)" aria-label="Grund" style="margin-bottom:12px">' : ''}<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-secondary" data-x>Zurück</button><button class="btn btn-primary" data-ok>${esc(label)}</button></div>`;
+    document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.querySelector('[data-x]').onclick = () => d.close(); d.querySelector('[data-ok]').onclick = () => { const v = note ? d.querySelector('input').value : ''; d.close(); ok(v); }; d.showModal();
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'no') return ask('Diese Schicht absagen?', 'Absagen', v => send(b.dataset.s, 'no', { note: v }), true); b.disabled = true; send(b.dataset.s, 'yes'); });
+  async function load() {
+    const root = document.getElementById('root');
+    try {
+      const r = await fetch('/api/evp/p/' + encodeURIComponent(T)), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Fehler ' + r.status);
+      const p = d.person, ev = d.event;
+      document.title = p.name + ' – ' + ev.name + ' – TechWaWi';
+      const wnd = z => [z.days && z.days.split(',').map(dshort).join(', '), z.t_from && z.t_to ? z.t_from + '–' + z.t_to + ' Uhr' : ''].filter(Boolean).join(' · ');
+      root.innerHTML = `
+        <div class="form-hint" style="margin:8px 0 2px">${esc(ev.name)}</div>
+        ${(L => L.length ? `<div class="card"><div class="section-title">Kannst du?</div>${L.map(x => srow(x, btn(x, 'no', 'Absagen') + btn(x, 'yes', 'Zusagen', 1), x.reply_by ? `<div class="form-hint" style="margin:0;color:var(--orange-text, #b86e00)">Bitte bis ${esc(dshort(x.reply_by))} antworten</div>` : '')).join('')}</div>` : '')(d.shifts.filter(x => x.state === 'ask' && x.can))}
+        <div class="card" style="text-align:center">
+          <div style="display:flex;gap:12px;align-items:center;text-align:left"><span class="av">${p.photo ? `<img src="${esc(p.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">` : esc(ini(p.name))}</span>
+            <div><div style="font-size:20px;font-weight:700">${esc(p.name)}</div><div class="form-hint" style="margin:0">${esc([p.role, p.company].filter(Boolean).join(' · '))}</div>
+              ${p.group_name ? `<div style="margin-top:4px;font-size:13px;display:flex;align-items:center;gap:6px"><i class="dot" style="background:${esc(p.group_color || '#999')}"></i>${esc(p.group_name)}</div>` : ''}</div></div>
+          <img class="qr" src="/api/evp/qr/${encodeURIComponent(d.token)}" alt="QR-Code zum Einlass">
+          <div class="form-hint" style="margin:0">Am Einlass vorzeigen – Bildschirmhelligkeit hoch.</div>
+          ${d.days.length ? `<div style="margin-top:10px;font-weight:600">Gültig: ${esc(d.days.map(dshort).join(', '))}</div>` : ''}
+        </div>
+        ${(L => L.length ? `<div class="card"><div class="section-title">Meine Schichten</div>${L.map(x => `<div class="${x.day === d.today ? 'today' : ''}">${srow(x, x.state === 'no' ? '<span class="badge badge-subtle">abgesagt</span>' + (x.can ? btn(x, 'yes', 'Doch zusagen') : '') : (x.state === 'yes' ? '<span class="badge badge-success">zugesagt</span>' : '') + (x.can ? btn(x, 'no', 'Absagen') : ''))}</div>`).join('')}</div>` : '')(d.shifts.filter(x => !(x.state === 'ask' && x.can)))}
+        ${(d.open || []).length ? `<div class="card"><div class="section-title">Hier fehlen noch Leute</div>${d.open.map(x => srow(x, btn(x, 'yes', 'Eintragen', 1), `<div class="form-hint" style="margin:0">${x.free == null ? '' : x.free === 1 ? 'noch ein Platz' : 'noch ' + x.free + ' Plätze'}${x.clash ? `${x.free == null ? '' : ', '}gleichzeitig mit „${esc(x.clash)}“` : ''}</div>`)).join('')}</div>` : ''}
+        ${(d.run || []).length ? `<div class="card"><div class="section-title">Ablauf</div>${[...new Set(d.run.map(r => r.day))].map((k, i) => `<details ${i === 0 ? 'open' : ''}><summary style="cursor:pointer;font-weight:600;padding:8px 0">${esc(dshort(k))}</summary>${d.run.filter(r => r.day === k).map(r => `<div class="row"><div style="width:84px;flex:none;font-weight:600">${esc(r.t_from || '')}<div class="form-hint" style="margin:0">${r.t_to ? 'bis ' + esc(r.t_to) : ''}</div></div><div style="flex:1;overflow-wrap:anywhere"><div style="font-weight:600">${esc(r.title)}</div><div class="form-hint" style="margin:0">${esc([r.place, r.who].filter(Boolean).join(' · '))}</div>${r.note ? `<div class="form-hint" style="margin:0;white-space:pre-line">${esc(r.note)}</div>` : ''}</div></div>`).join('')}</details>`).join('')}</div>` : ''}
+        ${(d.loans || []).length ? `<div class="card"><div class="section-title">Das hast du gerade</div>${d.loans.map(l => `<div class="row"><div style="flex:1;overflow-wrap:anywhere">${l.qty > 1 ? l.qty + '× ' : ''}${esc(l.label)}</div></div>`).join('')}<div class="form-hint" style="margin:8px 0 0">Bitte am Ende bei der Ausgabe abgeben.</div></div>` : ''}
+        ${d.zones.length ? `<div class="card"><div class="section-title">Zutritt</div>${d.zones.map(z => `<div class="row"><span style="background:${esc(z.color)};color:#fff;font-weight:700;border-radius:6px;padding:2px 7px;font-size:12px">${esc(z.short)}</span><div style="flex:1">${esc(z.name)}${wnd(z) ? `<div class="form-hint" style="margin:0">${esc(wnd(z))}</div>` : ''}</div></div>`).join('')}</div>` : ''}
+        ${d.meals.length ? `<div class="card"><div class="section-title">Verpflegung heute</div>${d.meals.map(m => `<div class="row"><div style="flex:1">${esc(m.name)}</div><span class="badge ${m.per_day && m.used >= m.per_day ? 'badge-subtle' : 'badge-success'}">${m.per_day ? (m.used >= m.per_day ? 'eingelöst' : (m.per_day - m.used) + ' offen') : 'unbegrenzt'}</span></div>`).join('')}</div>` : ''}`;
+    } catch (e) { root.innerHTML = `<div class="card"><div class="section-title">Seite nicht verfügbar</div><p>${esc(e.message)}</p></div>`; }
+  }
+  load();
+</script>
+</body>
+</html>

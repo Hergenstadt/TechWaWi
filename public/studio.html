@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Dokument – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/studio-editor.css" />
+</head>
+<body class="se-page">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:none">
+    <div class="breadcrumb"><a href="/projects.html" data-up>Projekte</a><span class="breadcrumb-sep">›</span><a id="bc-p" href="#" data-up>Projekt</a><span class="breadcrumb-sep">›</span><span class="breadcrumb-current" id="bc-d">Dokument</span></div>
+    <div class="topbar">
+      <div style="min-width:0;flex:1"><h1 class="page-title" id="h-title">Dokument</h1><p class="page-subtitle" id="h-sub"></p></div>
+      <div class="topbar-actions">
+        <span class="text-muted" id="st-save" style="font-size:13px"></span>
+        <button class="btn btn-secondary" onclick="moreMenu()" aria-label="Weitere Aktionen">Mehr …</button>
+        <button class="btn btn-primary" onclick="openPdf()">PDF ansehen</button>
+      </div>
+    </div>
+    <div id="app"><div class="loading-overlay"><div class="loading-spinner"></div> Lädt …</div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/studio-ui.js"></script>
+<script src="/js/studio-editor.js"></script>
+<script>
+  initSidebar('projects');
+  const qs = new URLSearchParams(location.search), docId = qs.get('id');
+  let doc = null, timer = null, dirty = false, projMaps = [];
+  const TYPES = [['heading', 'Überschrift'], ['text', 'Text'], ['list', 'Liste'], ['check', 'Checkliste'], ['note', 'Kasten'], ['kpi', 'Kennzahlen'], ['kv', 'Eckdaten'], ['table', 'Tabelle'], ['matrix', 'Matrix'], ['image', 'Bild / Karte'], ['toc', 'Inhaltsverzeichnis'], ['data', 'Projektdaten'], ['pagebreak', 'Seitenumbruch']];
+  const LABEL = Object.fromEntries(TYPES);
+  const blank = (t) => ({
+    heading: { type: 'heading', text: '', level: 1 }, text: { type: 'text', text: '' }, list: { type: 'list', items: [''], ordered: false }, check: { type: 'check', items: [''] },
+    note: { type: 'note', text: '', tone: 'info' }, kpi: { type: 'kpi', items: [{ value: '', label: '' }, { value: '', label: '' }, { value: '', label: '' }] }, kv: { type: 'kv', rows: [['', '']] }, table: { type: 'table', cols: ['Spalte 1', 'Spalte 2'], rows: [['', '']] }, matrix: { type: 'matrix', cols: ['', 'A', 'B', 'C'], rows: [['1', '', '', ''], ['2', '', '', ''], ['3', '', '', '']], fills: {}, marks: [] },
+    image: { type: 'image', file: '', caption: '', size: 'full' }, pagebreak: { type: 'pagebreak' }, toc: { type: 'toc', title: 'Inhaltsverzeichnis' }, data: { type: 'data', source: 'schedule', title: '' } }[t]);
+  const MXC = { g: '#c9ebd0', l: '#e6f0b0', y: '#fbe9a6', o: '#f8c795', r: '#f2a6a6', v: '#d9b3e6', b: '#bcd6f5', x: '#dcdce0' };
+  const MXN = { g: 'Grün', l: 'Hellgrün', y: 'Gelb', o: 'Orange', r: 'Rot', v: 'Violett', b: 'Blau', x: 'Grau' };
+  let mxTool = 'text';
+  // ── Spaltenbreiten per Ziehen (wird gemerkt) ──
+  const RS = { n: { v: '--nw', def: 240, min: 160, max: 420, key: 'studio_w_nav' }, p: { v: '--pw', def: 0, min: 260, max: 640, key: 'studio_w_side' } };
+  function rsSet(k, px, keep) { const sd = document.querySelector('.se'); if (!sd) return; const c = RS[k]; let w = px; if (k === 'p') { const tot = sd.clientWidth; w = Math.max(c.min, Math.min(c.max, px, tot - ((parseInt(getComputedStyle(sd).getPropertyValue('--nw')) || 230) + 420))); } else w = Math.max(c.min, Math.min(c.max, px)); sd.style.setProperty(c.v, Math.round(w) + 'px'); if (keep) try { localStorage.setItem(c.key, String(Math.round(w))); } catch (e) {} }
+  function initRs() {
+    const sd = document.querySelector('.se'); if (!sd) return;
+    Object.keys(RS).forEach(k => { let v = 0; try { v = +localStorage.getItem(RS[k].key) || 0; } catch (e) {} if (v) rsSet(k, v); });
+    Object.keys(RS).forEach(k => {
+      const h = document.getElementById('rs-' + k); if (!h) return;
+      h.addEventListener('pointerdown', (e) => { e.preventDefault(); h.setPointerCapture(e.pointerId); document.body.classList.add('sd-rsing'); const r = sd.getBoundingClientRect();
+        const mv = (ev) => { if (k === 'n') rsSet('n', ev.clientX - r.left - 9); else rsSet('p', r.right - ev.clientX - 9); };
+        const up = () => { h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); document.body.classList.remove('sd-rsing'); const w = parseInt(sd.style.getPropertyValue(RS[k].v)); if (w) try { localStorage.setItem(RS[k].key, String(w)); } catch (e) {} };
+        h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up); });
+      h.addEventListener('dblclick', () => { sd.style.removeProperty(RS[k].v); try { localStorage.removeItem(RS[k].key); } catch (e) {} });
+      h.addEventListener('keydown', (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; e.preventDefault(); const cur = h.getBoundingClientRect(), st = (e.key === 'ArrowRight' ? 1 : -1) * 20; const w = k === 'n' ? (parseInt(getComputedStyle(sd).getPropertyValue('--nw')) || 240) + st : (parseInt(getComputedStyle(sd).getPropertyValue('--pw')) || document.getElementById('sd-pv').offsetWidth) - st; rsSet(k, w, true); });
+    });
+  }
+  const lines = (s) => String(s).split('\n');
+  const holes = () => fields().length;
+
+  async function load() {
+    try { doc = await api.get('/api/studio/docs/' + encodeURIComponent(docId) + '?lib=0'); libOk = false; } catch (e) { document.getElementById('app').innerHTML = `<div class="card"><p style="margin:0 0 8px;font-weight:600">Das Dokument lässt sich nicht laden.</p><p style="margin:0;color:var(--red-text)">${esc(e.message)}</p></div>`; return; }
+    doc.blocks = Array.isArray(doc.blocks) ? doc.blocks : []; doc.library = Array.isArray(doc.library) ? doc.library : [];
+    StudioUI.setMeta({ icons: doc.icons || {}, domains: doc.domains || [] });
+    document.title = doc.title + ' – TechWaWi';
+    document.getElementById('bc-p').textContent = doc.project.name; document.getElementById('bc-p').href = '/project-detail.html?id=' + encodeURIComponent(doc.project.id);
+    try { projMaps = await api.get('/api/studio/maps?project_id=' + encodeURIComponent(doc.project.id)); } catch (e) { projMaps = []; }
+    render();
+  }
+  // Format: Vorlage, Version, Status auf einen Blick
+  const fmtLine = () => [doc.template_name || 'Freies Dokument', 'Version ' + (doc.version || '1.0'), doc.status || 'Entwurf', doc.cover ? 'mit Deckblatt' : 'ohne Deckblatt'].join(' · ');
+  function head() {
+    document.getElementById('h-title').textContent = doc.title; document.getElementById('bc-d').textContent = doc.title;
+    const st = document.querySelector('.sd-set-s'); if (st) st.textContent = fmtLine();
+    const n = holes();
+    const sc = { 'Entwurf': 'sd-st-e', 'In Abstimmung': 'sd-st-a', 'Freigegeben': 'sd-st-f' }[doc.status || 'Entwurf'];
+    document.getElementById('h-sub').innerHTML = `<span class="sd-fmt">${doc.tile ? StudioUI.tile(doc.tile.icon, doc.tile.color, 'xs') : ''}${esc(doc.template_name || 'Freies Dokument')}</span><span class="sd-st ${sc}">${esc(doc.status || 'Entwurf')}</span> ${esc(doc.project.name)} · Version ${esc(doc.version || '')} · ${n ? `<button type="button" class="sd-open" onclick="SE.nextPh(1)" title="Springt zur nächsten offenen Angabe im Dokument (Tab)">${n} offene Angabe${n === 1 ? '' : 'n'} ausfüllen</button>` : '<span style="color:var(--green-text)">alles ausgefüllt</span>'}`;
+    if (document.getElementById('sd-nav')) nav();
+  }
+  function save(now) {
+    dirty = true; document.getElementById('st-save').textContent = 'Ungespeichert …'; head();
+    clearTimeout(timer); timer = setTimeout(flush, now ? 0 : 900);
+  }
+  async function flush() {
+    clearTimeout(timer); if (!dirty) return true;
+    try { await api.put('/api/studio/docs/' + encodeURIComponent(docId), { title: doc.title, subtitle: doc.subtitle, version: doc.version, cover: doc.cover, profile_id: doc.profile_id, brand: doc.brand_over || {}, status: doc.status || 'Entwurf', meta: doc.meta || {}, blocks: doc.blocks }); dirty = false; document.getElementById('st-save').textContent = 'Gespeichert'; if (typeof SE !== 'undefined') SE.saved(); return true; }
+    catch (e) { document.getElementById('st-save').textContent = 'Fehler beim Speichern'; showToast(e.message, 'error'); return false; }
+  }
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  // Beim Wechsel in einen anderen Tab oder ein anderes Programm sofort speichern; beim Schließen (wenn klein genug) per keepalive nachschicken
+  document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) flush(); });
+  window.addEventListener('pagehide', () => { if (!dirty || !doc) return; try { const body = JSON.stringify({ title: doc.title, subtitle: doc.subtitle, version: doc.version, cover: doc.cover, profile_id: doc.profile_id, brand: doc.brand_over || {}, status: doc.status || 'Entwurf', meta: doc.meta || {}, blocks: doc.blocks }); if (body.length < 60000) fetch('/api/studio/docs/' + encodeURIComponent(docId), { method: 'PUT', keepalive: true, headers: { ...getAuthHeader(), 'Content-Type': 'application/json' }, body }); } catch (e) {} });
+
+  function render() {
+    head();
+    SE.mount(document.getElementById('app'));
+    initRs();
+  }
+  // Dokument-Einstellungen (Titel, Version, Status, Freigabe, Design): im Seitenfeld rechts
+  function settingsInto(box) {
+    const prof = doc.profiles.find(p => p.id === doc.profile_id) || doc.profiles[0];
+    const ov = doc.brand_over || {};
+    const mt = doc.meta || {};
+    box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px">
+          ${(() => { try { return JSON.parse(localStorage.getItem('wawi_user') || '{}').role === 'admin' ? '<div style="grid-column:1/-1;font-size:12.5px"><a href="/studio-pflege.html">Bausteinpflege (Admin): fällige Prüfungen ansehen</a></div>' : ''; } catch (e) { return ''; } })()}
+          <div class="form-group" style="grid-column:1/-1"><label class="form-label">Titel</label><input class="form-input" id="d-title" value="${esc(doc.title)}" maxlength="120"></div>
+          <div class="form-group"><label class="form-label">Untertitel (Deckblatt)</label><input class="form-input" id="d-sub" value="${esc(doc.subtitle || '')}" maxlength="160"></div>
+          <div class="form-group"><label class="form-label">Version</label><input class="form-input" id="d-ver" value="${esc(doc.version || '')}" maxlength="20"></div>
+          <div class="form-group"><label class="form-label">Branding (Firmenprofil)</label><select class="form-select" id="d-prof">${doc.profiles.map(p => `<option value="${esc(p.id)}" ${prof && p.id === prof.id ? 'selected' : ''}>${esc(p.label || 'Profil')}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">Deckblatt</label><label style="display:flex;gap:8px;align-items:center;min-height:36px"><input type="checkbox" id="d-cover" ${doc.cover ? 'checked' : ''}> mit Deckblatt</label></div>
+          <div class="form-group"><label class="form-label">Status</label><select class="form-select" id="d-status">${['Entwurf', 'In Abstimmung', 'Freigegeben'].map(x => `<option ${(doc.status || 'Entwurf') === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">Freigegeben von</label><input class="form-input" id="m-fname" value="${esc(mt.freigabe_name || '')}" maxlength="80" placeholder="Name, Funktion"></div>
+          <div class="form-group"><label class="form-label">Freigabedatum</label><input class="form-input" type="date" id="m-fdate" value="${esc(mt.freigabe_datum || '')}"></div>
+          <div class="form-group" style="grid-column:1/-1"><label class="form-label">Verteiler (eine Stelle pro Zeile, erscheint im PDF)</label><textarea class="form-textarea" id="m-vert" rows="2" maxlength="1200" placeholder="z. B. Ordnungsamt, Feuerwehr, Polizei, Sanitätsdienst">${esc((mt.verteiler || []).join('\n'))}</textarea></div>
+          <div class="form-group" style="grid-column:1/-1"><label class="form-label">Änderungen in dieser Version (erscheint im Änderungsverzeichnis)</label><input class="form-input" id="m-chg" value="${esc(mt.aenderung || '')}" maxlength="300" placeholder="z. B. Einlasszeiten angepasst, Kontaktliste ergänzt"></div>
+        </div>
+        <details id="d-design" style="margin-top:8px"><summary style="cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none"><img id="d-logo" alt="" style="height:28px;max-width:100px;object-fit:contain" ${doc.brand.logo ? '' : 'hidden'}><span id="d-sw" style="width:16px;height:16px;border-radius:4px;background:${esc(doc.brand.accent)}"></span><span class="text-muted" style="font-size:13px">${esc(doc.brand.name || 'Firmenname im Firmenprofil eintragen')} · Design anpassen ▾</span></summary>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:10px">
+            <div class="form-group"><label class="form-label">Firmenname</label><input class="form-input" id="b-name" value="${esc(ov.name || '')}" placeholder="${esc(doc.brand_base.name)}" maxlength="80"></div>
+            <div class="form-group"><label class="form-label">Farbe</label><div style="display:flex;gap:8px;align-items:center"><input type="color" id="b-acc" value="${esc(ov.accent || doc.brand_base.accent)}" style="width:44px;height:36px;padding:2px"><button class="btn btn-ghost btn-sm" id="b-acc-r" ${ov.accent ? '' : 'hidden'}>Standard</button></div></div>
+            <div class="form-group"><label class="form-label">Logo</label><div style="display:flex;gap:6px;flex-wrap:wrap"><input type="file" accept="image/png,image/jpeg" id="b-logo" style="max-width:100%"><button class="btn btn-ghost btn-sm" id="b-logo-n">Ohne Logo</button><button class="btn btn-ghost btn-sm" id="b-logo-r" ${ov.logo || ov.nologo ? '' : 'hidden'}>Standard</button></div></div>
+            <div class="form-group"><label class="form-label">Logo des Auftraggebers (Deckblatt)</label><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${ov.client_logo ? '<img id="b-cl-img" alt="" style="height:30px;max-width:110px;object-fit:contain;background:#fff;border-radius:6px;padding:2px">' : ''}<input type="file" accept="image/png,image/jpeg" id="b-cl" style="max-width:100%"><button class="btn btn-ghost btn-sm" id="b-cl-r" ${ov.client_logo ? '' : 'hidden'}>Entfernen</button></div></div>
+            <div class="form-group"><label class="form-label">Deckblattbild</label><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select class="form-select" id="b-cv" style="max-width:220px"><option value="std" ${!ov.cover && !ov.nocoverimg ? 'selected' : ''}>Motiv der Dokumentart</option><option value="own" ${ov.cover ? 'selected' : ''}>Eigenes Bild</option><option value="none" ${ov.nocoverimg ? 'selected' : ''}>Ohne Bild (nur Farbe)</option></select><input type="file" accept="image/png,image/jpeg" id="b-cv-f" ${ov.cover ? '' : 'hidden'} style="max-width:100%"></div></div>
+          </div>
+          <div class="form-hint" style="margin-top:4px">Standard ist ein neutraler Auftritt mit dem Motiv der Dokumentart. Ein eigenes Bild wird automatisch zugeschnitten und für den Titel abgedunkelt. Änderungen gelten nur für dieses Dokument.</div></details>
+`;
+    if (doc.brand.logo) Billing.loadImage(document.getElementById('d-logo'), doc.brand.logo);
+    const bind = (id, k, cb) => document.getElementById(id).addEventListener('input', (e) => { doc[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (cb) cb(); save(); });
+    bind('d-title', 'title', () => { const c = document.querySelector('[data-doc=title]'); if (c) c.textContent = doc.title; }); bind('d-sub', 'subtitle', () => { const c = document.querySelector('[data-doc=subtitle]'); if (c) c.textContent = doc.subtitle; }); bind('d-ver', 'version');
+    document.getElementById('d-cover').addEventListener('change', (e) => { doc.cover = e.target.checked; save(); });
+    const mset = (k, v) => { doc.meta = doc.meta || {}; doc.meta[k] = v; save(); };
+    document.getElementById('d-status').addEventListener('change', (e) => { doc.status = e.target.value; if (e.target.value === 'Freigegeben' && !(doc.meta || {}).freigabe_datum) { mset('freigabe_datum', new Date().toISOString().slice(0, 10)); document.getElementById('m-fdate').value = doc.meta.freigabe_datum; } save(); head(); });
+    document.getElementById('m-fname').addEventListener('input', (e) => mset('freigabe_name', e.target.value));
+    document.getElementById('m-fdate').addEventListener('input', (e) => mset('freigabe_datum', e.target.value));
+    document.getElementById('m-vert').addEventListener('input', (e) => mset('verteiler', e.target.value.split('\n').map(x => x.trim()).filter(Boolean)));
+    document.getElementById('m-chg').addEventListener('input', (e) => mset('aenderung', e.target.value));
+    document.getElementById('d-prof').addEventListener('change', async (e) => { doc.profile_id = e.target.value; await flush(); save(true); setTimeout(async () => { await load(); SE.setMode('doc'); }, 300); });
+    const ob = () => doc.brand_over || (doc.brand_over = {});
+    const brandSave = async () => { dirty = true; await flush(); await load(); SE.setMode('doc'); const dd = document.getElementById('d-design'); if (dd) dd.open = true; };
+    document.getElementById('b-name').addEventListener('change', (e) => { const v = e.target.value.trim(); v ? ob().name = v : delete ob().name; brandSave(); });
+    document.getElementById('b-acc').addEventListener('change', (e) => { ob().accent = e.target.value; brandSave(); });
+    document.getElementById('b-acc-r').addEventListener('click', () => { delete ob().accent; brandSave(); });
+    document.getElementById('b-logo-n').addEventListener('click', () => { const o = ob(); delete o.logo; o.nologo = true; brandSave(); });
+    document.getElementById('b-logo-r').addEventListener('click', () => { const o = ob(); delete o.logo; delete o.nologo; brandSave(); });
+    if (ov.client_logo) Billing.loadImage(document.getElementById('b-cl-img'), '/api/studio/files/' + encodeURIComponent(ov.client_logo));
+    const upImg = async (f) => { const fd = new FormData(); fd.append('file', f); return (await api.upload('/api/studio/image', fd)).file; };
+    document.getElementById('b-cl').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { ob().client_logo = await upImg(f); brandSave(); } catch (err) { showToast(err.message, 'error'); } });
+    document.getElementById('b-cl-r').addEventListener('click', () => { delete ob().client_logo; brandSave(); });
+    document.getElementById('b-cv').addEventListener('change', (e) => { const o = ob(), v = e.target.value; document.getElementById('b-cv-f').hidden = v !== 'own';
+      if (v === 'std') { delete o.cover; delete o.nocoverimg; brandSave(); } else if (v === 'none') { delete o.cover; o.nocoverimg = true; brandSave(); } else if (o.cover) brandSave(); else document.getElementById('b-cv-f').click(); });
+    document.getElementById('b-cv-f').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { const o = ob(); o.cover = await upImg(f); delete o.nocoverimg; brandSave(); } catch (err) { showToast(err.message, 'error'); } });
+    document.getElementById('b-logo').addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; const fd = new FormData(); fd.append('file', f);
+      try { const j = await api.upload('/api/studio/image', fd); const o = ob(); delete o.nologo; o.logo = j.file; brandSave(); } catch (err) { showToast(err.message, 'error'); } });
+  }
+
+  // ── Kapitel: jede Überschrift der ersten Ebene beginnt ein Kapitel. Angezeigt wird ein Kapitel oder alles.
+  let cur = -1; // seit 3.410.42 immer das ganze Dokument (Gliederung scrollt nur)
+  const helpOpen = () => { try { return localStorage.getItem('sd-help') !== '0'; } catch (e) { return true; } };
+  function chapters() {
+    const out = []; doc.blocks.forEach((b, i) => { if (b.type === 'heading' && b.level !== 2) out.push({ start: i, title: b.text || 'Ohne Titel', dom: b.dom || '' }); });
+    if (!out.length || out[0].start > 0) out.unshift({ start: 0, title: out.length ? 'Vorspann' : 'Dokument', pre: true });
+    out.forEach((c, k) => { c.end = k + 1 < out.length ? out[k + 1].start : doc.blocks.length; });
+    return out.filter(c => c.end > c.start || doc.blocks.length === 0);
+  }
+  const range = () => { const ch = chapters(); if (cur < 0 || cur >= ch.length) return [0, doc.blocks.length]; return [ch[cur].start, ch[cur].end]; };
+  const chEnd = () => range()[1];
+  const holesIn = (bl) => { let n = 0; const re = /\[[^\]\n]{1,80}\]/g; const w = (v) => { if (typeof v === 'string') n += (v.match(re) || []).length; else if (Array.isArray(v)) v.forEach(w); else if (v && typeof v === 'object') Object.values(v).forEach(w); }; bl.filter(b => !(b.type === 'note' && (b.tone === 'help' || b.tone === 'intern'))).forEach(w); return n; };
+  function go(k) { const ch = chapters(); if (ch[k]) SE.jump(ch[k].start); }
+  function nav() { SE.nav(); }
+
+  // Kastenarten: zwei bleiben im Editor, drei gehen in den Bericht
+  const TONES = [['help', 'Ausfüllhilfe', 0], ['intern', 'Intern', 0], ['info', 'Info', 1], ['warn', 'Wichtig', 1], ['must', 'Pflicht', 1]];
+  const inp = (v, attrs = '') => `<input class="form-input" value="${esc(v)}" ${attrs}>`;
+  function blockBody(b, i) {
+    if (b.type === 'heading') return `<div style="display:flex;gap:8px"><input class="form-input" data-f="text" value="${esc(b.text)}" placeholder="Überschrift" style="flex:1"><select class="form-select" data-f="level" style="max-width:130px"><option value="1" ${b.level !== 2 ? 'selected' : ''}>Kapitel</option><option value="2" ${b.level === 2 ? 'selected' : ''}>Unterabschnitt</option></select></div>`;
+    if (b.type === 'text') return `<textarea class="form-textarea" data-f="text" rows="${Math.min(12, Math.max(3, String(b.text).split('\n').length + 1))}" placeholder="Text">${esc(b.text)}</textarea>`;
+    if (b.type === 'list' || b.type === 'check') return `<textarea class="form-textarea" data-f="items" rows="${Math.min(12, Math.max(3, (b.items || []).length + 1))}" placeholder="Ein Eintrag pro Zeile">${esc((b.items || []).join('\n'))}</textarea>${b.type === 'list' ? `<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" data-f="ordered" ${b.ordered ? 'checked' : ''}> nummeriert</label>` : ''}`;
+    if (b.type === 'note') {
+      const t = TONES.find(x => x[0] === b.tone) || TONES[2], inRep = t[2], hp = b.tone === 'help';
+      const seg = `<div class="nt-seg" role="group" aria-label="Art des Kastens">${TONES.map(([k, l, r]) => `<button type="button" class="${k === t[0] ? 'on' : ''}" data-tone="${k}" title="${r ? 'erscheint im PDF' : 'erscheint nicht im PDF'}">${l}</button>`).join('')}</div>`;
+      const ta = `<textarea class="form-textarea nt-ta" data-f="text" rows="${Math.min(16, Math.max(2, String(b.text).split('\n').length + 1))}" placeholder="${hp ? 'Hilfe zum Ausfüllen' : b.tone === 'intern' ? 'Notiz nur für euer Team' : 'Hinweis für den Bericht'}">${esc(b.text)}</textarea>`;
+      if (hp && !helpOpen()) return `<details class="nt nt-help"><summary><span class="nt-lab">Ausfüllhilfe</span><span class="nt-where">ausgeblendet · nicht im PDF</span></summary>${seg}${ta}</details>`;
+      return `<div class="nt nt-${t[0]}"><div class="nt-bar"><span class="nt-lab">${t[1]}</span><span class="nt-where">${inRep ? 'erscheint im PDF' : 'erscheint nicht im PDF'}</span></div>${ta}${seg}</div>`;
+    }
+    if (b.type === 'kpi') return `<div class="kp-ed">${(b.items || []).map((x, ri) => `<div class="kp-c"><input class="form-input kp-v" data-kp="${ri}.value" value="${esc(x.value)}" placeholder="z. B. 2.500" maxlength="24"><input class="form-input" data-kp="${ri}.label" value="${esc(x.label)}" placeholder="z. B. Besucher je Tag" maxlength="80"><div style="display:flex;gap:4px;align-items:center"><select class="form-select" data-kpt="${ri}" style="font-size:12px;padding:4px 8px">${[['', 'neutral'], ['ok', 'grün'], ['warn', 'gelb'], ['bad', 'rot']].map(([v, l]) => `<option value="${v}" ${(x.tone || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${(b.items || []).length > 1 ? `<button class="btn btn-ghost btn-sm" data-kpdel="${ri}" aria-label="Kachel entfernen">×</button>` : ''}</div></div>`).join('')}</div>${(b.items || []).length < 6 ? '<button class="btn btn-ghost btn-sm" data-kpadd>+ Kachel</button>' : ''}<div class="form-hint" style="margin-top:4px">Große Zahl mit kurzer Beschriftung, im PDF als farbige Kacheln. Bis zu sechs nebeneinander.</div>`;
+    if (b.type === 'kv') return `<div class="st-grid">${(b.rows || []).map((r, ri) => `<div class="st-row"><input class="form-input" data-kv="${ri}.0" value="${esc(r[0])}" placeholder="Bezeichnung" style="flex:1"><input class="form-input" data-kv="${ri}.1" value="${esc(r[1])}" placeholder="Wert" style="flex:2"><button class="btn btn-ghost btn-sm" data-delrow="${ri}" aria-label="Zeile löschen">×</button></div>`).join('')}</div><button class="btn btn-ghost btn-sm" data-addrow>+ Zeile</button>`;
+    if (b.type === 'matrix') {
+      const fl = b.fills || {}, mk = b.marks || [];
+      const tools = [['text', 'Text bearbeiten'], ...Object.entries(MXC).map(([k, c]) => [k, '', c]), ['mark', 'Rahmen'], ['clear', 'Zurücksetzen']];
+      const tip = mxTool === 'text' ? 'Felder anklicken und tippen. Zum Einfärben erst eine Farbe wählen.' : mxTool === 'mark' ? 'Felder anklicken: dicker Rahmen, z. B. für die zutreffende Stufe. Nochmal klicken entfernt ihn.' : mxTool === 'clear' ? 'Felder anklicken: Farbe und Rahmen entfernen.' : `Felder anklicken zum Einfärben (${MXN[mxTool]}). Nochmal klicken entfernt die Farbe.`;
+      return `<div class="mx-bar" role="toolbar" aria-label="Matrix bearbeiten">${tools.map(([k, l, c]) => c ? `<button type="button" class="mx-sw${mxTool === k ? ' on' : ''}" data-mxtool="${k}" style="--sw:${c}" title="${MXN[k]} einfärben" aria-label="${MXN[k]} einfärben" aria-pressed="${mxTool === k}"></button>` : `<button type="button" class="btn btn-ghost btn-sm mx-t${mxTool === k ? ' on' : ''}" data-mxtool="${k}" aria-pressed="${mxTool === k}">${l}</button>`).join('')}</div><div class="mx-tip">${tip}</div>
+      <div class="mx-wrap${mxTool === 'text' ? '' : ' mx-paint'}"><div class="st-grid mx-grid" style="min-width:${(b.cols || []).length * 100 + 40}px"><div class="st-row">${(b.cols || []).map((c, ci) => `<div class="mx-hc"><input class="form-input" data-col="${ci}" value="${esc(c)}" placeholder="Spalte"><button class="st-ib" data-delcol="${ci}" title="Spalte löschen" aria-label="Spalte löschen">×</button></div>`).join('')}<span style="width:30px;flex:none"></span></div>
+      ${(b.rows || []).map((r, ri) => `<div class="st-row">${(b.cols || []).map((_, ci) => { const k = ri + '.' + ci; return `<div class="mx-c${mk.includes(k) ? ' mk' : ''}${ci ? '' : ' mx-rh'}" data-mxc="${k}" style="${fl[k] ? 'background:' + MXC[fl[k]] + ';--mx-ink:#1d1d1f' : ''}"><input class="form-input" data-cell="${k}" value="${esc(r[ci] || '')}" ${mxTool === 'text' ? '' : 'readonly tabindex="-1"'} aria-label="Zeile ${ri + 1}, Spalte ${ci + 1}"></div>`; }).join('')}<button class="st-ib" data-delrow="${ri}" title="Zeile löschen" aria-label="Zeile löschen">×</button></div>`).join('')}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-addrow>+ Zeile</button>${(b.cols || []).length < 8 ? '<button class="btn btn-ghost btn-sm" data-addcol>+ Spalte</button>' : ''}<button class="btn btn-ghost btn-sm" data-mx2tab>In Tabelle umwandeln</button></div>`;
+    }
+    if (b.type === 'table') return `<div class="mx-wrap"><div class="st-grid mx-grid" style="min-width:${(b.cols || []).length * 100 + 40}px"><div class="st-row">${(b.cols || []).map((c, ci) => `<div class="mx-hc"><input class="form-input" data-col="${ci}" value="${esc(c)}" placeholder="Spalte"><button class="st-ib" data-delcol="${ci}" title="Spalte löschen" aria-label="Spalte löschen">×</button></div>`).join('')}<span style="width:30px;flex:none"></span></div>
+      ${(b.rows || []).map((r, ri) => `<div class="st-row">${(b.cols || []).map((_, ci) => `<textarea class="form-input tb-c" data-cell="${ri}.${ci}" rows="1" aria-label="Zeile ${ri + 1}, Spalte ${ci + 1}">${esc(r[ci] || '')}</textarea>`).join('')}<button class="st-ib" data-delrow="${ri}" title="Zeile löschen" aria-label="Zeile löschen">×</button></div>`).join('')}</div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-addrow>+ Zeile</button>${(b.cols || []).length < 6 ? '<button class="btn btn-ghost btn-sm" data-addcol>+ Spalte</button>' : ''}<button class="btn btn-ghost btn-sm" data-tab2mx title="Felder einfärben, z. B. für Bewertungen">In Matrix umwandeln</button></div>`;
+    if (b.type === 'image') return `<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">${b.file ? `<img data-img="${esc(b.file)}" alt="" style="max-height:120px;max-width:200px;border-radius:6px;border:1px solid var(--border)">` : ''}
+      <div style="flex:1;min-width:200px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><input type="file" accept="image/png,image/jpeg" data-upload><button type="button" class="btn btn-secondary btn-sm" data-map>${b.map ? 'Karte bearbeiten' : 'Karte erstellen'}</button><button type="button" class="btn btn-secondary btn-sm" data-mappick>${b.mapId ? 'Andere Karte wählen' : 'Karte aus Projekt'}</button>${b.mapId ? `<button type="button" class="btn btn-secondary btn-sm" data-mapsync>Aktualisieren</button><a class="btn btn-ghost btn-sm" href="/map.html?id=${esc(b.mapId)}" target="_blank" rel="noopener">Im Editor öffnen</a>` : ''}</div>${b.mapId ? `<div class="form-hint" style="margin-bottom:6px">Verknüpft mit „${esc((projMaps.find(m => m.id === b.mapId) || {}).title || 'Karte')}“. Das PDF zeigt immer den aktuellen Stand der Karte, „Aktualisieren“ erneuert nur die Vorschau hier.</div>` : ''}<input class="form-input" data-f="caption" value="${esc(b.caption)}" placeholder="Bildunterschrift (z. B. Lageplan)"><select class="form-select" data-f="size" style="margin-top:6px;max-width:200px"><option value="full" ${b.size !== 'half' ? 'selected' : ''}>Volle Breite</option><option value="half" ${b.size === 'half' ? 'selected' : ''}>Halbe Breite</option></select></div></div>`;
+    if (b.type === 'toc') return `<input class="form-input" data-f="title" value="${esc(b.title)}" placeholder="Titel"><div class="form-hint" style="margin-top:6px">Wird beim Erzeugen des PDFs mit Seitenzahlen gefüllt. Die Abschnitte werden dann automatisch nummeriert.</div>`;
+    if (b.type === 'data') return `<div style="display:flex;gap:8px;flex-wrap:wrap"><select class="form-select" data-f="source" style="max-width:300px"><option value="schedule" ${b.source !== 'equipment' ? 'selected' : ''}>Termine des Projekts</option><option value="equipment" ${b.source === 'equipment' ? 'selected' : ''}>Equipment des Projekts</option><option value="map_strecken" ${b.source === 'map_strecken' ? 'selected' : ''}>Strecken aus Karte (Länge, Dauer)</option><option value="map_material" ${b.source === 'map_material' ? 'selected' : ''}>Material aus Karte (Symbole)</option></select>${String(b.source).startsWith('map_') ? `<select class="form-select" data-f="mapId" style="max-width:240px"><option value="">Karte wählen …</option>${projMaps.map(m => `<option value="${esc(m.id)}" ${b.mapId === m.id ? 'selected' : ''}>${esc(m.title)}</option>`).join('')}</select>` : ''}<input class="form-input" data-f="title" value="${esc(b.title)}" placeholder="Zwischenüberschrift (optional)" style="flex:1;min-width:160px"><button class="btn btn-secondary btn-sm" data-freeze>In Tabelle umwandeln</button></div><div class="form-hint" style="margin-top:6px">Wird beim Erzeugen des PDFs live aus dem Projekt gefüllt. „In Tabelle umwandeln“ übernimmt den heutigen Stand zum Bearbeiten.</div>`;
+    return '<div class="text-muted" style="font-size:13px">Neue Seite beginnt hier.</div>';
+  }
+  const autoH = (t) => { t.style.height = 'auto'; t.style.height = Math.min(240, t.scrollHeight + 2) + 'px'; };
+  function renderBlocks() { SE.render(); }
+  // Felder eines Blocks verdrahten (genutzt im Seitenfeld für Bild, Karte, Projektdaten, Kennzahlen, Inhaltsverzeichnis)
+  function bindBlock(sec, i) {
+    const b = doc.blocks[i];
+      sec.querySelectorAll('[data-f]').forEach(f => f.addEventListener('input', () => {
+        const k = f.dataset.f; let v = f.type === 'checkbox' ? f.checked : f.value;
+        if (k === 'items') v = lines(v); if (k === 'level') v = +v; b[k] = v; save(); if (b.type === 'data' && k === 'source' || k === 'level') renderBlocks(); else if (b.type === 'heading') nav();
+      }));
+      sec.querySelectorAll('[data-kv]').forEach(f => f.addEventListener('input', () => { const [r, c] = f.dataset.kv.split('.').map(Number); b.rows[r][c] = f.value; save(); }));
+      sec.querySelectorAll('[data-cell]').forEach(f => f.addEventListener('input', () => { const [r, c] = f.dataset.cell.split('.').map(Number); b.rows[r][c] = f.value; if (f.tagName === 'TEXTAREA') autoH(f); save(); }));
+      sec.querySelectorAll('textarea.tb-c').forEach(autoH);
+      sec.querySelectorAll('[data-col]').forEach(f => f.addEventListener('input', () => { b.cols[+f.dataset.col] = f.value; save(); }));
+      sec.querySelectorAll('[data-mxtool]').forEach(x => x.addEventListener('click', () => { mxTool = x.dataset.mxtool; renderBlocks(); }));
+      sec.querySelectorAll('[data-mxc]').forEach(c => c.addEventListener('click', () => {
+        if (mxTool === 'text') return; const k = c.dataset.mxc; b.fills = b.fills || {}; b.marks = b.marks || [];
+        if (mxTool === 'mark') { b.marks = b.marks.includes(k) ? b.marks.filter(m => m !== k) : [...b.marks, k]; }
+        else if (mxTool === 'clear') { delete b.fills[k]; b.marks = b.marks.filter(m => m !== k); }
+        else if (b.fills[k] === mxTool) delete b.fills[k]; else b.fills[k] = mxTool;
+        save(); renderBlocks();
+      }));
+      sec.querySelectorAll('[data-mx2tab]').forEach(x => x.addEventListener('click', async () => { if ((b.cols || []).length > 6) return showToast('Tabellen haben höchstens 6 Spalten. Bitte vorher Spalten löschen.', 'error'); if ((Object.keys(b.fills || {}).length || (b.marks || []).length) && !await askConfirm('In Tabelle umwandeln?\n\nFarben und Rahmen gehen dabei verloren.', { label: 'Umwandeln' })) return; b.type = 'table'; delete b.fills; delete b.marks; save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-tab2mx]').forEach(x => x.addEventListener('click', () => { b.type = 'matrix'; b.fills = {}; b.marks = []; save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-addrow]').forEach(x => x.addEventListener('click', () => { b.rows.push(b.type === 'kv' ? ['', ''] : b.cols.map(() => '')); save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-addcol]').forEach(x => x.addEventListener('click', () => { if (b.cols.length >= (b.type === 'matrix' ? 8 : 6)) return; b.cols.push('Spalte ' + (b.cols.length + 1)); b.rows.forEach(r => r.push('')); save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-delrow]').forEach(x => x.addEventListener('click', () => { mxShift(b, 0, +x.dataset.delrow); b.rows.splice(+x.dataset.delrow, 1); if (!b.rows.length) b.rows.push(b.type === 'kv' ? ['', ''] : b.cols.map(() => '')); save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-delcol]').forEach(x => x.addEventListener('click', () => { if (b.cols.length < 2) return; const c = +x.dataset.delcol; mxShift(b, 1, c); b.cols.splice(c, 1); b.rows.forEach(r => r.splice(c, 1)); save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-map]').forEach(x => x.addEventListener('click', () => openMap(b)));
+      sec.querySelectorAll('[data-mappick]').forEach(x => x.addEventListener('click', () => pickMap(b)));
+      sec.querySelectorAll('[data-mapsync]').forEach(x => x.addEventListener('click', () => syncMap(b)));
+      sec.querySelectorAll('[data-img]').forEach(img => Billing.loadImage(img, '/api/studio/files/' + encodeURIComponent(img.dataset.img)));
+      sec.querySelectorAll('[data-upload]').forEach(u => u.addEventListener('change', async () => {
+        const f = u.files[0]; if (!f) return;
+        try { const fd = new FormData(); fd.append('file', f); const r = await api.upload('/api/studio/image', fd); b.file = r.file; save(true); renderBlocks(); } catch (e) { showToast(e.message, 'error'); }
+      }));
+      sec.querySelectorAll('[data-freeze]').forEach(x => x.addEventListener('click', async () => {
+        try { const r = await api.post('/api/studio/resolve', { project_id: doc.project.id, source: b.source, mapId: b.mapId }); const rows = b.title ? [{ type: 'heading', text: b.title, level: 2 }, r.block] : [r.block]; doc.blocks.splice(i, 1, ...rows); save(); renderBlocks(); } catch (e) { showToast(e.message, 'error'); }
+      }));
+      sec.querySelectorAll('[data-act]').forEach(x => x.addEventListener('click', () => act(x.dataset.act, i)));
+      sec.querySelectorAll('[data-kp]').forEach(f => f.addEventListener('input', () => { const [r, k] = f.dataset.kp.split('.'); b.items[+r][k] = f.value; save(); }));
+      sec.querySelectorAll('[data-kpt]').forEach(f => f.addEventListener('change', () => { b.items[+f.dataset.kpt].tone = f.value; save(); }));
+      sec.querySelectorAll('[data-kpdel]').forEach(x => x.addEventListener('click', () => { b.items.splice(+x.dataset.kpdel, 1); save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-kpadd]').forEach(x => x.addEventListener('click', () => { b.items.push({ value: '', label: '' }); save(); renderBlocks(); }));
+      sec.querySelectorAll('[data-tone]').forEach(x => x.addEventListener('click', () => { b.tone = x.dataset.tone; save(); renderBlocks(); }));
+  }
+  async function act(a, i) {
+    const bl = doc.blocks;
+    if (a === 'up' && i > 0) [bl[i - 1], bl[i]] = [bl[i], bl[i - 1]];
+    else if (a === 'down' && i < bl.length - 1) [bl[i + 1], bl[i]] = [bl[i], bl[i + 1]];
+    else if (a === 'del') { if (!await askConfirm('Diesen Block löschen?')) return; bl.splice(i, 1); }
+    else if (a === 'add') return openAdd(i + 1, 'blk');
+    else if (a === 'snip') return saveSnippet(i);
+    save(); renderBlocks();
+  }
+
+  // Block oder Bausteine einfügen (dieselbe Auswahl wie bei „Neues Dokument“)
+  const BDESC = { heading: 'Kapitel oder Unterabschnitt, erscheint im Inhaltsverzeichnis', text: 'Freier Text, Absätze mit Leerzeile', list: 'Aufzählung, wahlweise nummeriert', check: 'Liste zum Abhaken (Kästchen im PDF)', note: 'Hinweis, Wichtig, Pflicht oder nur intern', kpi: 'Große Zahlen mit Beschriftung, z. B. Besucher, Fläche', kv: 'Zweispaltig: Bezeichnung und Wert', table: 'Zeilen und Spalten, bis 6 Spalten', matrix: 'Farbige Felder, z. B. Risikomatrix, bis 8 Spalten', image: 'Plan, Foto oder Karte aus dem Projekt', toc: 'Inhaltsverzeichnis mit Seitenzahlen', data: 'Termine oder Equipment live aus dem Projekt', pagebreak: 'Nächster Inhalt beginnt auf neuer Seite' };
+  // Bausteinbibliothek erst beim ersten Einfügen laden (spart rund 450 KB beim Öffnen)
+  let libOk = false, libWait = null;
+  async function ensureLib() { if (libOk) return true; try { libWait = libWait || api.get('/api/studio/docs/' + encodeURIComponent(docId) + '/library'); doc.library = await libWait; libOk = true; return true; } catch (e) { libWait = null; showToast('Bausteine lassen sich nicht laden: ' + e.message, 'error'); return false; } }
+  async function openAdd(at, mode, cat) { if (mode === 'lib' && !(await ensureLib())) return; if (mode !== 'lib') ensureLib(); openAdd0(at, mode, cat); }
+  function openAdd0(at, mode, cat) {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Einfügen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="segmented" style="margin-bottom:12px;align-self:flex-start"><button class="segmented-item ${mode === 'lib' ? 'active' : ''}" data-m="lib">Bausteine (${doc.library.length})</button><button class="segmented-item ${mode === 'blk' ? 'active' : ''}" data-m="blk">Einzelner Block</button></div><div id="ad-body" class="sp-body"></div>`);
+    m.querySelector('.modal').classList.add('sp-modal');
+    const picked = new Set();
+    const put = (blocks) => { doc.blocks.splice(at, 0, ...JSON.parse(JSON.stringify(blocks))); save(); close(); SE.jump(at); showToast('Eingefügt', 'success', 1500); };
+    const draw = () => {
+      const body = m.querySelector('#ad-body');
+      if (mode === 'blk') {
+        body.innerHTML = `<div class="ad-blk">${TYPES.map(([k, l]) => `<button type="button" class="ad-bt" data-t="${k}">${StudioUI.blockTile(k, 'sm')}<span><b>${l}</b><small>${esc(BDESC[k] || '')}</small></span></button>`).join('')}</div>`;
+        body.querySelectorAll('[data-t]').forEach(x => x.addEventListener('click', () => put([blank(x.dataset.t)])));
+        return;
+      }
+      body.innerHTML = `<div id="ad-p" class="sp-body"></div><div class="sp-foot"><span class="sp-info" id="ad-n"></span><button class="btn btn-secondary" id="ad-clr" hidden>Auswahl leeren</button><button class="btn btn-primary" id="ad-go" disabled>Auswahl einfügen</button></div>`;
+      const foot = () => { const n = picked.size, g = m.querySelector('#ad-go'); g.disabled = !n; g.textContent = n ? `${n} Baustein${n === 1 ? '' : 'e'} einfügen` : 'Auswahl einfügen'; m.querySelector('#ad-n').textContent = n ? 'Eingefügt wird in der Reihenfolge der Bibliothek.' : 'Bausteine anklicken, mehrere sind möglich.'; m.querySelector('#ad-clr').hidden = !n; };
+      const pk = StudioUI.picker(m.querySelector('#ad-p'), { items: doc.library, picked, cat, onChange: foot,
+        onDelete: async (k) => { if (!await askConfirm('Eigenen Baustein löschen?')) return false; try { await api.del('/api/studio/snippets/' + encodeURIComponent(k)); return true; } catch (e) { showToast(e.message, 'error'); return false; } } });
+      foot();
+      m.querySelector('#ad-clr').addEventListener('click', () => { picked.clear(); pk.redraw(); foot(); });
+      m.querySelector('#ad-go').addEventListener('click', () => put(doc.library.filter(l => picked.has(l.key)).flatMap(l => l.blocks)));
+      setTimeout(() => { const q = m.querySelector('.sp-q'); if (q && matchMedia('(pointer:fine)').matches) q.focus(); }, 40);
+    };
+    m.querySelectorAll('[data-m]').forEach(x => x.addEventListener('click', async () => { mode = x.dataset.m; if (mode === 'lib') { await ensureLib(); const lb = m.querySelector('[data-m="lib"]'); if (lb) lb.textContent = `Bausteine (${doc.library.length})`; } m.querySelectorAll('[data-m]').forEach(y => y.classList.toggle('active', y === x)); draw(); }));
+    draw();
+  }
+  // Leeres Dokument: direkt zu den Bausteinen führen
+  function emptyState() {
+    const doms = (doc.domains || []).filter(d => doc.library.some(x => x.dom === d.key));
+    setTimeout(() => document.querySelectorAll('[data-qd]').forEach(b => b.addEventListener('click', () => openAdd(0, 'lib', b.dataset.qd))), 0);
+    return `<div class="card sd-empty"><div class="sd-e-h">${StudioUI.blockTile('text', 'sm')}<div><b>Das Dokument ist noch leer</b><p>Wähle fertige Abschnitte aus der Bibliothek (${doc.library.length} Bausteine mit Ausfüllhilfen) oder baue es aus einzelnen Blöcken auf.</p></div></div>
+      <div class="sd-e-a"><button class="btn btn-primary" onclick="openAdd(0, 'lib')">Bausteine auswählen</button><button class="btn btn-secondary" onclick="openAdd(0, 'blk')">Einzelnen Block einfügen</button></div>
+      <div class="sd-e-d">${doms.map(d => `<button type="button" class="sd-e-c" data-qd="${esc(d.key)}" title="${esc(d.desc || '')}">${StudioUI.domTile(d.key, 'xs')}<span>${esc(d.name)}</span></button>`).join('')}</div></div>`;
+  }
+  // Tabellen/Matrix: beim Löschen einer Zeile (ax 0) oder Spalte (ax 1) rutschen Farben und Markierungen mit
+  function mxShift(b, ax, at) {
+    if (b.type !== 'matrix') return;
+    const mv = (k) => { const p = k.split('.').map(Number); if (p[ax] === at) return null; if (p[ax] > at) p[ax]--; return p.join('.'); };
+    const f = {}; Object.entries(b.fills || {}).forEach(([k, v]) => { const n = mv(k); if (n) f[n] = v; }); b.fills = f;
+    b.marks = (b.marks || []).map(mv).filter(Boolean);
+  }
+
+  // ── Offene Angaben ausfüllen: alle [Klammern] nacheinander, mit Zusammenhang, Enter springt weiter ──
+  const RE_HOLE = /\[[^\]\n]{1,80}\]/g;
+  function fields() {
+    const out = [], hidden = (b) => b.type === 'note' && (b.tone === 'help' || b.tone === 'intern');
+    const add = (i, path, val, ctx) => { if (typeof val !== 'string') return; let k = 0; val.replace(RE_HOLE, (mm, pos) => { out.push({ i, path, n: k++, ph: mm, ctx: ctx || val, pos }); return mm; }); };
+    doc.blocks.forEach((b, i) => {
+      if (hidden(b)) return;
+      if (b.type === 'heading' || b.type === 'text' || b.type === 'note') add(i, ['text'], b.text);
+      if (b.type === 'list' || b.type === 'check') (b.items || []).forEach((t, r) => add(i, ['items', r], t));
+      if (b.type === 'kv') (b.rows || []).forEach((r, ri) => { add(i, ['rows', ri, 0], r[0]); add(i, ['rows', ri, 1], r[1], (r[0] || '') + ': ' + (r[1] || '')); });
+      if (b.type === 'table' || b.type === 'matrix') { (b.cols || []).forEach((c, ci) => add(i, ['cols', ci], c, 'Spalte: ' + c)); (b.rows || []).forEach((r, ri) => (r || []).forEach((c, ci) => add(i, ['rows', ri, ci], c, (ci ? (r[0] ? r[0] + ' · ' : '') + (b.cols[ci] || '') : (b.cols[0] || 'Zeile')) + ': ' + c))); }
+      if (b.type === 'kpi') (b.items || []).forEach((x, r) => { add(i, ['items', r, 'value'], x.value, (x.label || 'Kennzahl') + ': ' + x.value); add(i, ['items', r, 'label'], x.label); });
+      if (b.type === 'image') add(i, ['caption'], b.caption, 'Bildunterschrift: ' + b.caption);
+      if (b.type === 'data' || b.type === 'toc') add(i, ['title'], b.title);
+    });
+    return out;
+  }
+  const getP = (o, p) => p.reduce((a, k) => (a == null ? a : a[k]), o);
+  const setP = (o, p, v) => { const last = p[p.length - 1], par = getP(o, p.slice(0, -1)); if (par) par[last] = v; };
+  function openFill(startAt) {
+    const chs = chapters(), chOf = (i) => { let t = ''; chs.forEach(c => { if (i >= c.start && i < c.end) t = c.pre ? (c.title || '') : c.title; }); return t; };
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Offene Angaben ausfüllen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <p class="form-hint" style="margin:0 0 10px">Jede Zeile ist eine Stelle in [Klammern]. Eintippen und mit Enter zur nächsten. „Entfällt“ setzt einen Strich, z. B. wenn es den Punkt bei euch nicht gibt. Gespeichert wird automatisch.</p>
+      <div class="fl-top"><input class="form-input" id="fl-q" type="search" placeholder="Filtern, z. B. Telefon, Name, Uhrzeit …" autocomplete="off"><select class="form-select" id="fl-ch"><option value="">Alle Kapitel</option>${chs.map((c, k) => `<option value="${k}">${esc(c.title)}</option>`).join('')}</select></div>
+      <div id="fl-list" class="fl-list"></div>
+      <div class="sp-foot"><span class="sp-info" id="fl-n"></span><button class="btn btn-primary" data-close>Fertig</button></div>`);
+    m.querySelector('.modal').classList.add('sp-modal'); m.querySelector('.modal').style.width = 'min(860px, 96vw)';
+    const mark = (f) => { const c = f.ctx, at = c.indexOf(f.ph); const a = at >= 0 ? at : 0, pre = c.slice(Math.max(0, a - 90), a), post = c.slice(a + f.ph.length, a + f.ph.length + 90); return (a > 90 ? '… ' : '') + esc(pre) + `<mark>${esc(f.ph)}</mark>` + esc(post) + (a + f.ph.length + 90 < c.length ? ' …' : ''); };
+    let focusIdx = startAt || 0, rows = [], done = [];
+    const samePath = (a, b) => a.i === b.i && String(a.path) === String(b.path);
+    const draw = () => {
+      const all = fields(), q = m.querySelector('#fl-q').value.toLowerCase().trim(), ch = m.querySelector('#fl-ch').value;
+      done = [];
+      rows = all.filter(f => (!q || (f.ctx + ' ' + chOf(f.i)).toLowerCase().includes(q)) && (ch === '' || (f.i >= chs[+ch].start && f.i < chs[+ch].end)));
+      m.querySelector('#fl-n').textContent = all.length ? `${all.length} offen${rows.length !== all.length ? ` · ${rows.length} angezeigt` : ''}` : 'Alles ausgefüllt.';
+      let last = '';
+      m.querySelector('#fl-list').innerHTML = rows.map((f, idx) => { const c = chOf(f.i), h = c !== last ? `<div class="fl-ch">${esc(c)}</div>` : ''; last = c; const same = all.filter(x => x.ph === f.ph).length;
+        return `${h}<div class="fl-r" data-r="${idx}"><div class="fl-c">${mark(f)}</div><div class="fl-in"><input class="form-input" data-fk="${idx}" placeholder="${esc(f.ph.slice(1, -1))}" autocomplete="off"><button type="button" class="btn btn-ghost btn-sm" data-na="${idx}" title="Trifft nicht zu: Strich eintragen">Entfällt</button><button type="button" class="btn btn-ghost btn-sm" data-goto="${f.i}" title="Im Dokument zeigen">Zeigen</button></div>${same > 1 && f.ph.length > 8 ? `<label class="fl-all"><input type="checkbox" data-all="${idx}"> an allen ${same} Stellen mit ${esc(f.ph)} gleich eintragen</label>` : ''}</div>`; }).join('') || '<p class="text-muted" style="padding:20px 4px">Keine offenen Angaben' + (q || ch ? ' für diese Auswahl.' : '. Alles ausgefüllt.') + '</p>';
+      const ins = [...m.querySelectorAll('[data-fk]')], t = ins[Math.min(focusIdx, ins.length - 1)]; if (t) { t.focus(); t.scrollIntoView({ block: 'nearest' }); }
+      ins.forEach((x, idx) => {
+        x.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (x.value.trim()) commit(idx, x.value.trim(), true); else { const n = ins[idx + 1]; if (n) n.focus(); } });
+        x.addEventListener('change', () => { if (x.value.trim() && !x.disabled) commit(idx, x.value.trim(), false); });
+      });
+      m.querySelectorAll('[data-na]').forEach(b => b.addEventListener('click', () => commit(+b.dataset.na, '–', true)));
+      m.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => { const i = +b.dataset.goto; close(); SE.jump(i); }));
+    };
+    // Eine Stelle ersetzen. Bereits ersetzte Stellen im selben Feld verschieben die Zählung, darum wird nachgerechnet.
+    const put1 = (f, val) => { const blk = doc.blocks[f.i]; if (!blk) return; const n = f.n - done.filter(d => samePath(d, f) && d.n < f.n).length; let c = 0; setP(blk, f.path, String(getP(blk, f.path)).replace(RE_HOLE, (mm) => (c++ === n ? val : mm))); done.push(f); };
+    function commit(idx, val, redraw) {
+      const f = rows[idx], row = m.querySelector(`[data-r="${idx}"]`); if (!f || (row && row.classList.contains('done'))) return;
+      const allBox = m.querySelector(`[data-all="${idx}"]`);
+      if (allBox && allBox.checked) { const all = fields(); done = []; all.filter(x => x.ph === f.ph).sort((a, b) => b.n - a.n).forEach(x => { const blk = doc.blocks[x.i]; let c = 0; setP(blk, x.path, String(getP(blk, x.path)).replace(RE_HOLE, (mm) => (c++ === x.n ? val : mm))); }); save(); focusIdx = idx; draw(); return; }
+      put1(f, val); save();
+      if (row) { row.classList.add('done'); const inp = row.querySelector('[data-fk]'); inp.value = val; inp.disabled = true; row.querySelectorAll('[data-na]').forEach(b => { b.disabled = true; }); }
+      if (redraw) { const ins = [...m.querySelectorAll('[data-fk]')]; const n = ins.slice(idx + 1).find(x => !x.disabled); if (n) { n.focus(); n.scrollIntoView({ block: 'nearest' }); } }
+      const left = fields().length; m.querySelector('#fl-n').textContent = left ? `${left} offen` : 'Alles ausgefüllt.';
+    }
+    m.querySelector('#fl-q').addEventListener('input', () => { focusIdx = 0; draw(); });
+    m.querySelector('#fl-ch').addEventListener('change', () => { focusIdx = 0; draw(); });
+    new MutationObserver((_, o) => { if (!document.body.contains(m)) { o.disconnect(); renderBlocks(); } }).observe(document.body, { childList: true });
+    draw();
+  }
+
+  async function syncMap(b, quiet) {
+    try { const r = await api.post('/api/studio/maps/' + encodeURIComponent(b.mapId) + '/sync', {}); b.file = r.file; b.mapAt = r.updated_at; if (!b.caption || /^\[.*\]$/.test(b.caption)) b.caption = r.title; save(true); renderBlocks(); if (!quiet) showToast('Karte aktualisiert', 'success', 1500); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function pickMap(b) {
+    try { projMaps = await api.get('/api/studio/maps?project_id=' + encodeURIComponent(doc.project.id)); } catch (e) { return showToast(e.message, 'error'); }
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Karte aus dem Projekt</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-form">${projMaps.length ? projMaps.map(x => `<button type="button" class="btn btn-ghost" data-pm="${esc(x.id)}" style="display:flex;width:100%;justify-content:space-between;height:auto;padding:10px"><b>${esc(x.title)}</b><span class="text-muted" style="font-weight:400">${x.has_preview ? '' : 'noch ohne Bild · '}${new Date(String(x.updated_at).replace(' ', 'T') + 'Z').toLocaleDateString('de-DE')}</span></button>`).join('') : '<p class="text-muted">Im Projekt gibt es noch keine Karte. Lege sie im Projekt unter „Karten“ an.</p>'}<div class="form-hint" style="margin-top:8px"><a href="/project-detail.html?id=${encodeURIComponent(doc.project.id)}#maps" target="_blank" rel="noopener">Karten im Projekt öffnen</a></div></div>`);
+    m.querySelectorAll('[data-pm]').forEach(x => x.addEventListener('click', async () => { b.mapId = x.dataset.pm; close(); await syncMap(b, true); }));
+  }
+  async function saveSnippet(i) {
+    const b = doc.blocks[i];
+    const guess = b.type === 'heading' ? b.text : (b.type === 'note' || b.type === 'text' ? String(b.text).slice(0, 40) : LABEL[b.type]);
+    const name = await askPrompt('Name des Bausteins:', guess || '');
+    if (!name) return;
+    try {
+      // bei Überschriften den ganzen Abschnitt bis zur nächsten Überschrift mitnehmen
+      let blocks = [b];
+      if (b.type === 'heading') { blocks = []; for (let j = i; j < doc.blocks.length && (j === i || doc.blocks[j].type !== 'heading' || doc.blocks[j].level === 2 && b.level !== 2); j++) blocks.push(doc.blocks[j]); }
+      const r = await api.post('/api/studio/snippets', { title: name, blocks });
+      doc.library.push({ key: r.id, cat: 'Eigene', title: name, desc: blocks.length > 1 ? `${blocks.length} Blöcke` : LABEL[b.type], own: true, blocks: JSON.parse(JSON.stringify(blocks)) });
+      showToast('Baustein gespeichert', 'success', 1800);
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function moreMenu() {
+    const c = await askChoice('Dokument', ['Seitenansicht (exaktes PDF)', 'Seitenansicht in eigenem Fenster (2. Bildschirm)', 'Dokument-Einstellungen', 'Als Vorlage speichern', 'Neue Version anlegen', 'Dokument löschen']);
+    if (c === 0) SE.pages(); else if (c === 1) SE.popout(); else if (c === 2) SE.setMode('doc'); else if (c === 3) saveTpl(); else if (c === 4) newVersion(); else if (c === 5) delDoc();
+  }
+  async function openPdf() { if (!(await flush())) return; { const n = holes(); if (n) showToast(`Noch ${n} offene Angabe${n === 1 ? '' : 'n'}: Sie stehen im PDF in [Klammern].`, 'info', 3500); } Billing.openFile('/api/studio/docs/' + encodeURIComponent(docId) + '/pdf'); }
+
+  // ── Kartenfenster: Ausschnitt wählen, Markierungen und Radien setzen, als Bild ins Dokument ──
+  function openMap(b) {
+    const W = 1000, H = 600, T = 256;
+    const st = b.map && b.map.z ? JSON.parse(JSON.stringify(b.map)) : { lat: 51.0, lon: 10.2, z: 6, pins: [], circles: [] };
+    st.pins = st.pins || []; st.circles = st.circles || [];
+    let mode = 'pan';
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Karte</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        <div style="display:flex;gap:8px;margin-bottom:8px"><input class="form-input" id="mp-q" placeholder="Adresse oder Ort suchen" style="flex:1"><button type="button" class="btn btn-secondary" id="mp-go">Suchen</button></div>
+        <div id="mp-res" style="margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center">
+          <div class="segmented" id="mp-mode"><button type="button" class="segmented-item active" data-m="pan">Verschieben</button><button type="button" class="segmented-item" data-m="pin">Markierung</button><button type="button" class="segmented-item" data-m="circle">Radius</button></div>
+          <span id="mp-rwrap" hidden>Radius <input type="number" id="mp-r" value="100" min="1" max="50000" style="width:80px" class="form-input"> m</span>
+          <span style="flex:1"></span><button type="button" class="btn btn-ghost btn-sm" id="mp-zo" aria-label="Verkleinern">−</button><button type="button" class="btn btn-ghost btn-sm" id="mp-zi" aria-label="Vergrößern">+</button>
+        </div>
+        <canvas id="mp-c" width="${W}" height="${H}" style="width:100%;border:1px solid var(--border);border-radius:8px;touch-action:none;cursor:grab;background:#e8e8e8"></canvas>
+        <div class="form-hint" id="mp-hint" style="margin:6px 0">Karte ziehen zum Verschieben, Mausrad zum Zoomen. Im Modus Markierung oder Radius ein Klick auf die Karte setzt den Punkt.</div>
+        <div id="mp-list"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="mp-ok">In Dokument übernehmen</button></div>
+      </div>`);
+    m.querySelector('.modal').style.maxWidth = '1060px';
+    const cv = m.querySelector('#mp-c'), cx = cv.getContext('2d');
+    const world = (lat, lon, z) => { const n = T * 2 ** z, r = lat * Math.PI / 180; return { x: (lon + 180) / 360 * n, y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n }; };
+    const geo = (x, y, z) => { const n = T * 2 ** z; return { lon: x / n * 360 - 180, lat: Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI }; };
+    const cache = new Map();
+    const tile = (z, x, y) => { const k = z + '/' + x + '/' + y; if (cache.has(k)) return cache.get(k).img;
+      const e = { img: null }; cache.set(k, e);
+      fetch(`/api/studio/tile/${k}`, { headers: getAuthHeader() }).then(r => r.ok ? r.blob() : Promise.reject()).then(bl => { const i = new Image(); i.onload = () => { e.img = i; draw(); }; i.src = URL.createObjectURL(bl); }).catch(() => { e.fail = true; });
+      return null; };
+    function paint(ctx, out) {
+      const c = world(st.lat, st.lon, st.z), x0 = c.x - W / 2, y0 = c.y - H / 2, n = 2 ** st.z;
+      ctx.fillStyle = '#e8e8e8'; ctx.fillRect(0, 0, W, H);
+      for (let ty = Math.floor(y0 / T); ty <= Math.floor((y0 + H) / T); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor((x0 + W) / T); tx++) {
+        if (ty < 0 || ty >= n) continue; const img = tile(st.z, ((tx % n) + n) % n, ty); if (img) ctx.drawImage(img, tx * T - x0, ty * T - y0); }
+      const at = (la, lo) => { const p = world(la, lo, st.z); return { x: p.x - x0, y: p.y - y0 }; };
+      st.circles.forEach((q, i) => { const p = at(q.lat, q.lon), rp = q.r / (156543.03 * Math.cos(q.lat * Math.PI / 180) / n);
+        ctx.beginPath(); ctx.arc(p.x, p.y, rp, 0, 7); ctx.fillStyle = 'rgba(220,50,50,.14)'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#d33'; ctx.stroke();
+        ctx.fillStyle = '#d33'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String.fromCharCode(65 + i), p.x, p.y); });
+      st.pins.forEach((q, i) => { const p = at(q.lat, q.lon); ctx.beginPath(); ctx.arc(p.x, p.y, 15, 0, 7); ctx.fillStyle = '#0a60d8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), p.x, p.y + 1); });
+      if (out) { const t = '© OpenStreetMap-Mitwirkende'; ctx.font = '13px sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic'; const w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(W - w - 14, H - 22, w + 14, 22); ctx.fillStyle = '#333'; ctx.fillText(t, W - 7, H - 7); }
+      else { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'right'; ctx.fillText('© OpenStreetMap-Mitwirkende', W - 6, H - 6); }
+    }
+    function draw() { paint(cx, false); }
+    const list = () => {
+      m.querySelector('#mp-list').innerHTML = st.pins.map((q, i) => `<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px"><b style="width:22px">${i + 1}</b><input class="form-input" data-pl="${i}" value="${esc(q.label)}" placeholder="Bezeichnung (z. B. Haupteingang)" style="flex:1"><button type="button" class="btn btn-ghost btn-sm" data-pd="${i}" aria-label="Entfernen">×</button></div>`).join('')
+        + st.circles.map((q, i) => `<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px"><b style="width:22px">${String.fromCharCode(65 + i)}</b><input class="form-input" data-cl="${i}" value="${esc(q.label)}" placeholder="Bezeichnung (z. B. 100 m um Wassermühle)" style="flex:1"><span class="text-muted">${q.r} m</span><button type="button" class="btn btn-ghost btn-sm" data-cd="${i}" aria-label="Entfernen">×</button></div>`).join('');
+      m.querySelectorAll('[data-pl]').forEach(x => x.addEventListener('input', () => { st.pins[+x.dataset.pl].label = x.value; }));
+      m.querySelectorAll('[data-cl]').forEach(x => x.addEventListener('input', () => { st.circles[+x.dataset.cl].label = x.value; }));
+      m.querySelectorAll('[data-pd]').forEach(x => x.addEventListener('click', () => { st.pins.splice(+x.dataset.pd, 1); list(); draw(); }));
+      m.querySelectorAll('[data-cd]').forEach(x => x.addEventListener('click', () => { st.circles.splice(+x.dataset.cd, 1); list(); draw(); }));
+    };
+    const zoom = (d, px, py) => { const z = Math.min(19, Math.max(1, st.z + d)); if (z === st.z) return;
+      const c = world(st.lat, st.lon, st.z), fx = px - W / 2, fy = py - H / 2, wx = c.x + fx, wy = c.y + fy, g = geo(wx, wy, st.z), k = 2 ** (z - st.z);
+      const nx = world(g.lat, g.lon, z); const ng = geo(nx.x - fx, nx.y - fy, z); st.z = z; st.lat = ng.lat; st.lon = ng.lon; draw(); };
+    m.querySelector('#mp-zi').addEventListener('click', () => zoom(1, W / 2, H / 2));
+    m.querySelector('#mp-zo').addEventListener('click', () => zoom(-1, W / 2, H / 2));
+    const pt = (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const p = pt(e); zoom(e.deltaY < 0 ? 1 : -1, p.x, p.y); }, { passive: false });
+    let drag = null;
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); drag = { ...pt(e), moved: 0, lat: st.lat, lon: st.lon }; });
+    cv.addEventListener('pointermove', (e) => { if (!drag) return; const p = pt(e); const dx = p.x - drag.x, dy = p.y - drag.y; drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
+      if (mode !== 'pan' && drag.moved < 6) return; const c = world(drag.lat, drag.lon, st.z); const g = geo(c.x - dx, c.y - dy, st.z); st.lat = Math.max(-84, Math.min(84, g.lat)); st.lon = g.lon; draw(); });
+    cv.addEventListener('pointerup', (e) => { if (!drag) return; const p = pt(e), wasClick = drag.moved < 6; drag = null; if (!wasClick || mode === 'pan') return;
+      const c = world(st.lat, st.lon, st.z), g = geo(c.x + p.x - W / 2, c.y + p.y - H / 2, st.z);
+      if (mode === 'pin') st.pins.push({ lat: g.lat, lon: g.lon, label: '' }); else st.circles.push({ lat: g.lat, lon: g.lon, r: Math.max(1, +m.querySelector('#mp-r').value || 100), label: '' });
+      list(); draw(); });
+    m.querySelectorAll('#mp-mode [data-m]').forEach(bt => bt.addEventListener('click', () => { mode = bt.dataset.m; m.querySelectorAll('#mp-mode [data-m]').forEach(x => x.classList.toggle('active', x === bt)); m.querySelector('#mp-rwrap').hidden = mode !== 'circle'; cv.style.cursor = mode === 'pan' ? 'grab' : 'crosshair'; }));
+    const search = async () => { const q = m.querySelector('#mp-q').value.trim(); if (q.length < 3) return; const box = m.querySelector('#mp-res'); box.textContent = 'Suche …';
+      try { const r = await api.get('/api/studio/geocode?q=' + encodeURIComponent(q)); box.innerHTML = r.length ? r.map((x, i) => `<button type="button" class="btn btn-ghost btn-sm" data-g="${i}" style="display:block;text-align:left;white-space:normal;height:auto;padding:4px 8px">${esc(x.name)}</button>`).join('') : '<span class="text-muted">Nichts gefunden.</span>';
+        box.querySelectorAll('[data-g]').forEach(x => x.addEventListener('click', () => { const g = r[+x.dataset.g]; st.lat = g.lat; st.lon = g.lon; if (st.z < 15) st.z = 16; box.innerHTML = ''; draw(); })); }
+      catch (e) { box.innerHTML = `<span style="color:var(--red-text)">${esc(e.message)}</span>`; } };
+    m.querySelector('#mp-go').addEventListener('click', search);
+    m.querySelector('#mp-q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
+    m.querySelector('#mp-ok').addEventListener('click', async () => {
+      const oc = document.createElement('canvas'); oc.width = W; oc.height = H; paint(oc.getContext('2d'), true);
+      const missing = [...cache.values()].some(e => !e.img);
+      if (missing && !await askConfirm('Einige Kartenteile sind noch nicht geladen. Trotzdem übernehmen?')) return;
+      const blob = await new Promise(r => oc.toBlob(r, 'image/png'));
+      try { const fd = new FormData(); fd.append('file', blob, 'karte.png'); const r = await api.upload('/api/studio/image', fd);
+        b.file = r.file; b.map = st;
+        const leg = st.pins.filter(x => x.label).map((x) => `${st.pins.indexOf(x) + 1} ${x.label}`).concat(st.circles.filter(x => x.label).map(x => `${String.fromCharCode(65 + st.circles.indexOf(x))} ${x.label}`)).join(' · ');
+        if (!b.caption || /^\[.*\]$/.test(b.caption)) b.caption = leg || 'Karte';
+        else if (leg && !b.caption.includes(leg)) b.caption += ' (' + leg + ')';
+        close(); save(true); renderBlocks(); } catch (e) { showToast(e.message, 'error'); } });
+    list(); draw();
+  }
+
+  async function delDoc() {
+    if (!await askConfirm('Dokument „' + (doc.title || '') + '“ endgültig löschen?')) return;
+    try { dirty = false; await api.del('/api/studio/docs/' + encodeURIComponent(docId)); location.href = '/project-detail.html?id=' + encodeURIComponent(doc.project.id) + '#studio'; } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function saveTpl() {
+    if (!(await flush())) return;
+    const name = await askPrompt('Name der Vorlage (erscheint bei „Neues Dokument“):', doc.title.replace(/ – .*$/, ''));
+    if (!name) return;
+    try { await api.post('/api/studio/own-templates', { doc_id: docId, name }); showToast('Vorlage gespeichert. Projektname, Datum und Kontakte werden beim nächsten Dokument neu eingesetzt.', 'success', 3500); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function newVersion() {
+    if (!(await flush())) return;
+    try { const r = await api.post('/api/studio/docs/' + encodeURIComponent(docId) + '/duplicate', {}); location.href = '/studio.html?id=' + r.id; } catch (e) { showToast(e.message, 'error'); }
+  }
+  load();
+</script>
+<style>
+  /* ── Editor-Layout (seit 3.289): Gliederung links, ein Kapitel im Fokus ── */
+  .sd-fmt { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); margin-right: 6px; }
+  .sd-st { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 6px; margin-right: 8px; }
+  .sd-st-e { background: var(--fill); color: var(--text-dim); } .sd-st-a { background: var(--orange-soft); color: var(--orange-text); } .sd-st-f { background: var(--green-soft); color: var(--green-text); }
+  .sd-rs { position: absolute; top: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 5; border-radius: 4px; touch-action: none; }
+  .sd-rs::after { content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: transparent; transition: background .12s; }
+  .sd-rs:hover::after, .sd-rs:focus-visible::after, body.sd-rsing .sd-rs::after { background: var(--accent); } .sd-rs:focus-visible { outline: none; }
+  .sd-rs-n { left: calc(var(--nw, 240px) + 4px); } .sd-rs-p { display: none; right: calc(var(--pw, 46%) + 4px); } .sd.pv .sd-rs-p { display: block; } .sd.pv .sd-rs-n { left: calc(var(--nw, 220px) + 4px); }
+  body.sd-rsing { cursor: col-resize; user-select: none; } body.sd-rsing .pvp { pointer-events: none; }
+  .pvp { position: relative; margin: 0 auto 12px; background: #fff; box-shadow: 0 1px 8px rgba(0,0,0,.28); cursor: pointer; } .pvp canvas { display: block; width: 100%; height: 100%; }
+  .st-flash { box-shadow: 0 0 0 2px var(--accent); transition: box-shadow .3s; }
+  .sd-nav { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; padding: 4px 0 12px; }
+  .sd-nh { font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 4px 10px 8px; }
+  .sd-ni { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: none; color: var(--text); text-align: left; font: inherit; font-size: 13.5px; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+  .sd-ni:hover { background: var(--fill); } .sd-ni.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .sd-ni:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .sd-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .sd-nt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sd-nb { font-size: 11.5px; font-weight: 600; min-width: 20px; text-align: center; padding: 1px 6px; border-radius: 99px; background: var(--orange-soft); color: var(--orange-text); }
+  .sd-ok { font-size: 12px; color: var(--green-text); }
+  .sd-nf { border-top: 1px solid var(--border); margin-top: 10px; padding: 10px 10px 0; font-size: 13px; color: var(--text-dim); }
+  .sd-nf label { display: flex; gap: 8px; align-items: center; cursor: pointer; } .sd-nx { margin-top: 6px; color: var(--text-muted); }
+  .st-blk.st-h1 { border-left: 3px solid var(--accent); }
+  .st-blk.st-note { padding: 0; overflow: hidden; }
+  .st-blk.st-note .st-bh { padding: 8px 12px 0; margin-bottom: 0; }
+  /* Kästen: Farbe zeigt, wohin der Inhalt geht */
+  .nt { padding: 8px 12px 12px; }
+  .nt-bar { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .nt-lab { font-size: 12.5px; font-weight: 700; } .nt-where { font-size: 12px; color: var(--text-muted); }
+  .nt-ta { font-size: 13.5px; line-height: 1.5; }
+  .nt-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; margin-top: 8px; background: var(--fill); padding: 2px; border-radius: 8px; }
+  .nt-seg button { border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+  .nt-seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .nt-help { background: #fff8db; } .nt-help .nt-lab { color: #7a5c00; } .nt-help .nt-ta { background: #fffdf2; border-color: #f0d77a; color: #3f3200; }
+  details.nt-help > summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; padding: 2px 0; }
+  .nt-intern { background: rgba(94, 92, 230, 0.08); } .nt-intern .nt-lab { color: var(--indigo-text); }
+  .nt-info { background: var(--accent-soft); } .nt-info .nt-lab { color: var(--accent-text); }
+  .nt-warn { background: var(--orange-soft); } .nt-warn .nt-lab { color: var(--orange-text); }
+  .nt-must { background: var(--red-soft); } .nt-must .nt-lab { color: var(--red-text); }
+  [data-theme="dark"] .nt-help { background: #2e2810; } [data-theme="dark"] .nt-help .nt-lab { color: #e5c766; } [data-theme="dark"] .nt-help .nt-ta { background: #3a3110; border-color: #6b5a1c; color: #f3e6b5; }
+  @media (prefers-reduced-motion: no-preference) { .sd-ni { transition: background .12s; } }
+  .kp-ed { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 6px; }
+  .kp-c { display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 10px; background: var(--surface2); }
+  .kp-v { font-size: 20px !important; font-weight: 600; }
+  .st-help-tag { font-size: 11px; font-weight: 600; color: #8a6d00; margin-bottom: 4px; }
+  .form-textarea.st-help { background: #fff8db; border-color: #f0d77a; color: #4a3b00; font-size: 12.5px; line-height: 1.45; }
+  [data-theme="dark"] .form-textarea.st-help, .dark .form-textarea.st-help { background: #3a3110; border-color: #6b5a1c; color: #f3e6b5; }
+  [data-theme="dark"] .st-help-tag { color: #e5c766; }
+  .st-blk { margin-bottom: 10px; padding: 12px 14px; }
+  .st-bh { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; flex-wrap: wrap; }
+  .ad-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: 236px 1fr; gap: 16px; }
+  .ad-side { overflow: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 4px; }
+  .ad-cat { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; padding: 7px 8px; border-radius: 10px; cursor: pointer; text-align: left; font: inherit; font-size: 13px; color: var(--text); }
+  .ad-cat:hover { background: var(--surface2); }
+  .ad-cat.on { background: var(--surface2); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+  .ad-cat > span:not(.mk-ic) { flex: 1; line-height: 1.25; }
+  .ad-cat .ad-all { padding-left: 4px; }
+  .ad-foot [hidden] { display: none !important; }
+  .ad-cat i { font-style: normal; font-size: 11px; opacity: .6; }
+  .ad-cat[data-empty] { opacity: .4; }
+  .ad-main { display: flex; flex-direction: column; min-height: 0; gap: 10px; }
+  .ad-list { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; }
+  .ad-h { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 14px; position: sticky; top: 0; background: var(--surface); padding: 6px 0; z-index: 1; }
+  .ad-grp { margin-bottom: 18px; }
+  .ad-h .text-muted { font-size: 12px; font-weight: 400; }
+  .ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+  .ad-card { position: relative; display: flex; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .ad-card:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--border)); }
+  .ad-card.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 8%, var(--surface)); box-shadow: 0 0 0 1px var(--c); }
+  .ad-card > button:first-child { flex: 1; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 10px 12px; cursor: pointer; text-align: left; font: inherit; color: var(--text); min-width: 0; }
+  .ad-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ad-t b { font-size: 14px; line-height: 1.25; }
+  .ad-t span { font-size: 12px; color: var(--text-muted, #6b7280); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ad-card em { font-style: normal; font-weight: 700; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 14px; background: var(--surface2); color: var(--text-muted, #6b7280); }
+  .ad-card.on em { background: var(--c); color: #fff; }
+  .ad-foot { margin-top: 12px; display: flex; gap: 8px; align-items: center; }
+  @media (max-width: 760px) { .ad-wrap { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .ad-side { flex-direction: row; overflow-x: auto; padding: 0 0 6px; } .ad-cat { width: auto; white-space: nowrap; } .ad-cat > span:not(.mk-ic) { flex: none; } .ad-grid { grid-template-columns: 1fr; } }
+  .st-chip { background: var(--surface2); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .st-grid { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+  .mx-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 8px; }
+  .mx-t.on { outline: 2px solid var(--accent, #0a84ff); }
+  .mx-c { border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+  .mx-c.mk { outline: 3px solid var(--text, #1d1d1f); outline-offset: -3px; }
+  .mx-c .form-input { border: 0; }
+  .st-row { display: flex; gap: 6px; align-items: center; }
+  .mk-ic.xs { width: 22px; height: 22px; border-radius: 7px; }
+  .mk-ic.xs svg { width: 13px; height: 13px; }
+  .st-lib { display: flex; align-items: center; border-radius: 10px; }
+  .st-lib:hover { background: var(--surface2); }
+  .st-blk .form-input, .st-blk .form-textarea { width: 100%; }
+  /* ── seit 3.371: Blockkopf, Einfügen, leeres Dokument, Ausfüllen, Matrix ── */
+  .sd-fmt { display: inline-flex; align-items: center; gap: 6px; }
+  .sd-open { border: 0; background: var(--orange-soft); color: var(--orange-text); font: inherit; font-size: 13px; font-weight: 600; padding: 2px 10px; border-radius: 99px; cursor: pointer; }
+  .sd-open:hover, .sd-open:focus-visible { outline: 2px solid var(--orange-text); outline-offset: 1px; }
+  .st-chip { display: inline-flex; align-items: center; gap: 7px; background: none; padding: 0; font-size: 12.5px; font-weight: 600; color: var(--text-dim); }
+  .st-acts { display: inline-flex; gap: 2px; }
+  .st-ib { width: 30px; height: 30px; display: inline-grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-muted); cursor: pointer; font: inherit; font-size: 15px; flex: none; }
+  .st-ib:hover:not(:disabled) { background: var(--fill); color: var(--text); } .st-ib:disabled { opacity: .3; cursor: default; }
+  .st-ib .icon { width: 16px; height: 16px; } .st-ib.st-del:hover { color: var(--red-text); }
+  .st-ib:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  @media (hover: hover) and (min-width: 861px) { .st-blk .st-acts { opacity: .35; transition: opacity .12s; } .st-blk:hover .st-acts, .st-blk:focus-within .st-acts { opacity: 1; } }
+  .st-flash { box-shadow: 0 0 0 3px var(--accent) !important; transition: box-shadow .3s; }
+  .ad-blk { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; overflow: auto; }
+  .ad-bt { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: var(--text); }
+  .ad-bt:hover, .ad-bt:focus-visible { border-color: var(--accent); outline: none; }
+  .ad-bt span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .ad-bt b { font-size: 14px; } .ad-bt small { font-size: 12px; color: var(--text-muted); line-height: 1.3; }
+  .sd-empty { padding: 20px; } .sd-e-h { display: flex; gap: 14px; align-items: flex-start; } .sd-e-h p { margin: 4px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.45; }
+  .sd-e-a { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 14px; }
+  .sd-e-d { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sd-e-c { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px; border: 1px solid var(--border); border-radius: 99px; background: var(--surface); font: inherit; font-size: 12.5px; color: var(--text); cursor: pointer; }
+  .sd-e-c:hover, .sd-e-c:focus-visible { border-color: var(--accent); outline: none; }
+  .fl-top { display: flex; gap: 8px; margin-bottom: 10px; } .fl-top .form-input { flex: 1; } .fl-top .form-select { max-width: 260px; }
+  .fl-list { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; }
+  .fl-ch { font-size: 12px; font-weight: 600; color: var(--text-muted); margin: 14px 2px 6px; }
+  .fl-r { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 6px; background: var(--surface); }
+  .fl-r.done { opacity: .55; } .fl-r.done .fl-c mark { background: var(--green-soft); color: var(--green-text); }
+  .fl-c { font-size: 13px; color: var(--text-dim); line-height: 1.45; margin-bottom: 6px; overflow-wrap: anywhere; }
+  .fl-c mark { background: var(--orange-soft); color: var(--orange-text); font-weight: 600; border-radius: 4px; padding: 0 3px; }
+  .fl-in { display: flex; gap: 6px; align-items: center; } .fl-in .form-input { flex: 1; }
+  .fl-all { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--text-muted); margin-top: 6px; cursor: pointer; }
+  .mx-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 4px; }
+  .mx-t { font-size: 12.5px; } .mx-t.on { background: var(--accent-soft); color: var(--accent-text); outline: none; }
+  .mx-sw { width: 26px; height: 26px; border-radius: 8px; border: 1px solid rgba(0,0,0,.12); background: var(--sw); cursor: pointer; padding: 0; }
+  .mx-sw.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+  .mx-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mx-tip { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .mx-wrap { overflow-x: auto; margin-bottom: 6px; }
+  .mx-grid .st-row { align-items: stretch; } .mx-grid .form-input { min-width: 0; width: 100%; }
+  .mx-hc { flex: 1 1 0; min-width: 0; display: flex; gap: 2px; align-items: center; } .mx-hc .form-input { font-weight: 600; min-width: 0; }
+  .mx-c { flex: 1 1 0; min-width: 0; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; background: var(--surface); }
+  .mx-c .form-input { border: 0; width: 100%; background: transparent; text-align: center; color: var(--mx-ink, var(--text)); }
+  .mx-c.mx-rh .form-input { text-align: left; font-weight: 600; }
+  .mx-c.mk { box-shadow: inset 0 0 0 3px var(--text); }
+  .mx-paint .mx-c { cursor: pointer; } .mx-paint .mx-c .form-input { cursor: pointer; pointer-events: none; }
+  .mx-paint .mx-c:hover { box-shadow: inset 0 0 0 2px var(--accent); }
+  .tb-c { flex: 1 1 0; min-width: 0; resize: none; line-height: 1.35; padding-top: 8px; padding-bottom: 8px; font: inherit; font-size: 14px; }
+</style>
+</body>
+</html>

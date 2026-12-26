@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Inventur – TechWaWi</title>
+  <meta name="description" content="Bestand zählen: digital per Scan oder Antippen, dazu eine druckbare Zählliste." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/vendor/html5-qrcode.min.js"></script>
+  <style>
+    .inv-wrap{max-width:900px}
+    .inv-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);padding:16px;margin:0 0 16px}
+    .inv-card h2{font-size:15px;font-weight:600;margin:0 0 10px}
+    .inv-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+    .inv-sess{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border);flex-wrap:wrap}
+    .inv-sess:first-of-type{border-top:0}
+    .inv-sess .t{flex:1;min-width:180px}.inv-sess b{display:block;font-size:14px}.inv-sess small{color:var(--text-muted);font-size:13px}
+    .inv-bar{height:8px;border-radius:99px;background:var(--fill);overflow:hidden;margin:10px 0 6px}
+    .inv-bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
+    .inv-chips{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}
+    .inv-scan{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+    .inv-scan .form-input{flex:1;min-width:180px}
+    .inv-msg{min-height:22px;font-size:14px;font-weight:600;margin:0 0 12px}
+    .inv-msg.ok{color:var(--green-text)}.inv-msg.warn{color:var(--orange-text)}.inv-msg.error{color:var(--red-text)}
+    #inv-reader{max-width:340px;margin:0 0 12px;border-radius:12px;overflow:hidden}
+    .inv-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+    .inv-filter .form-input{flex:1;min-width:160px}
+    .inv-grp{font-size:12px;font-weight:600;color:var(--text-muted);padding:14px 4px 6px}
+    .inv-list{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);overflow:hidden}
+    .inv-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--border);min-height:56px}
+    .inv-grp + .inv-list .inv-row:first-child{border-top:0}
+    .inv-row .t{flex:1;min-width:0}.inv-row .t b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.inv-row .t small{display:block;font-size:12.5px;color:var(--text-muted)}
+    .inv-btns{display:flex;gap:6px;flex-shrink:0}
+    .inv-btns button{min-width:56px;min-height:38px;padding:0 10px;border:1px solid var(--border-hover);background:var(--surface);color:var(--text);border-radius:9px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+    .inv-btns button[data-s=found].on{background:var(--green-soft);color:var(--green-text);border-color:transparent}
+    .inv-btns button[data-s=missing].on{background:var(--red-soft);color:var(--red-text);border-color:transparent}
+    .inv-btns button[data-s=defect].on{background:var(--orange-soft);color:var(--orange-text);border-color:transparent}
+    .inv-btns button:disabled{opacity:.6;cursor:default}
+    .inv-note{width:100%;margin-top:6px;font-size:13px}
+    .inv-lab{font-size:13px;font-weight:600;color:var(--text-muted);margin:16px 0 8px}
+    .inv-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .inv-opt{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+    .inv-opt b{font-size:15px}.inv-opt span{font-size:13px;color:var(--text-muted);line-height:1.4}
+    .inv-opt:hover{border-color:var(--border-hover)}.inv-opt.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+    .inv-tour{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.inv-tour .t{flex:1;min-width:160px}.inv-tour b{display:block;font-size:16px}.inv-tour small{color:var(--text-muted);font-size:13px}
+    .inv-hint{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.inv-hint span{flex:1;min-width:200px}
+    .inv-floc{max-width:200px;min-height:34px;font-size:13px}.inv-mv{display:block;font-size:12.5px;color:var(--orange-text);font-weight:600;margin-top:3px}
+    @media (max-width:520px){.inv-row{flex-wrap:wrap}.inv-btns{width:100%}.inv-btns button{flex:1}}
+  </style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div><h1 class="page-title">Inventur</h1><p class="page-subtitle" id="inv-sub">Bestand zählen und abgleichen</p></div>
+      <div class="topbar-actions"><a class="btn btn-secondary" id="inv-back" href="/inventory.html" hidden>Alle Inventuren</a></div>
+    </div>
+    <div class="inv-wrap" id="inv-root"><div class="form-hint">Lädt …</div></div>
+  </main>
+</div>
+<script src="/js/brand.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('settings');
+  const $ = s => document.querySelector(s), E = encodeURIComponent;
+  const es = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const me = (() => { try { return JSON.parse(localStorage.getItem('wawi_user') || '{}'); } catch (e) { return {}; } })(), admin = me.role === 'admin' || (typeof getPerm === 'function' && getPerm('items') >= 2);
+  const sid = new URLSearchParams(location.search).get('id');
+  const de = d => d ? new Date(d.includes('T') || d.includes('Z') ? d : d.replace(' ', 'T') + 'Z').toLocaleDateString('de-DE') : '';
+  const EXP = { out: 'Ausgeliehen', fixed: 'Fest verbaut' };
+  let D = null, filter = 'open', q = '', scanner = null, scanning = false, lastCode = '', lastAt = 0, LOCS = [], curLoc = null, showScan = false;
+  const locKey = l => l.location_name || 'Ohne Lagerort';
+  const tourLocs = () => { const m = new Map(); D.lines.filter(l => !l.extra).forEach(l => { const k = locKey(l), o = m.get(k) || { k, total: 0, open: 0 }; o.total++; if (l.status === 'open') o.open++; m.set(k, o); }); return [...m.values()].sort((a, b) => a.k.localeCompare(b.k, 'de')); };
+  const curLocId = () => { const o = LOCS.find(x => x.name === curLoc); return o ? o.id : ''; };
+  const locName = id => { const o = LOCS.find(x => x.id === id); return o ? o.name : '?'; };
+
+  // ─── Übersicht ───
+  async function home() {
+    $('#inv-back').hidden = true;
+    const list = await api.get('/api/inventory'), run = list.find(x => x.status === 'open');
+    let h = '';
+    if (run) h += `<div class="inv-card"><h2>Läuft gerade</h2>${sessRow(run, true)}</div>`;
+    else if (admin) h += `<div class="inv-card"><h2>Neue Inventur</h2>
+      <label class="form-group" style="margin:0"><span class="form-label">Name</span><input class="form-input" id="n-name" placeholder="Inventur ${new Date().toLocaleDateString('de-DE')}" maxlength="80"></label>
+      <div class="inv-lab">Was wird gezählt?</div>
+      <div class="inv-opts" id="n-mode">
+        <button type="button" class="inv-opt on" data-v="full"><b>Voll-Inventur</b><span>Der gesamte Bestand, oder nur ein Lagerort, Case oder eine Kategorie. Alles auf einer Liste.</span></button>
+        <button type="button" class="inv-opt" data-v="tour"><b>Lagerort-Rundgang</b><span>Lagerort für Lagerort durchgehen. Du siehst immer nur den aktuellen Ort. Liegt etwas woanders, wird es zum Umbuchen vorgemerkt.</span></button>
+      </div>
+      <div id="n-scope-box"><div class="inv-form" style="margin-top:12px">
+        <label class="form-group" style="margin:0"><span class="form-label">Umfang</span><select class="form-select" id="n-type"><option value="all">Gesamter Bestand</option><option value="location">Ein Lagerort</option><option value="case">Ein Case</option><option value="category">Eine Kategorie</option></select></label>
+        <label class="form-group" style="margin:0" id="n-scope-g" hidden><span class="form-label" id="n-scope-l">Auswahl</span><select class="form-select" id="n-scope"></select></label>
+      </div></div>
+      <div class="inv-lab">Wie zählst du?</div>
+      <div class="inv-opts" id="n-method">
+        <button type="button" class="inv-opt on" data-v="live"><b>Live per Scan</b><span>QR-Code scannen oder antippen. Der Stand ist sofort aktuell, auch für mehrere Personen gleichzeitig.</span></button>
+        <button type="button" class="inv-opt" data-v="print"><b>Ausdrucken und danach eintragen</b><span>Zählliste drucken, auf Papier zählen, später hier abhaken, Abweichungen eintragen und umbuchen.</span></button>
+      </div>
+      <div style="margin-top:16px"><button class="btn btn-primary" id="n-go" style="min-height:44px">Inventur starten</button></div>
+      <p class="form-hint" style="margin:10px 0 0">Der Bestand wird beim Start eingefroren. Umbuchungen und defekte Artikel werden erst beim Abschließen übernommen.</p></div>`;
+    else h += `<div class="inv-card"><p style="margin:0">Aktuell läuft keine Inventur. Ein Admin kann eine starten.</p></div>`;
+    const done = list.filter(x => x.status !== 'open');
+    h += `<div class="inv-card"><h2>Frühere Inventuren</h2>${done.length ? done.map(x => sessRow(x, false)).join('') : '<p class="form-hint" style="margin:0">Noch keine abgeschlossene Inventur.</p>'}</div>`;
+    $('#inv-root').innerHTML = h;
+    if ($('#n-type')) {
+      const st = { mode: 'full', method: 'live' };
+      const pickOpt = (box, key) => $(box).onclick = e => { const o = e.target.closest('.inv-opt'); if (!o) return; st[key] = o.dataset.v; $(box).querySelectorAll('.inv-opt').forEach(x => x.classList.toggle('on', x === o)); if (key === 'mode') $('#n-scope-box').hidden = st.mode === 'tour'; };
+      pickOpt('#n-mode', 'mode'); pickOpt('#n-method', 'method');
+      const fill = async () => {
+        const t = $('#n-type').value; $('#n-scope-g').hidden = t === 'all'; if (t === 'all') return;
+        const url = { location: '/api/locations', case: '/api/cases', category: '/api/categories' }[t];
+        $('#n-scope-l').textContent = { location: 'Lagerort', case: 'Case', category: 'Kategorie' }[t];
+        const rows = await api.get(url); $('#n-scope').innerHTML = (Array.isArray(rows) ? rows : rows.cases || rows.items || []).map(r => `<option value="${es(r.id)}">${es(r.name)}</option>`).join('');
+      };
+      $('#n-type').onchange = () => fill().catch(e => showToast(e.message, 'error'));
+      $('#n-go').onclick = async () => {
+        const full = st.mode === 'full', b = { name: $('#n-name').value, mode: st.mode, method: st.method, scope_type: full ? $('#n-type').value : 'all', scope_id: full && $('#n-type').value !== 'all' ? $('#n-scope').value : null };
+        try { const r = await api.post('/api/inventory', b); location.href = '/inventory.html?id=' + E(r.id); } catch (e) { showToast(e.message, 'error'); }
+      };
+    }
+    document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!await askConfirm(b.dataset.run === '1' ? 'Diese laufende Inventur verwerfen? Die Zählung geht verloren, am Bestand ändert sich nichts.' : 'Diese Inventur samt Zählung löschen? Der Bestand bleibt unverändert.')) return;
+      try { await api.del('/api/inventory/' + E(b.dataset.del)); home(); } catch (e) { showToast(e.message, 'error'); }
+    });
+  }
+  function sessRow(x, running) {
+    const c = x.counts, done = c.total - c.open;
+    return `<div class="inv-sess"><div class="t"><b>${es(x.name)}</b><small>${es(x.scope_label || '')} · ${running ? 'gestartet ' + de(x.created_at) : 'abgeschlossen ' + de(x.closed_at)} · ${done} von ${c.total} gezählt${c.missing ? ', ' + c.missing + ' fehlen' : ''}${c.defect ? ', ' + c.defect + ' defekt' : ''}</small></div>
+      <a class="btn ${running ? 'btn-primary' : 'btn-secondary'}" href="/inventory.html?id=${E(x.id)}">${running ? 'Weiterzählen' : 'Protokoll'}</a>${admin ? `<button class="btn btn-ghost" data-del="${es(x.id)}" data-run="${running ? 1 : 0}">${running ? 'Verwerfen' : 'Löschen'}</button>` : ''}</div>`;
+  }
+
+  // ─── Zählen ───
+  async function load() {
+    D = await api.get('/api/inventory/' + E(sid));
+    if (!LOCS.length) { try { LOCS = await api.get('/api/locations'); } catch (e) { LOCS = []; } }
+    $('#inv-sub').textContent = `${D.scope_label} · ${D.method === 'print' ? 'Ausdruck' : 'Live per Scan'} · ${D.status === 'open' ? 'läuft' : 'abgeschlossen ' + de(D.closed_at)}`;
+    if (D.mode === 'tour') { const t = tourLocs(); const saved = sessionStorage.getItem('inv_loc_' + sid); curLoc = (t.find(x => x.k === saved) || t.find(x => x.open) || t[0] || {}).k || null; }
+    $('#inv-back').hidden = false;
+    shell(); draw();
+  }
+  function shell() {
+    const open = D.status === 'open';
+    $('#inv-root').innerHTML = `
+      <div class="inv-card"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0;flex:1;min-width:160px">${es(D.name)}</h2>
+        <button class="btn btn-secondary" id="b-print0">Zählliste drucken</button><button class="btn btn-secondary" id="b-print1">${open ? 'Stand drucken' : 'Protokoll drucken'}</button>${admin ? `<button class="btn btn-ghost" id="b-del">${open ? 'Verwerfen' : 'Löschen'}</button>` : ''}${open && admin ? '<button class="btn btn-primary" id="b-close">Abschließen</button>' : ''}</div>
+        <div class="inv-bar"><i id="pb"></i></div><div class="inv-chips" id="chips"></div></div>
+      ${open && D.method === 'print' ? `<div class="inv-hint"><span><b>Ausdruck-Modus.</b> Zählliste drucken, auf Papier zählen und danach hier abhaken. Liegt etwas an einem anderen Ort, wähle beim Artikel den tatsächlichen Lagerort. Beim Abschließen wird umgebucht.</span><button class="btn btn-secondary" id="b-showscan">${showScan ? 'Scan ausblenden' : 'Live scannen einblenden'}</button></div>` : ''}
+      ${D.mode === 'tour' ? '<div class="inv-card inv-tour" id="tour"></div>' : ''}
+      ${open && (D.method !== 'print' || showScan) ? `<div class="inv-scan"><input class="form-input" id="scan-in" placeholder="QR-Code scannen oder Nummer eingeben" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Code"><button class="btn btn-primary" id="scan-go">Zählen</button><button class="btn btn-secondary" id="cam-btn">Kamera</button></div>
+      <div id="inv-reader" hidden></div><div class="inv-msg" id="scan-msg" role="status" aria-live="polite"></div>` : ''}
+      <div class="inv-filter"><div class="segmented" id="flt">${[['open', 'Offen'], ['all', 'Alle'], ['found', 'Gefunden'], ['missing', 'Fehlt'], ['defect', 'Defekt']].map(([k, l]) => `<button type="button" class="segmented-item" data-f="${k}">${l}</button>`).join('')}</div><input class="form-input" id="srch" type="search" placeholder="Suchen" aria-label="Suchen"></div>
+      <div id="lines"></div>`;
+    $('#b-print0').onclick = () => printSheet(false); $('#b-print1').onclick = () => printSheet(true);
+    if ($('#b-close')) $('#b-close').onclick = closeIt;
+    if ($('#b-del')) $('#b-del').onclick = async () => {
+      if (!await askConfirm(D.status === 'open' ? 'Diese laufende Inventur verwerfen? Die Zählung geht verloren, am Bestand wird nichts geändert (keine Umbuchungen, keine Defekt-Markierungen).' : 'Diese Inventur samt Protokoll löschen? Der Bestand bleibt unverändert.', { label: D.status === 'open' ? 'Verwerfen' : 'Löschen' })) return;
+      try { if (scanning) await toggleCam(); await api.del('/api/inventory/' + E(sid)); location.href = '/inventory.html'; } catch (e) { showToast(e.message, 'error'); }
+    };
+    if ($('#b-showscan')) $('#b-showscan').onclick = () => { showScan = !showScan; shell(); draw(); };
+    if (open && $('#scan-in')) {
+      $('#scan-go').onclick = () => scan($('#scan-in').value); $('#scan-in').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); scan($('#scan-in').value); } };
+      $('#cam-btn').onclick = toggleCam; if (!/Mobi|Android/.test(navigator.userAgent)) $('#scan-in').focus();
+    }
+    $('#flt').onclick = e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; draw(); } };
+    $('#srch').oninput = e => { q = e.target.value.toLowerCase(); drawLines(); };
+    $('#lines').onclick = e => {
+      const b = e.target.closest('[data-s]'); if (!b || D.status !== 'open') return;
+      const ln = D.lines.find(l => l.id === b.closest('[data-id]').dataset.id), next = ln.status === b.dataset.s ? 'open' : b.dataset.s; setLine(ln, { status: next });
+    };
+    $('#lines').onchange = async e => {
+      const fl = e.target.closest('[data-floc]'); if (fl) { const ln = D.lines.find(l => l.id === fl.closest('[data-id]').dataset.id); setLine(ln, { found_loc_id: fl.value }); return; }
+      const c = e.target.closest('[data-cnt]');
+      if (c) { const ln = D.lines.find(l => l.id === c.closest('[data-id]').dataset.id); if (c.value === '') return; try { const r = await api.put('/api/inventory/' + E(sid) + '/lines/' + E(ln.id), { cnt_qty: c.value }); ln.cnt_qty = Math.max(0, parseInt(c.value, 10) || 0); ln.status = r.status; D.counts = r.counts; draw(); } catch (err) { showToast(err.message, 'error'); } return; }
+      const n = e.target.closest('[data-note]'); if (n) { const ln = D.lines.find(l => l.id === n.closest('[data-id]').dataset.id); setLine(ln, { note: n.value }, true); } };
+  }
+  async function setLine(ln, body, quiet) {
+    try { const r = await api.put('/api/inventory/' + E(sid) + '/lines/' + E(ln.id), body); Object.assign(ln, body); if (body.status !== undefined) { ln.counted_by_name = body.status === 'open' ? null : me.name; } D.counts = r.counts; quiet ? 0 : draw(); if (quiet) head(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  function head() {
+    const c = D.counts, done = c.total - c.open, pct = c.total ? Math.round(done / c.total * 100) : 0;
+    $('#pb').style.width = pct + '%';
+    $('#chips').innerHTML = `<span class="badge badge-info">${done} von ${c.total} gezählt (${pct} %)</span><span class="badge badge-success">${c.found} gefunden</span><span class="badge ${c.missing ? 'badge-danger' : 'badge-subtle'}">${c.missing} fehlen</span><span class="badge ${c.defect ? 'badge-warning' : 'badge-subtle'}">${c.defect} defekt</span>${c.extra ? `<span class="badge badge-subtle">${c.extra} Zusatzfunde</span>` : ''}`;
+  }
+  function drawTour() {
+    const el = $('#tour'); if (!el) return; const t = tourLocs(), i = t.findIndex(x => x.k === curLoc), c = t[i] || { total: 0, open: 0 };
+    el.innerHTML = `<button class="btn btn-secondary" data-tp ${i <= 0 ? 'disabled' : ''} aria-label="Voriger Lagerort">‹</button><div class="t"><small>Lagerort ${i + 1} von ${t.length}</small><b>${es(curLoc || '–')}</b><small>${c.total - c.open} von ${c.total} gezählt</small></div><select class="form-select" data-tsel style="max-width:220px" aria-label="Lagerort wählen">${t.map(x => `<option value="${es(x.k)}" ${x.k === curLoc ? 'selected' : ''}>${es(x.k)} (${x.total - x.open}/${x.total})</option>`).join('')}</select><button class="btn ${c.open ? 'btn-secondary' : 'btn-primary'}" data-tn ${i >= t.length - 1 ? 'disabled' : ''}>Weiter ›</button>`;
+    const go = k => { curLoc = k; sessionStorage.setItem('inv_loc_' + sid, k); draw(); window.scrollTo({ top: 0 }); };
+    el.querySelector('[data-tp]').onclick = () => go(t[i - 1].k); el.querySelector('[data-tn]').onclick = () => go(t[i + 1].k); el.querySelector('[data-tsel]').onchange = e => go(e.target.value);
+  }
+  function draw() { drawTour(); head(); document.querySelectorAll('#flt [data-f]').forEach(b => b.classList.toggle('active', b.dataset.f === filter)); drawLines(); }
+  function drawLines() {
+    const open = D.status === 'open';
+    const rows = D.lines.filter(l => (D.mode !== 'tour' || (!l.extra && locKey(l) === curLoc)) && (filter === 'all' || l.status === filter) && (!q || (l.name + ' ' + l.qr_code + ' ' + l.serial + ' ' + l.case_name + ' ' + l.location_name).toLowerCase().includes(q)));
+    if (!rows.length) { $('#lines').innerHTML = `<div class="empty-state">${filter === 'open' && D.counts.open === 0 ? 'Alles gezählt. ' + (open && admin ? 'Du kannst die Inventur jetzt abschließen.' : '') : 'Nichts in dieser Ansicht.'}</div>`; return; }
+    let out = '', last = null;
+    rows.forEach(l => {
+      const g = l.extra ? 'Zusatzfunde (nicht in der Auswahl)' : [l.location_name || 'Ohne Lagerort', l.case_name].filter(Boolean).join(' › ');
+      if (g !== last) { if (last !== null) out += '</div>'; out += `<div class="inv-grp">${es(g)}</div><div class="inv-list">`; last = g; }
+      const sub = [l.qr_code, l.serial ? 'SN ' + l.serial : '', EXP[l.expected] ? `<b style="color:var(--orange-text)">${EXP[l.expected]}</b>` : ''].filter(Boolean).map((x, i) => i < 2 ? es(x) : x).join(' · ');
+      out += `<div class="inv-row" data-id="${es(l.id)}"><div class="t"><b>${es(l.name)}</b><small>${sub}</small>${l.found_loc_id ? `<span class="inv-mv">→ wird nach ${es(locName(l.found_loc_id))} umgebucht</span>` : ''}${open && l.exp_qty == null && l.status === 'found' && !l.extra ? `<select class="form-select inv-floc" data-floc aria-label="Tatsächlicher Lagerort"><option value="">Lagerort stimmt</option>${LOCS.map(o => `<option value="${es(o.id)}" ${o.id === l.found_loc_id ? 'selected' : ''}>Liegt bei: ${es(o.name)}</option>`).join('')}</select>` : ''}${l.status !== 'open' || l.note ? `<input class="form-input inv-note" data-note value="${es(l.note || '')}" placeholder="Bemerkung" maxlength="300" ${open ? '' : 'readonly'} aria-label="Bemerkung">` : ''}</div>
+        ${l.exp_qty != null ? `<div class="inv-btns" style="align-items:center;gap:8px"><span class="muted" style="font-size:12.5px;white-space:nowrap">Soll ${l.exp_qty}</span><input class="form-input" data-cnt type="number" inputmode="numeric" min="0" value="${l.cnt_qty == null ? '' : l.cnt_qty}" placeholder="gezählt" style="width:92px;text-align:center" ${open ? '' : 'readonly'} aria-label="Gezählte Menge">${l.cnt_qty != null ? `<span class="badge ${l.cnt_qty >= l.exp_qty ? 'badge-success' : 'badge-warning'}">${l.cnt_qty >= l.exp_qty ? (l.cnt_qty > l.exp_qty ? '+' + (l.cnt_qty - l.exp_qty) : 'stimmt') : '−' + (l.exp_qty - l.cnt_qty)}</span>` : ''}</div>` : `<div class="inv-btns">${[['found', 'Da'], ['missing', 'Fehlt'], ['defect', 'Defekt']].map(([k, t]) => `<button type="button" data-s="${k}" class="${l.status === k ? 'on' : ''}" ${open ? '' : 'disabled'} aria-pressed="${l.status === k}">${t}</button>`).join('')}</div>`}</div>`;
+    });
+    $('#lines').innerHTML = out + '</div>';
+  }
+  async function scan(code) {
+    code = String(code || '').trim(); if (!code) return;
+    if (code === lastCode && Date.now() - lastAt < 2500) return; lastCode = code; lastAt = Date.now();
+    try {
+      const r = await api.post('/api/inventory/' + E(sid) + '/scan', { code, loc: D.mode === 'tour' ? curLocId() : undefined });
+      const m = $('#scan-msg'); m.className = 'inv-msg ' + r.level; m.textContent = `${r.title}: ${r.message}`;
+      D = await api.get('/api/inventory/' + E(sid)); draw();
+      if (r.bulk) { const row = document.querySelector(`[data-id="${r.line_id}"] [data-cnt]`); if (row) { row.scrollIntoView({ block: 'center' }); row.focus(); return; } }
+    } catch (e) { const m = $('#scan-msg'); m.className = 'inv-msg error'; m.textContent = e.message; }
+    $('#scan-in').value = ''; if (!scanning) $('#scan-in').focus();
+  }
+  async function toggleCam() {
+    const btn = $('#cam-btn'), box = $('#inv-reader');
+    if (scanning) { try { await scanner.stop(); } catch (e) {} scanning = false; box.hidden = true; btn.textContent = 'Kamera'; return; }
+    if (typeof Html5Qrcode === 'undefined') { showToast('Die Scanner-Komponente konnte nicht geladen werden.', 'error'); return; }
+    try { box.hidden = false; scanner = new Html5Qrcode('inv-reader'); await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } }, t => scan(t), () => {}); scanning = true; btn.textContent = 'Kamera aus'; }
+    catch (e) { box.hidden = true; showToast('Kamera konnte nicht gestartet werden: ' + (e && e.message ? e.message : e), 'error', 6000); }
+  }
+  async function closeIt() {
+    const c = D.counts, mv = D.lines.filter(l => l.status === 'found' && l.found_loc_id).length;
+    const ok = await askConfirm((mv ? `${mv} Artikel werden in den neuen Lagerort umgebucht. ` : '') + c.open ? `${c.open} Artikel sind noch nicht gezählt. Sie werden als „fehlt“ eingetragen.${c.defect ? ` ${c.defect} defekte Artikel werden im Bestand als defekt markiert.` : ''} Inventur abschließen?` : `Inventur abschließen?${c.defect ? ` ${c.defect} defekte Artikel werden im Bestand als defekt markiert.` : ''} Danach ist die Zählung gesperrt.`, { label: 'Abschließen' });
+    if (!ok) return;
+    try { if (scanning) await toggleCam(); const cr = await api.post('/api/inventory/' + E(sid) + '/close', {}); showToast('Inventur abgeschlossen' + (cr.moved ? `, ${cr.moved} Artikel umgebucht` : '') + (cr.applied ? `, ${cr.applied} Mengenbestand${cr.applied === 1 ? '' : 'e'} korrigiert` : '') + (cr.skipped && cr.skipped.length ? `. Nicht übernommen: ${cr.skipped[0]}` : ''), cr.skipped && cr.skipped.length ? 'info' : 'success', cr.skipped && cr.skipped.length ? 8000 : undefined); load(); } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ─── Druck: leere Zählliste oder Protokoll mit dem aktuellen Stand ───
+  function printSheet(withMarks) {
+    const w = window.open('', '_blank'); if (!w) return showToast('Pop-up blockiert. Bitte Pop-ups erlauben.', 'error');
+    const c = D.counts, today = new Date().toLocaleDateString('de-DE'), box = on => `<span class="bx">${on ? '✓' : ''}</span>`;
+    const groups = []; D.lines.forEach(l => { const g = l.extra ? 'Zusatzfunde' : [l.location_name || 'Ohne Lagerort', l.case_name].filter(Boolean).join(' › '); let G = groups.find(x => x.g === g); if (!G) groups.push(G = { g, rows: [] }); G.rows.push(l); });
+    let n = 0;
+    const abw = D.lines.filter(l => l.status === 'missing' || l.status === 'defect' || l.extra);
+    const body = groups.map(G => `<h2>${es(G.g)}</h2><table><thead><tr><th class="n">Nr.</th><th>Artikel</th><th>Nummer / Seriennr.</th><th class="c">Da</th><th class="c">Fehlt</th><th class="c">Defekt</th>${withMarks ? '' : '<th>Liegt bei (Ort)</th>'}<th>Bemerkung</th></tr></thead><tbody>${G.rows.map(l => `<tr><td class="n">${++n}</td><td>${es(l.name)}${EXP[l.expected] ? ` <i>(${EXP[l.expected]})</i>` : ''}</td><td class="m">${es([l.qr_code, l.serial].filter(Boolean).join(' · '))}</td><td class="c">${box(withMarks && l.status === 'found')}</td><td class="c">${box(withMarks && l.status === 'missing')}</td><td class="c">${box(withMarks && l.status === 'defect')}</td>${withMarks ? '' : '<td style="width:90px"></td>'}<td>${withMarks ? es(l.note || '') : ''}</td></tr>`).join('')}</tbody></table>`).join('');
+    const sum = withMarks ? `<div class="sum"><b>${c.total - c.open} von ${c.total}</b> gezählt · ${c.found} gefunden · <b>${c.missing} fehlen</b> · <b>${c.defect} defekt</b>${c.extra ? ' · ' + c.extra + ' Zusatzfunde' : ''}</div>` : '';
+    const dev = withMarks && abw.length ? `<h2>Abweichungen</h2><table><thead><tr><th>Artikel</th><th>Ort</th><th>Ergebnis</th><th>Bemerkung</th></tr></thead><tbody>${abw.map(l => `<tr><td>${es(l.name)}</td><td>${es([l.location_name, l.case_name].filter(Boolean).join(' › '))}</td><td>${l.extra ? 'Zusatzfund' : l.status === 'missing' ? 'Fehlt' : 'Defekt'}</td><td>${es(l.note || '')}</td></tr>`).join('')}</tbody></table>` : '';
+    const mark = window.TWBrand ? TWBrand.inline(4) : 'TechWaWi';
+    w.document.write(`<!doctype html><html lang="de"><meta charset="utf-8"><title>${withMarks ? 'Inventurprotokoll' : 'Zählliste'} – ${es(D.name)}</title><style>
+      @page{size:A4;margin:14mm 12mm 16mm}*{box-sizing:border-box}body{font:11px/1.35 Arial,Helvetica,sans-serif;color:#111;margin:0}
+      h1{font-size:18px;margin:0 0 2px}.meta{color:#555;margin:0 0 10px}.sum{margin:0 0 8px;font-size:12px}h2{font-size:12.5px;margin:14px 0 4px;break-after:avoid}
+      table{width:100%;border-collapse:collapse;margin:0 0 6px}th{background:#f1f1f3;text-align:left;font-size:10px;padding:4px 5px;border:1px solid #bbb}td{padding:5px;border:1px solid #bbb;vertical-align:middle}tr{break-inside:avoid}
+      .n{width:28px;text-align:right;color:#666}.c{width:34px;text-align:center}.m{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:#444}
+      .bx{display:inline-block;width:13px;height:13px;border:1.2px solid #333;border-radius:2px;line-height:11px;text-align:center;font-weight:700;font-size:12px}
+      .sig{display:flex;gap:30px;margin-top:22px;break-inside:avoid}.sig div{flex:1;border-top:1px solid #333;padding-top:4px;color:#555;font-size:10px}
+      .foot{position:fixed;right:0;bottom:0;color:#8e8e93}body{padding-bottom:8mm}@media screen{body{padding:16px}}
+    </style><body><h1>${withMarks ? (D.status === 'open' ? 'Inventur – Stand' : 'Inventurprotokoll') : 'Inventur – Zählliste'}: ${es(D.name)}</h1>
+      <p class="meta">${es(D.scope_label)} · gestartet ${de(D.created_at)} von ${es(D.created_by_name || '')}${D.status === 'closed' ? ' · abgeschlossen ' + de(D.closed_at) : ''} · gedruckt ${today}</p>${sum}${dev}${body}
+      <div class="sig"><div>Gezählt von</div><div>Datum</div><div>Unterschrift</div></div><div class="foot">${mark}</div>
+      <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
+    w.document.close();
+  }
+
+  (async () => { try { sid ? await load() : await home(); } catch (e) { $('#inv-root').innerHTML = `<div class="empty-state" style="color:var(--danger)">${es(e.message)}</div>`; } })();
+  addEventListener('pagehide', () => { try { if (scanning) scanner.stop(); } catch (e) {} });
+</script>
+</body>
+</html>

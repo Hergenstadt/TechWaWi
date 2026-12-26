@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Kunden – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Kunden</h1>
+        <p class="page-subtitle" id="subtitle">Rechnungsempfänger für Angebote und Rechnungen</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" onclick="document.getElementById('import-modal').classList.add('open')"><i data-icon="upload"></i> Import</button>
+        <button class="btn btn-primary" onclick="Billing.openCustomerEditor(null, c => location.href = '/customer.html?id=' + encodeURIComponent(c.id))"><i data-icon="plus"></i> Neuer Kunde</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-input-wrapper grow">
+        <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+        <input type="search" class="search-input" id="q" placeholder="Name, Nummer, Ort, E-Mail …" />
+      </div>
+      <select class="filter-select" id="kind">
+        <option value="">Alle</option><option value="firma">Firmen / Vereine</option><option value="privat">Privatpersonen</option>
+      </select>
+      <select class="filter-select" id="sort" aria-label="Sortieren nach">
+        <option value="name:asc">Name A–Z</option><option value="name:desc">Name Z–A</option>
+        <option value="number:asc">Nr. aufsteigend</option><option value="number:desc">Nr. absteigend</option>
+        <option value="city:asc">Ort A–Z</option>
+        <option value="docs:desc">Meiste Belege</option><option value="revenue:desc">Höchster Umsatz</option><option value="open:desc">Höchster offener Betrag</option>
+      </select>
+      <label class="check-row" style="font-size:13.5px;white-space:nowrap"><input type="checkbox" id="archived" /> Archivierte zeigen</label>
+    </div>
+
+    <div id="list"><div class="loading-overlay"><div class="loading-spinner"></div> Kunden werden geladen …</div></div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="import-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">Kunden importieren</div>
+      <button class="modal-close" aria-label="Schließen" onclick="document.getElementById('import-modal').classList.remove('open')">×</button>
+    </div>
+    <p style="font-size:14px;line-height:1.5">CSV-Datei mit Überschriftenzeile, getrennt durch Semikolon oder Komma (z. B. Export aus Excel oder einem anderen Rechnungsprogramm). Erkannte Spalten:</p>
+    <p class="form-hint" style="margin:8px 0 14px">Firma, Vorname, Nachname, Ansprechpartner, Straße, PLZ, Ort, Land, E-Mail, Telefon, USt-IdNr., Notiz. Bereits vorhandene Kunden (gleicher Name + PLZ) werden übersprungen.</p>
+    <input type="file" id="import-file" accept=".csv,text/csv" class="form-input" />
+    <div id="import-result" style="margin-top:12px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="document.getElementById('import-modal').classList.remove('open')">Schließen</button>
+      <button class="btn btn-primary" id="import-go" onclick="doImport()">Importieren</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('customers');
+  let all = [];
+  // Sortierung (wird im Browser gemerkt)
+  const SORTS = {
+    number: c => parseInt(String(c.number || '').replace(/\D+/g, ''), 10) || 0,
+    name: c => String(c.display_name || '').toLowerCase(),
+    city: c => String([c.zip, c.city].filter(Boolean).join(' ') || '').toLowerCase(),
+    docs: c => c.document_count || 0,
+    revenue: c => c.revenue_net || 0,
+    open: c => c.open_cents || 0
+  };
+  let sortKey = 'name', sortDir = 'asc';
+  try { const v = (localStorage.getItem('wawi_cust_sort') || '').split(':'); if (SORTS[v[0]]) { sortKey = v[0]; sortDir = v[1] === 'desc' ? 'desc' : 'asc'; } } catch (e) {}
+  function setSort(k) {
+    if (sortKey === k) sortDir = sortDir === 'asc' ? 'desc' : 'asc'; else { sortKey = k; sortDir = ['docs', 'revenue', 'open'].includes(k) ? 'desc' : 'asc'; }
+    try { localStorage.setItem('wawi_cust_sort', sortKey + ':' + sortDir); } catch (e) {}
+    render();
+  }
+
+  async function load() {
+    const q = document.getElementById('q').value.trim();
+    const qs = new URLSearchParams();
+    if (q) qs.set('search', q);
+    if (document.getElementById('archived').checked) qs.set('archived', '1');
+    try { all = await api.get('/api/billing/customers?' + qs); render(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  function render() {
+    const kind = document.getElementById('kind').value;
+    const rows = all.filter(c => !kind || c.kind === kind);
+    const f = SORTS[sortKey], dir = sortDir === 'desc' ? -1 : 1;
+    rows.sort((a, b) => { const x = f(a), y = f(b); const r = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'de', { numeric: true }); return (r || String(a.display_name).localeCompare(String(b.display_name), 'de')) * dir; });
+    const sel = document.getElementById('sort'); const cur = sortKey + ':' + sortDir; if ([...sel.options].some(o => o.value === cur)) sel.value = cur; else sel.selectedIndex = -1;
+    const th = (k, label, cls = '') => `<th class="sortable ${cls}" role="button" tabindex="0" aria-sort="${sortKey === k ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}" onclick="setSort('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setSort('${k}')}">${label}<span class="sort-ind" aria-hidden="true">${sortKey === k ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}</span></th>`;
+    document.getElementById('subtitle').textContent = `${rows.length} ${rows.length === 1 ? 'Kunde' : 'Kunden'}`;
+    const el = document.getElementById('list');
+    if (!rows.length) {
+      el.innerHTML = `<div class="card"><div class="empty-state">
+        <div class="empty-icon"><i data-icon="users"></i></div>
+        <div class="empty-title">${all.length ? 'Kein Kunde passt zum Filter' : 'Noch keine Kunden'}</div>
+        <div class="empty-text">Kunden kannst du hier oder direkt beim Schreiben eines Belegs anlegen.</div>
+      </div></div>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="table-wrapper">
+        <table class="doc-table">
+          <thead><tr>${th('number', 'Nr.')}${th('name', 'Name')}${th('city', 'Ort')}${th('docs', 'Belege', 'num')}${th('revenue', 'Umsatz netto', 'num')}${th('open', 'Offen', 'num')}</tr></thead>
+          <tbody>${rows.map(c => `
+            <tr onclick="location.href='/customer.html?id=${esc(c.id)}'" ${c.archived_at ? 'style="opacity:.6"' : ''}>
+              <td class="nowrap muted">${esc(c.number || '')}</td>
+              <td>
+                <div class="doc-number">${esc(c.display_name)}${c.archived_at ? ' <span class="badge badge-subtle">archiviert</span>' : ''}</div>
+                <div class="doc-title">${esc(c.kind === 'privat' ? 'Privat' : (c.contact_person || [c.first_name, c.last_name].filter(Boolean).join(' ') || 'Firma'))}${c.email ? ' · ' + esc(c.email) : ''}</div>
+              </td>
+              <td>${esc([c.zip, c.city].filter(Boolean).join(' ') || '–')}</td>
+              <td class="num">${c.document_count || '<span class="muted">–</span>'}</td>
+              <td class="num money">${c.revenue_net ? Billing.money(c.revenue_net) : '<span class="muted">–</span>'}</td>
+              <td class="num money">${c.open_cents ? `<span style="font-weight:600">${Billing.money(c.open_cents)}</span>` : '<span class="muted">–</span>'}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  async function doImport() {
+    const f = document.getElementById('import-file').files[0];
+    if (!f) { showToast('Bitte eine CSV-Datei wählen.', 'warning'); return; }
+    const btn = document.getElementById('import-go');
+    btn.disabled = true;
+    try {
+      const fd = new FormData(); fd.append('file', f);
+      const r = await api.upload('/api/billing/customers/import', fd);
+      document.getElementById('import-result').innerHTML = `
+        <div class="notice notice-info"><strong>${r.created}</strong> Kunden angelegt${r.skipped ? `, ${r.skipped} übersprungen (schon vorhanden)` : ''}.</div>
+        ${r.errors.length ? `<div class="issues" style="margin-top:8px">${r.errors.map(e => `<div class="issue warn">${icon('alert')}<span>${esc(e)}</span></div>`).join('')}</div>` : ''}`;
+      load();
+    } catch (e) { showToast(e.message, 'error'); }
+    btn.disabled = false;
+  }
+
+  let t;
+  document.getElementById('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 250); });
+  document.getElementById('kind').addEventListener('change', render);
+  document.getElementById('sort').addEventListener('change', e => { const [k, d] = e.target.value.split(':'); sortKey = k; sortDir = d; try { localStorage.setItem('wawi_cust_sort', e.target.value); } catch (x) {} render(); });
+  document.getElementById('archived').addEventListener('change', load);
+
+  (async () => { if (await Billing.ensureAccess()) load(); })();
+</script>
+</body>
+</html>

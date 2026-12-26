@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Beleg – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:1440px">
+    <div class="breadcrumb">
+      <a href="/documents.html" id="bc-list">Belege</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-name">Laden …</span>
+    </div>
+    <div class="topbar">
+      <div style="min-width:0">
+        <h1 class="page-title" id="title">Beleg</h1>
+        <p class="page-subtitle" id="subtitle"></p>
+      </div>
+      <div class="topbar-actions" id="actions"></div>
+    </div>
+    <div id="content"><div class="loading-overlay"><div class="loading-spinner"></div> Laden …</div></div>
+  </main>
+</div>
+
+<!-- Kunde wählen -->
+<div class="modal-overlay" id="customer-modal" onclick="if(event.target===this)closeModal('customer-modal')">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title">Kunde auswählen</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeModal('customer-modal')">×</button>
+    </div>
+    <div style="display:flex;gap:8px">
+      <div class="search-input-wrapper" style="flex:1;min-width:0">
+        <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+        <input type="search" class="search-input" id="customer-q" placeholder="Name, Nummer, Ort …" autocomplete="off" />
+      </div>
+      <button class="btn btn-secondary" onclick="openNewCustomer()"><i data-icon="plus"></i> Neu</button>
+    </div>
+    <div class="pick-list" id="customer-list"></div>
+  </div>
+</div>
+
+<!-- Neuer Kunde (Kurzform) -->
+<div class="modal-overlay" id="newcust-modal" onclick="if(event.target===this)closeModal('newcust-modal')">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">Neuer Kunde</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeModal('newcust-modal')">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveNewCustomer(event)">
+      <div class="segmented" id="nc-kind" style="align-self:flex-start">
+        <button type="button" class="segmented-item active" data-kind="firma">Firma / Verein</button>
+        <button type="button" class="segmented-item" data-kind="privat">Privatperson</button>
+      </div>
+      <div class="form-group" id="nc-company-wrap"><label class="form-label">Firma / Verein *</label><input class="form-input" id="nc-company" /></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Vorname</label><input class="form-input" id="nc-first" /></div>
+        <div class="form-group"><label class="form-label">Nachname <span id="nc-last-req"></span></label><input class="form-input" id="nc-last" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Straße und Hausnummer</label><input class="form-input" id="nc-street" autocomplete="street-address" /></div>
+      <div class="form-grid" style="grid-template-columns:120px 1fr">
+        <div class="form-group"><label class="form-label">PLZ</label><input class="form-input" id="nc-zip" inputmode="numeric" /></div>
+        <div class="form-group"><label class="form-label">Ort</label><input class="form-input" id="nc-city" /></div>
+      </div>
+      <div class="form-group"><label class="form-label">E-Mail</label><input class="form-input" id="nc-email" type="email" /></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('newcust-modal')">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Anlegen & übernehmen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Artikel / Case wählen -->
+<div class="modal-overlay" id="item-modal" onclick="if(event.target===this)closeModal('item-modal')">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:620px">
+    <div class="modal-header">
+      <div class="modal-title">Equipment hinzufügen</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeModal('item-modal')">×</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="segmented" id="pick-kind">
+        <button type="button" class="segmented-item active" data-kind="item">Artikel</button>
+        <button type="button" class="segmented-item" data-kind="case">Cases</button>
+      </div>
+      <div class="search-input-wrapper" style="flex:1;min-width:180px">
+        <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+        <input type="search" class="search-input" id="item-q" placeholder="Suchen …" autocomplete="off" />
+      </div>
+    </div>
+    <p class="form-hint" style="margin-top:8px" id="pick-hint"></p>
+    <div class="pick-list" id="item-list"></div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('item-modal')">Fertig</button></div>
+  </div>
+</div>
+
+<!-- Festschreiben -->
+<div class="modal-overlay" id="final-modal" onclick="if(event.target===this)closeModal('final-modal')">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:520px">
+    <div class="modal-header">
+      <div class="modal-title" id="final-title">Festschreiben</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeModal('final-modal')">×</button>
+    </div>
+    <div id="final-body"></div>
+  </div>
+</div>
+
+<!-- Zahlung -->
+<div class="modal-overlay" id="pay-modal" onclick="if(event.target===this)closeModal('pay-modal')">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">Zahlung erfassen</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeModal('pay-modal')">×</button>
+    </div>
+    <form class="modal-form" onsubmit="savePayment(event)">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Betrag (€)</label><input class="form-input" id="pay-amount" inputmode="decimal" required /></div>
+        <div class="form-group"><label class="form-label">Eingegangen am</label><input class="form-input" id="pay-date" type="date" required /></div>
+      </div>
+      <div class="form-group"><label class="form-label">Zahlungsart</label>
+        <select class="form-select" id="pay-method"><option>Überweisung</option><option>Bar</option><option>PayPal</option><option>EC-Karte</option><option>Verrechnung</option><option>Sonstiges</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Notiz</label><input class="form-input" id="pay-note" placeholder="optional" /></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('pay-modal')">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Zahlung speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Stornieren -->
+<div class="modal-overlay" id="cancel-modal" onclick="if(event.target===this)closeModal('cancel-modal')">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">Rechnung stornieren</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeModal('cancel-modal')">×</button>
+    </div>
+    <form class="modal-form" onsubmit="doCancel(event)">
+      <div class="notice">Es wird eine <strong>Stornorechnung</strong> mit eigener Nummer erstellt, die diese Rechnung vollständig aufhebt. Beide Belege bleiben im Archiv. Danach kannst du bei Bedarf eine korrigierte Rechnung anlegen.</div>
+      <div class="form-group"><label class="form-label">Grund (erscheint auf der Stornorechnung)</label><input class="form-input" id="cancel-reason" placeholder="z. B. Falscher Rechnungsempfänger" /></div>
+      <label class="check-row" style="font-size:13.5px"><input type="checkbox" id="cancel-copy" checked /> Danach eine Kopie als neuen Rechnungsentwurf anlegen</label>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('cancel-modal')">Abbrechen</button>
+        <button type="submit" class="btn btn-danger">Stornieren</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('documents');
+  const docId = new URLSearchParams(location.search).get('id');
+  let doc = null, settings = null, profiles = [];
+  let lines = [];          // Arbeitskopie der Positionen im Editor
+  let form = {};           // Arbeitskopie der Kopfdaten
+  let dirty = false, saving = false;
+  let pickKind = 'item', pickCache = { item: null, case: null };
+  let ncKind = 'firma';
+
+  const isDraft = () => doc && doc.status === 'draft';
+  const profile = () => profiles.find(p => p.id === (form.profile_id || doc.profile_id)) || profiles[0] || {};
+  const taxMode = () => (isDraft() ? profile().tax_mode : doc.tax_mode) || 'kleinunternehmer';
+
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+
+  function setDirty(v = true) {
+    dirty = v;
+    const dot = document.getElementById('dirty');
+    if (dot) dot.classList.toggle('hidden', !v);
+    const btn = document.getElementById('save-btn');
+    if (btn) btn.disabled = !v || saving;
+  }
+
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  // Vor der automatischen Abmeldung den Entwurf noch speichern
+  onBeforeIdleLogout(async () => { if (dirty && isDraft()) { try { await save(true); } catch (e) {} } dirty = false; });
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && isDraft()) { e.preventDefault(); save(); }
+  });
+
+  // ─── Laden ──────────────────────────────────────────────────────────────
+  async function load() {
+    try {
+      const [d, s] = await Promise.all([api.get(`/api/billing/documents/${encodeURIComponent(docId)}`), settings ? Promise.resolve(null) : api.get('/api/billing/settings')]);
+      if (s) { settings = s.settings; profiles = s.profiles; }
+      doc = d;
+      form = {
+        profile_id: d.profile_id, customer_id: d.customer_id, project_id: d.project_id, title: d.title || '', doc_date: d.doc_date || Billing.today(),
+        service_from: d.service_from || '', service_to: d.service_to || '', due_date: d.due_date || '', valid_until: d.valid_until || '',
+        discount_pct: d.discount_pct || 0, intro_text: d.intro_text || '', outro_text: d.outro_text || '', internal_note: d.internal_note || '',
+        b2c_notice: !!d.b2c_notice
+      };
+      lines = d.lines.map(l => ({ ...l }));
+      render();
+      setDirty(false);
+    } catch (e) {
+      document.getElementById('content').innerHTML = `<div class="empty-state"><div class="empty-title">${esc(e.message)}</div><a class="btn btn-secondary" href="/documents.html">Zur Übersicht</a></div>`;
+    }
+  }
+
+  function renderHeader() {
+    const listType = doc.type === 'cancellation' ? 'invoice' : doc.type;
+    document.getElementById('bc-list').href = `/documents.html?type=${listType}`;
+    const name = `${doc.label} ${doc.number || 'Entwurf'}`;
+    document.getElementById('bc-name').textContent = name;
+    document.title = `${name} – TechWaWi`;
+    document.getElementById('title').innerHTML = `${esc(doc.label)} ${doc.number ? esc(doc.number) : '<span class="muted">Entwurf</span>'}<span id="dirty" class="dirty-dot hidden" title="Ungespeicherte Änderungen"></span>`;
+    const sub = [];
+    sub.push(Billing.stateBadge(doc.state));
+    if (doc.customer_name) sub.push(esc(doc.customer_name));
+    if (doc.project) sub.push(`<a class="link" data-up href="/project-detail.html?id=${esc(doc.project.id)}">Projekt ${esc(doc.project.name)}</a>`);
+    document.getElementById('subtitle').innerHTML = sub.join(' <span class="muted">·</span> ');
+  }
+
+  function render() {
+    renderHeader();
+    if (isDraft()) renderEditor(); else renderView();
+  }
+
+  // ─── EDITOR ─────────────────────────────────────────────────────────────
+  function renderEditor() { setTimeout(renderUnpriced);
+    const t = doc.type;
+    document.getElementById('actions').innerHTML = `
+      <a class="btn btn-secondary" href="#" onclick="previewPdf(event)"><i data-icon="printer"></i> Vorschau</a>
+      <button class="btn btn-secondary" id="save-btn" onclick="save()" disabled>Speichern</button>
+      <button class="btn btn-primary" onclick="startFinalize()"><i data-icon="check"></i> Festschreiben</button>
+      <div class="menu-wrap">
+        <button class="btn btn-secondary btn-icon" id="more-btn" aria-label="Weitere Aktionen"><i data-icon="menu"></i></button>
+        <div class="menu" id="more-menu">
+          <button onclick="duplicate()"><i data-icon="refresh"></i> Duplizieren</button>
+          <hr />
+          <button class="danger" onclick="deleteDraft()"><i data-icon="trash"></i> In den Papierkorb</button>
+        </div>
+      </div>`;
+    Billing.bindMenu(document.getElementById('more-btn'), document.getElementById('more-menu'));
+    const showTax = taxMode() === 'regel';
+    const c = doc.customer;
+    document.getElementById('content').innerHTML = `
+      <div class="editor-grid">
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          <section class="card">
+            <div class="card-header"><h2 class="card-title"><i data-icon="user"></i> Kunde & Zeitraum</h2></div>
+            <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px">
+              <div id="customer-box" style="min-width:0;flex:1">${customerBox(c)}</div>
+              <button class="btn btn-secondary btn-sm" onclick="openCustomerPicker()">${c ? 'Ändern' : 'Kunde wählen'}</button>
+            </div>
+            <div class="field-row">
+              ${profiles.length > 1 ? `<div class="form-group"><label class="form-label">Rechnungssteller</label><select class="form-select" data-f="profile_id">${profiles.map(p => `<option value="${esc(p.id)}" ${p.id === form.profile_id ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</select></div>` : ''}
+              <div class="form-group"><label class="form-label">${t === 'offer' ? 'Angebotsdatum' : t === 'order' ? 'Datum' : 'Rechnungsdatum'}</label><input type="date" class="form-input" data-f="doc_date" value="${esc(form.doc_date)}" /></div>
+              <div class="form-group"><label class="form-label">${t === 'invoice' ? 'Leistung von' : 'Mietzeitraum von'}</label><input type="date" class="form-input" data-f="service_from" value="${esc(form.service_from)}" /></div>
+              <div class="form-group"><label class="form-label">bis</label><input type="date" class="form-input" data-f="service_to" value="${esc(form.service_to)}" /></div>
+              ${t === 'invoice' ? `<div class="form-group"><label class="form-label">Fällig am</label><input type="date" class="form-input" data-f="due_date" value="${esc(form.due_date)}" /></div>` : ''}
+              ${t === 'offer' ? `<div class="form-group"><label class="form-label">Gültig bis</label><input type="date" class="form-input" data-f="valid_until" value="${esc(form.valid_until)}" /></div>` : ''}
+            </div>
+            <div class="form-group" style="margin-top:12px"><label class="form-label">Titel / Veranstaltung (optional)</label><input class="form-input" data-f="title" value="${esc(form.title)}" placeholder="z. B. Sommerfest Musikverein" /></div>
+            <div id="period-hint" class="form-hint" style="margin-top:8px"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title"><i data-icon="list"></i> Positionen</h2>
+              <button class="btn btn-ghost btn-sm" onclick="repriceAll()" title="Alle Artikel/Cases für den aktuellen Zeitraum neu berechnen"><i data-icon="refresh"></i> Preise neu berechnen</button>
+            </div>
+            <div class="lines" id="lines" style="--tax-col:${showTax ? '76px' : '0px'}"></div>
+            <div class="add-row">
+              <button class="btn btn-secondary btn-sm" onclick="openItemPicker('item')"><i data-icon="tag"></i> Artikel</button>
+              <button class="btn btn-secondary btn-sm" onclick="openItemPicker('case')"><i data-icon="case"></i> Case</button>
+              <button class="btn btn-secondary btn-sm" onclick="addFree()"><i data-icon="plus"></i> Freie Position</button>
+              <button class="btn btn-secondary btn-sm" onclick="addCableEstimate()" title="Platzhalter-Position für Kabel und Kleinmaterial, aus dem Plan oder in Prozent der Gerätemiete"><i data-icon="cable"></i> Kabel schätzen</button>
+              <button class="btn btn-secondary btn-sm" onclick="addText()"><i data-icon="edit"></i> Textzeile</button>
+            </div>
+            <div id="unpriced"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-header"><h2 class="card-title"><i data-icon="edit"></i> Texte</h2></div>
+            <div class="form-group"><label class="form-label">Einleitung</label><textarea class="form-textarea" data-f="intro_text" rows="2">${esc(form.intro_text)}</textarea></div>
+            <div class="form-group" style="margin-top:12px"><label class="form-label">Schlusstext</label><textarea class="form-textarea" data-f="outro_text" rows="2">${esc(form.outro_text)}</textarea></div>
+            <div class="form-group" style="margin-top:12px"><label class="form-label">Interne Notiz <span class="muted">(erscheint nicht auf dem Beleg)</span></label><textarea class="form-textarea" data-f="internal_note" rows="2">${esc(form.internal_note)}</textarea></div>
+          </section>
+        </div>
+
+        <aside class="editor-side">
+          <section class="card">
+            <div class="card-header"><h2 class="card-title">Summe</h2>${taxMode() === 'kleinunternehmer' ? '<span class="badge badge-subtle" title="§ 19 UStG">Kleinunternehmer</span>' : ''}</div>
+            <div class="form-group" style="margin-bottom:12px"><label class="form-label">Rabatt auf alles (%)</label><input class="form-input" data-f="discount_pct" inputmode="decimal" value="${esc(Billing.num(form.discount_pct))}" /></div>
+            <div class="totals" id="totals"></div>
+            ${t === 'invoice' ? `<label class="check-row" style="margin-top:14px;font-size:13px"><input type="checkbox" data-f="b2c_notice" ${form.b2c_notice ? 'checked' : ''} /> Hinweis auf Verzug nach 30 Tagen (für Privatkunden)</label>` : ''}
+          </section>
+          <section class="card" id="issues-card">
+            <div class="card-header"><h2 class="card-title"><i data-icon="alert"></i> Hinweise</h2></div>
+            <div class="issues" id="issues"><div class="issue info">${icon('info')}<span>Keine Hinweise.</span></div></div>
+          </section>
+        </aside>
+      </div>`;
+    bindForm();
+    renderLines();
+    updateTotals();
+    updatePeriodHint();
+    scheduleAvailability();
+  }
+
+  function customerBox(c) {
+    if (!c) return '<div class="empty-inline">Noch kein Kunde gewählt.</div>';
+    const addr = [c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    return `<div style="font-weight:650">${esc(Billing.customerName(c))} <span class="muted" style="font-weight:500">${esc(c.number || '')}</span></div>
+      <div class="muted" style="font-size:13px">${esc(addr || 'Keine Anschrift hinterlegt')}${c.kind === 'privat' ? ' · Privatkunde' : ''}</div>`;
+  }
+
+  function bindForm() {
+    document.querySelectorAll('#content [data-f]').forEach(el => {
+      const f = el.dataset.f;
+      const handler = () => {
+        form[f] = el.type === 'checkbox' ? el.checked : el.value;
+        if (f === 'discount_pct') form[f] = Billing.parseNum(el.value, 0);
+        setDirty();
+        if (f === 'service_from' && form.service_to && form.service_to < form.service_from) {
+          form.service_to = form.service_from;
+          const to = document.querySelector('[data-f="service_to"]'); if (to) to.value = form.service_to;
+        }
+        if (f === 'service_from' || f === 'service_to') { updatePeriodHint(); scheduleAvailability(); }
+        if (f === 'profile_id') { renderEditor(); setDirty(); return; }
+        if (f === 'discount_pct') updateTotals();
+      };
+      el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date' ? 'change' : 'input', handler);
+    });
+  }
+
+  function updatePeriodHint() {
+    const el = document.getElementById('period-hint');
+    if (!el) return;
+    const days = Billing.rentalDays(form.service_from, form.service_to);
+    const priced = lines.filter(l => (l.kind === 'item' || l.kind === 'case') && l.days && days && Number(l.days) !== days);
+    el.innerHTML = days
+      ? `${days} ${days === 1 ? 'Miettag' : 'Miettage'}${priced.length ? ` · <span style="color:var(--orange-text)">${priced.length} ${priced.length === 1 ? 'Position rechnet' : 'Positionen rechnen'} mit anderer Dauer</span> – <a href="#" class="link" onclick="event.preventDefault();repriceAll()">anpassen</a>` : ''}`
+      : (doc.type === 'invoice' ? 'Ohne Leistungszeitraum steht auf der Rechnung „Leistungsdatum entspricht Rechnungsdatum“.' : '');
+  }
+
+  // ─── Positionen ─────────────────────────────────────────────────────────
+  // Wahlmöglichkeit je Position, nur im Angebot (seit 3.411.20)
+  const choiceSel = (l, i) => doc.type !== 'offer' ? '' : `<select class="line-choice ${l.choice ? 'on' : ''}" aria-label="Fest oder zur Wahl" onchange="setChoice(${i}, this.value)"><option value="">Fest enthalten</option>${l.kind === 'text' ? '' : `<option value="opt" ${l.choice === 'opt' ? 'selected' : ''}>Auf Wunsch</option>`}${Billing.packsOf(lines).map(p => `<option value="pack:${esc(p)}" ${l.choice === 'pack:' + p ? 'selected' : ''}>Paket „${esc(p)}“</option>`).join('')}<option value="+">Neues Paket …</option></select>`;
+  async function setChoice(i, v) { if (v === '+') { const n = await askPrompt('Wie heißt das Paket?', '', { label: 'Anlegen', placeholder: 'z. B. Party 100' }); v = n && n.trim() ? 'pack:' + n.trim().slice(0, 60) : lines[i].choice || ''; } lines[i].choice = v || null; renderLines(); updateTotals(); setDirty(); }
+  function lineRow(l, i) {
+    const showTax = taxMode() === 'regel';
+    const actions = `
+      <div class="row-actions">
+        <button class="icon-btn" title="Nach oben" aria-label="Nach oben" onclick="moveLine(${i}, -1)" ${i === 0 ? 'disabled' : ''}>${icon('chevron').replace('<svg', '<svg style="transform:rotate(-90deg)"')}</button>
+        <button class="icon-btn" title="Nach unten" aria-label="Nach unten" onclick="moveLine(${i}, 1)" ${i === lines.length - 1 ? 'disabled' : ''}>${icon('chevron').replace('<svg', '<svg style="transform:rotate(90deg)"')}</button>
+        <button class="icon-btn danger" title="Entfernen" aria-label="Entfernen" onclick="removeLine(${i})">${icon('x')}</button>
+      </div>`;
+    if (l.kind === 'text') {
+      return `<div class="line is-text" data-i="${i}">
+        <div class="handle">¶</div>
+        <div class="c-title"><input data-lf="title" value="${esc(l.title)}" placeholder="Hinweistext (ohne Betrag)" style="font-style:italic" />${l.choice || Billing.packsOf(lines).length ? choiceSel(l, i) : ''}</div>
+        ${actions}
+      </div>`;
+    }
+    const rental = l.kind === 'item' || l.kind === 'case' || (l.days !== null && l.days !== undefined && l.days !== '');
+    const kindLabel = l.kind === 'item' ? 'Artikel' : l.kind === 'case' ? 'Case' : '';
+    const hint = [];
+    if (rental && l.days) hint.push(`Faktor <input data-lf="factor" class="n" value="${esc(Billing.num(l.factor, 3))}" style="width:62px;min-height:26px;padding:2px 6px;display:inline-block;font-size:12px" inputmode="decimal" aria-label="Mietfaktor" />`);
+    if (l.price_note && !/Faktor/.test(l.price_note)) hint.push(esc(l.price_note));
+    if (rental && !l.unit_price_cents) hint.push('<span style="color:var(--orange-text)">kein Preis hinterlegt</span>');
+    return `<div class="line" data-i="${i}">
+      <div class="handle">${i + 1}</div>
+      <div class="c-title">
+        ${kindLabel ? `<div class="line-kind">${icon(l.kind === 'case' ? 'case' : 'tag')} ${kindLabel}</div>` : ''}
+        <input data-lf="title" value="${esc(l.title)}" placeholder="Bezeichnung" aria-label="Bezeichnung" />
+        <textarea data-lf="description" rows="1" placeholder="Beschreibung (optional)" aria-label="Beschreibung">${esc(l.description || '')}</textarea>
+        ${hint.length ? `<div class="line-hint">${hint.join(' · ')}</div>` : ''}
+        ${choiceSel(l, i)}
+      </div>
+      <div><span class="line-mobile-label">Menge</span><input data-lf="quantity" class="n" value="${esc(Billing.num(l.quantity, 3))}" inputmode="decimal" aria-label="Menge" /></div>
+      <div><span class="line-mobile-label">Einheit</span><input data-lf="unit" value="${esc(l.unit || 'Stk.')}" list="units" aria-label="Einheit" /></div>
+      <div><span class="line-mobile-label">Tage</span><input data-lf="days" class="n" value="${l.days === null || l.days === undefined ? '' : esc(Billing.num(l.days))}" inputmode="decimal" placeholder="–" aria-label="Miettage" /></div>
+      <div><span class="line-mobile-label">${rental ? 'Preis/Tag' : 'Einzelpreis'}</span><input data-lf="unit_price_cents" class="n" value="${esc(Billing.moneyInput(l.unit_price_cents))}" inputmode="decimal" aria-label="Preis" /></div>
+      <div><span class="line-mobile-label">Rabatt %</span><input data-lf="discount_pct" class="n" value="${l.discount_pct ? esc(Billing.num(l.discount_pct)) : ''}" placeholder="–" inputmode="decimal" aria-label="Rabatt in Prozent" /></div>
+      <div class="c-tax" ${showTax ? '' : 'hidden-col'}>${showTax ? `<span class="line-mobile-label">USt.</span><select data-lf="tax_rate" aria-label="Steuersatz">${[19, 7, 0].map(r => `<option value="${r}" ${Number(l.tax_rate) === r ? 'selected' : ''}>${r} %</option>`).join('')}</select>` : ''}</div>
+      <div class="line-total c-total" data-total>${Billing.money(Billing.computeLine(l, taxMode()).total_cents)}</div>
+      ${actions}
+    </div>`;
+  }
+
+  function renderLines() {
+    const el = document.getElementById('lines');
+    const showTax = taxMode() === 'regel';
+    el.innerHTML = `
+      <datalist id="units">${(settings.units || ['Stk.', 'Tag', 'Std.', 'km', 'Pausch.']).map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+      <div class="line-head"><div>#</div><div>Bezeichnung</div><div>Menge</div><div>Einheit</div><div>Tage</div><div>Preis</div><div>Rabatt</div>${showTax ? '<div>USt.</div>' : '<div></div>'}<div>Gesamt</div><div></div></div>
+      ${lines.length ? lines.map(lineRow).join('') : '<div class="empty-inline" style="padding:16px 0">Noch keine Positionen – füge Artikel, Cases oder freie Positionen hinzu.</div>'}`;
+    el.querySelectorAll('.line').forEach(row => {
+      const i = Number(row.dataset.i);
+      row.querySelectorAll('[data-lf]').forEach(inp => {
+        const f = inp.dataset.lf;
+        inp.addEventListener(inp.tagName === 'SELECT' ? 'change' : 'input', () => onLineInput(i, f, inp, row));
+        if (f === 'unit_price_cents') inp.addEventListener('blur', () => { inp.value = Billing.moneyInput(lines[i].unit_price_cents); });
+        if (f === 'days') inp.addEventListener('change', () => requote(i));
+      });
+      // Beschreibungsfeld wächst mit
+      const ta = row.querySelector('textarea');
+      if (ta) { const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight + 2) + 'px'; }; ta.addEventListener('input', fit); requestAnimationFrame(fit); }
+    });
+  }
+
+  function onLineInput(i, f, inp, row) {
+    const l = lines[i];
+    if (f === 'unit_price_cents') l.unit_price_cents = Billing.parseEuro(inp.value) || 0;
+    else if (f === 'quantity' || f === 'discount_pct' || f === 'factor') l[f] = Billing.parseNum(inp.value, f === 'quantity' || f === 'factor' ? 1 : 0);
+    else if (f === 'days') l.days = inp.value.trim() === '' ? null : Billing.parseNum(inp.value, null);
+    else if (f === 'tax_rate') l.tax_rate = Number(inp.value);
+    else l[f] = inp.value;
+    if (f === 'days' && (l.kind === 'free') && l.days) l.factor = l.days; // freie Mietposition: Tage × Preis
+    if (f === 'factor') l.price_note = 'Faktor manuell';
+    const tot = row.querySelector('[data-total]');
+    if (tot) tot.textContent = Billing.money(Billing.computeLine(l, taxMode()).total_cents);
+    setDirty();
+    updateTotals();
+  }
+
+  async function requote(i) {
+    const l = lines[i];
+    if (!(l.kind === 'item' || l.kind === 'case') || !l.ref_id || !l.days) { renderLines(); updateTotals(); return; }
+    try {
+      const q = await api.get(`/api/billing/quote?kind=${l.kind}&id=${encodeURIComponent(l.ref_id)}&days=${encodeURIComponent(l.days)}&profile_id=${encodeURIComponent(form.profile_id)}`);
+      l.factor = q.factor; l.price_note = q.price_note;
+      renderLines(); updateTotals(); setDirty();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function repriceAll() {
+    if (!form.service_from) { showToast('Bitte zuerst einen Zeitraum angeben.', 'warning'); return; }
+    let n = 0;
+    for (const l of lines) {
+      if (!(l.kind === 'item' || l.kind === 'case') || !l.ref_id) continue;
+      try {
+        const q = await api.get(`/api/billing/quote?kind=${l.kind}&id=${encodeURIComponent(l.ref_id)}&from=${form.service_from}&to=${form.service_to || form.service_from}&profile_id=${encodeURIComponent(form.profile_id)}`);
+        l.days = q.days; l.factor = q.factor; l.price_note = q.price_note;
+        if (q.unit_price_cents && !l.unit_price_cents) l.unit_price_cents = q.unit_price_cents;
+        n++;
+      } catch (e) { /* gelöschter Artikel: Position bleibt wie sie ist */ }
+    }
+    renderLines(); updateTotals(); updatePeriodHint(); setDirty();
+    showToast(n ? `${n} ${n === 1 ? 'Position' : 'Positionen'} neu berechnet` : 'Keine Artikel oder Cases zum Berechnen', n ? 'success' : 'info');
+  }
+
+  function moveLine(i, d) {
+    const j = i + d;
+    if (j < 0 || j >= lines.length) return;
+    [lines[i], lines[j]] = [lines[j], lines[i]];
+    renderLines(); updateTotals(); setDirty();
+  }
+  function removeLine(i) { lines.splice(i, 1); renderLines(); updateTotals(); updatePeriodHint(); setDirty(); scheduleAvailability(); }
+  function defaultRate() { return taxMode() === 'regel' ? Number(profile().default_tax_rate || 19) : 0; }
+  function addFree() {
+    lines.push({ kind: 'free', title: '', description: '', quantity: 1, unit: 'Stk.', days: null, factor: 1, unit_price_cents: 0, discount_pct: 0, tax_rate: defaultRate() });
+    renderLines(); updateTotals(); setDirty();
+    const rows = document.querySelectorAll('#lines .line'); rows[rows.length - 1].querySelector('[data-lf="title"]').focus();
+  }
+  // Kabel & Kleinmaterial (geschätzt): Meter aus dem Lageplan des Projekts × Satz, sonst Prozent der Gerätemiete. Immer frei änderbar.
+  async function addCableEstimate() {
+    try {
+      const base = lines.filter(l => l.kind === 'item' || l.kind === 'case').reduce((a, l) => a + (Billing.computeLine(l, taxMode()).net_cents || 0), 0);
+      const r = await api.get(`/api/assets/cable-estimate?base_cents=${base}${form.project_id ? '&project_id=' + encodeURIComponent(form.project_id) : ''}`);
+      lines.push({ kind: 'free', title: 'Kabel & Kleinmaterial (geschätzt)', description: r.basis ? 'Schätzung: ' + r.basis : '', quantity: 1, unit: 'pauschal', days: null, factor: 1, unit_price_cents: r.cents, discount_pct: 0, tax_rate: defaultRate() });
+      renderLines(); updateTotals(); setDirty();
+      showToast(r.cents ? 'Kabelposition eingefügt, Betrag bitte prüfen' : 'Kein Plan und keine Gerätemiete: Betrag selbst eintragen', 'info');
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  function addText() {
+    lines.push({ kind: 'text', title: '', quantity: 0, unit: '', factor: 1, unit_price_cents: 0, discount_pct: 0, tax_rate: 0 });
+    renderLines(); setDirty();
+    const rows = document.querySelectorAll('#lines .line'); rows[rows.length - 1].querySelector('[data-lf="title"]').focus();
+  }
+
+  function updateTotals() {
+    const el = document.getElementById('totals');
+    if (!el) return;
+    const tm = taxMode();
+    const computed = lines.map(l => Billing.computeLine(l, tm));
+    const t = Billing.computeTotals(Billing.pickLines(computed), tm, form.discount_pct), packs = Billing.packsOf(lines);
+    const rows = [];
+    if (t.discount_cents) { rows.push(['Positionen', Billing.money(t.lines_cents)]); rows.push([`Rabatt ${Billing.num(form.discount_pct)} %`, Billing.money(-t.discount_cents)]); }
+    if (tm === 'regel') {
+      rows.push(['Netto', Billing.money(t.net_cents)]);
+      t.breakdown.forEach(g => rows.push([`USt. ${Billing.num(g.rate)} %`, Billing.money(g.tax_cents)]));
+    }
+    el.innerHTML = rows.map(([k, v]) => `<div class="row"><span class="muted">${esc(k)}</span><span>${v}</span></div>`).join('') +
+      `<div class="row grand"><span>${doc.type === 'invoice' ? 'Rechnungsbetrag' : 'Gesamt'}</span><span>${Billing.money(t.gross_cents)}</span></div>${packs.length ? packs.map((p, i) => `<div class="row"><span class="muted">Paket „${esc(p)}“${i ? '' : ' (oben gerechnet)'}</span><span>${Billing.money(Billing.computeTotals(Billing.pickLines(computed, { pack: p, opts: [] }), tm, form.discount_pct).gross_cents)}</span></div>`).join('') : ''}${lines.some(l => l.choice === 'opt') ? '<div class="form-hint">Positionen auf Wunsch sind nicht eingerechnet.</div>' : ''}
+       ${tm === 'kleinunternehmer' ? '<div class="form-hint">Ohne Umsatzsteuer (§ 19 UStG)</div>' : ''}`;
+  }
+
+  // ─── Verfügbarkeit (Hinweise) ──────────────────────────────────────────
+  let availTimer = null;
+  function scheduleAvailability() { clearTimeout(availTimer); availTimer = setTimeout(checkAvailability, 400); }
+  async function checkAvailability() {
+    const el = document.getElementById('issues');
+    if (!el) return;
+    const refs = lines.filter(l => l.ref_id && (l.kind === 'item' || l.kind === 'case'));
+    if (!form.service_from || !refs.length) {
+      el.innerHTML = `<div class="issue info">${icon('info')}<span>${form.service_from ? 'Keine Hinweise.' : 'Mit Zeitraum prüfe ich hier, ob das Equipment frei ist.'}</span></div>`;
+      return;
+    }
+    try {
+      const w = await api.post('/api/billing/availability', { lines: refs, from: form.service_from, to: form.service_to || form.service_from, project_id: form.project_id, document_id: docId });
+      el.innerHTML = w.length
+        ? w.map(x => `<div class="issue warn">${icon('alert')}<span><strong>${esc(x.title)}</strong>: ${esc(x.text)}</span></div>`).join('')
+        : `<div class="issue info" style="color:var(--green-text)">${icon('check')}<span>Alles Equipment ist im Zeitraum frei.</span></div>`;
+    } catch (e) { /* ignorieren */ }
+  }
+
+  // ─── Speichern ─────────────────────────────────────────────────────────
+  function payload() {
+    return { ...form, discount_pct: Billing.parseNum(form.discount_pct, 0), lines: lines.map(l => ({ ...l })) };
+  }
+
+  async function save(silent) {
+    if (!isDraft()) return true;
+    if (!dirty && silent) return true;
+    saving = true;
+    const btn = document.getElementById('save-btn'); if (btn) { btn.disabled = true; btn.textContent = 'Speichert …'; }
+    try {
+      const d = await api.put(`/api/billing/documents/${encodeURIComponent(docId)}`, payload());
+      const notes = new Map(lines.map(l => [l.ref_id + '|' + l.title, l.price_note]));
+      doc = d;
+      lines = d.lines.map(l => ({ ...l, price_note: notes.get(l.ref_id + '|' + l.title) }));
+      form.due_date = d.due_date || ''; form.valid_until = d.valid_until || '';
+      saving = false;
+      setDirty(false);
+      renderHeader(); renderUnpriced();
+      if (!silent) showToast('Gespeichert', 'success');
+      const due = document.querySelector('[data-f="due_date"]'); if (due) due.value = form.due_date;
+      const vu = document.querySelector('[data-f="valid_until"]'); if (vu) vu.value = form.valid_until;
+      if (btn) btn.textContent = 'Speichern';
+      return true;
+    } catch (e) {
+      saving = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Speichern'; }
+      showToast(e.message, 'error');
+      return false;
+    }
+  }
+
+  async function previewPdf(e) {
+    e.preventDefault();
+    const w = window.open('about:blank', '_blank');
+    if (!(await save(true))) { if (w) w.close(); return; }
+    Billing.openFile(Billing.pdfPath(docId), { targetWindow: w });
+  }
+
+  async function deleteDraft() {
+    if (!await askConfirm('Diesen Entwurf in den Papierkorb legen?')) return;
+    try {
+      await api.del(`/api/billing/documents/${encodeURIComponent(docId)}`);
+      dirty = false;
+      location.href = `/documents.html?type=${doc.type}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function duplicate() {
+    if (!(await save(true))) return;
+    try {
+      const d = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/duplicate`, {});
+      location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // Eingetippte Preise für das nächste Mal in die Preisliste übernehmen (seit 3.411.32)
+  function renderUnpriced() {
+    const el = document.getElementById('unpriced'); if (!el) return; const n = (doc.unpriced || []).length;
+    el.innerHTML = n && canWrite('prices') ? `<div class="form-hint" style="display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px"><span>${n === 1 ? '1 Preis steht noch nicht in der Preisliste.' : `${n} Preise stehen noch nicht in der Preisliste.`}</span><button class="btn btn-secondary btn-sm" onclick="learnPrices(this)">Als Tagespreise merken</button></div>` : '';
+  }
+  async function learnPrices(b) {
+    b.disabled = true;
+    try { await api.put('/api/billing/prices', { updates: doc.unpriced.map(x => ({ kind: x.kind, id: x.id, price_day_cents: x.price_day_cents })) }); doc.unpriced = []; renderUnpriced(); showToast('In die Preisliste übernommen', 'success'); }
+    catch (e) { b.disabled = false; showToast(e.message, 'error'); }
+  }
+
+  // ─── Festschreiben ─────────────────────────────────────────────────────
+  async function startFinalize() {
+    if (!(await save(true))) return;
+    try {
+      const r = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/check`, {});
+      const t = doc.type;
+      const list = (arr, cls, ic) => arr.map(x => `<div class="issue ${cls}">${icon(ic)}<span>${esc(typeof x === 'string' ? x : `${x.title}: ${x.text}`)}</span></div>`).join('');
+      document.getElementById('final-title').textContent = `${doc.label} festschreiben`;
+      document.getElementById('final-body').innerHTML = r.ok ? `
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px">
+          <span class="muted">${esc(doc.customer_name || '')}</span><span style="font-size:20px;font-weight:700">${Billing.money(r.gross_cents)}</span>
+        </div>
+        ${r.warnings.length || r.availability.length ? `<div class="issues" style="margin-bottom:14px">${list(r.warnings, 'warn', 'alert')}${list(r.availability, 'warn', 'calendar')}</div>` : ''}
+        <div class="notice notice-info" style="margin-bottom:12px">
+          Der Beleg erhält jetzt seine fortlaufende Nummer und wird als PDF archiviert.
+          ${t === 'invoice' ? '<strong>Danach kann die Rechnung nicht mehr geändert werden</strong> – Korrekturen gehen nur per Storno.' : 'Danach ist er nicht mehr änderbar; du kannst ihn aber duplizieren oder umwandeln.'}
+        </div>
+        ${r.in_project && doc.service_from && t !== 'invoice' ? '<div class="form-hint" style="margin-bottom:10px">Das Equipment ist über das Projekt schon eingeplant.</div>' : doc.service_from && (t === 'order' || t === 'offer') ? `<label class="check-row" style="font-size:13.5px;margin-bottom:6px"><input type="checkbox" id="final-reserve" ${t === 'order' && settings.auto_reserve_on_order ? 'checked' : ''} /> Equipment im Kalender vormerken</label>` : ''}
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('final-modal')">Abbrechen</button>
+          <button class="btn btn-primary" id="final-go" onclick="doFinalize()"><i data-icon="check"></i> Festschreiben</button>
+        </div>` : `
+        <p style="margin-bottom:10px">Bevor der Beleg festgeschrieben werden kann, fehlt noch etwas:</p>
+        <div class="issues" style="margin-bottom:12px">${list(r.errors, 'error', 'x')}${list(r.warnings, 'warn', 'alert')}</div>
+        ${r.errors.some(e => /Firmenprofil/.test(e)) ? '<a class="btn btn-secondary btn-sm" href="/billing-settings.html">Firmenprofil ergänzen</a>' : ''}${r.errors.some(e => /Kein Kunde/.test(e)) ? ' <button class="btn btn-secondary btn-sm" onclick="closeModal(\'final-modal\');openCustomerPicker()">Kunde wählen</button>' : ''}
+        <div class="modal-footer"><button class="btn btn-primary" onclick="closeModal('final-modal')">Schließen</button></div>`;
+      openModal('final-modal');
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function doFinalize() {
+    const btn = document.getElementById('final-go');
+    btn.disabled = true; btn.innerHTML = '<span class="loading-spinner" style="width:14px;height:14px;border-top-color:#fff"></span> Wird festgeschrieben …';
+    const reserveEl = document.getElementById('final-reserve');
+    try {
+      const r = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/finalize`, reserveEl ? { reserve: reserveEl.checked } : {});
+      closeModal('final-modal');
+      dirty = false;
+      showToast(`${doc.label} ${r.number} festgeschrieben${r.reserved ? ` · ${r.reserved} Vormerkungen angelegt` : ''}`, 'success', 4500);
+      if (r.pdf_error) showToast('PDF konnte nicht erzeugt werden: ' + r.pdf_error, 'error', 8000);
+      await load();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = 'Festschreiben';
+      showToast(e.message, 'error', 6000);
+    }
+  }
+
+  // ─── Kunde wählen / anlegen ─────────────────────────────────────────────
+  let custTimer;
+  async function openCustomerPicker() {
+    openModal('customer-modal');
+    document.getElementById('customer-q').value = '';
+    loadCustomers('');
+    setTimeout(() => document.getElementById('customer-q').focus(), 60);
+  }
+  async function loadCustomers(q) {
+    const list = document.getElementById('customer-list');
+    try {
+      const rows = await api.get('/api/billing/customers' + (q ? `?search=${encodeURIComponent(q)}` : ''));
+      list.innerHTML = rows.length ? rows.map(c => `
+        <button class="pick-row ${c.id === form.customer_id ? 'selected' : ''}" onclick="pickCustomer(${jsStr(c.id)})">
+          <span class="thumb">${icon(c.kind === 'privat' ? 'user' : 'users')}</span>
+          <span style="min-width:0">
+            <span style="display:block;font-weight:600">${esc(c.display_name)}</span>
+            <span style="display:block;font-size:12px;color:var(--text-muted)">${esc([c.number, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean).join(' · '))}</span>
+          </span>
+        </button>`).join('') : `<div class="empty-inline" style="padding:16px">Kein Kunde gefunden. <a href="#" class="link" onclick="event.preventDefault();openNewCustomer()">Neu anlegen</a></div>`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  document.getElementById('customer-q').addEventListener('input', (e) => { clearTimeout(custTimer); custTimer = setTimeout(() => loadCustomers(e.target.value.trim()), 200); });
+
+  async function pickCustomer(id) {
+    form.customer_id = id;
+    closeModal('customer-modal');
+    setDirty();
+    await save(true);
+    renderEditor();
+  }
+
+  function openNewCustomer() {
+    ['nc-company', 'nc-first', 'nc-last', 'nc-street', 'nc-zip', 'nc-city', 'nc-email'].forEach(id => { document.getElementById(id).value = ''; });
+    const q = document.getElementById('customer-q').value.trim();
+    if (q) document.getElementById(ncKind === 'firma' ? 'nc-company' : 'nc-last').value = q;
+    closeModal('customer-modal');
+    openModal('newcust-modal');
+  }
+  document.querySelectorAll('#nc-kind .segmented-item').forEach(b => b.addEventListener('click', () => {
+    ncKind = b.dataset.kind;
+    document.querySelectorAll('#nc-kind .segmented-item').forEach(x => x.classList.toggle('active', x === b));
+    document.getElementById('nc-company-wrap').style.display = ncKind === 'firma' ? '' : 'none';
+    document.getElementById('nc-last-req').textContent = ncKind === 'privat' ? '*' : '';
+  }));
+  async function saveNewCustomer(e) {
+    e.preventDefault();
+    const v = (id) => document.getElementById(id).value.trim();
+    try {
+      const c = await api.post('/api/billing/customers', { kind: ncKind, company: ncKind === 'firma' ? v('nc-company') : '', first_name: v('nc-first'), last_name: v('nc-last'), street: v('nc-street'), zip: v('nc-zip'), city: v('nc-city'), email: v('nc-email') });
+      closeModal('newcust-modal');
+      showToast(`Kunde ${c.number} angelegt`, 'success');
+      pickCustomer(c.id);
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  // ─── Artikel / Cases wählen ─────────────────────────────────────────────
+  function openItemPicker(kind) {
+    pickKind = kind;
+    document.querySelectorAll('#pick-kind .segmented-item').forEach(x => x.classList.toggle('active', x.dataset.kind === kind));
+    document.getElementById('item-q').value = '';
+    const days = Billing.rentalDays(form.service_from, form.service_to);
+    document.getElementById('pick-hint').textContent = days ? `Preise für ${days} ${days === 1 ? 'Tag' : 'Tage'} (${Billing.periodDE(form.service_from, form.service_to || form.service_from)}) laut Preisliste.` : 'Tipp: Mit Mietzeitraum werden die Preise nach eurer Staffel berechnet.';
+    openModal('item-modal');
+    renderPickList();
+    setTimeout(() => document.getElementById('item-q').focus(), 60);
+  }
+  document.querySelectorAll('#pick-kind .segmented-item').forEach(b => b.addEventListener('click', () => openItemPicker(b.dataset.kind)));
+  document.getElementById('item-q').addEventListener('input', () => renderPickList());
+
+  async function renderPickList() {
+    const list = document.getElementById('item-list');
+    if (!pickCache.item) {
+      list.innerHTML = '<div class="loading-overlay" style="padding:20px"><div class="loading-spinner"></div></div>';
+      try { const p = await api.get('/api/billing/prices'); pickCache.item = p.items; pickCache.case = p.cases; } catch (e) { showToast(e.message, 'error'); return; }
+    }
+    const q = document.getElementById('item-q').value.trim().toLowerCase();
+    const src = (pickCache[pickKind] || []).filter(x => !q || [x.name, x.manufacturer, x.model, x.category_name].filter(Boolean).join(' ').toLowerCase().includes(q));
+    const used = new Set(lines.map(l => l.ref_id));
+    list.innerHTML = src.length ? src.slice(0, 200).map(x => {
+      const price = pickKind === 'case' ? (x.price_day_cents || x.content_day_cents) : x.price_day_cents;
+      const sub = pickKind === 'case' ? `${x.item_count} Artikel${x.price_day_cents ? ' · Pauschale' : ''}` : [x.category_name, [x.manufacturer, x.model].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+      const blocked = pickKind === 'item' && (x.is_fixed_installed || x.is_external || x.rentable === 0 || x.rentable_eff === 0);
+      return `<button class="pick-row" ${blocked ? 'disabled style="opacity:.5;cursor:not-allowed"' : `onclick="addRef(${jsStr(pickKind)}, ${jsStr(x.id)}, this)"`}>
+        ${pickKind === 'item' ? itemThumb(x) : `<span class="thumb" style="background:${esc(x.color || '#888')}22">${caseIconHtml(x)}</span>`}
+        <span style="min-width:0">
+          <span style="display:block;font-weight:600">${esc(x.name)}${used.has(x.id) ? ' <span class="badge badge-info">im Beleg</span>' : ''}</span>
+          <span style="display:block;font-size:12px;color:var(--text-muted)">${esc(blocked ? (x.is_external ? 'Fremdbestand – wird nicht berechnet' : x.rentable !== 0 && !x.is_fixed_installed ? 'derzeit nicht vermietbar (defekt)' : 'nicht vermietbar') : sub)}</span>
+        </span>
+        ${price ? `<span class="price">${Billing.money(price)}<span class="muted" style="font-weight:500">/Tag</span></span>` : '<span class="no-price">kein Preis</span>'}
+      </button>`;
+    }).join('') : '<div class="empty-inline" style="padding:16px">Nichts gefunden.</div>';
+  }
+
+  async function addRef(kind, id, btn) {
+    try {
+      const qs = new URLSearchParams({ kind, id, profile_id: form.profile_id || '' });
+      if (form.service_from) { qs.set('from', form.service_from); qs.set('to', form.service_to || form.service_from); }
+      const l = await api.get('/api/billing/quote?' + qs);
+      lines.push({ ...l, tax_rate: defaultRate() });
+      renderLines(); updateTotals(); updatePeriodHint(); setDirty(); scheduleAvailability();
+      if (btn) { btn.classList.add('selected'); setTimeout(() => btn.classList.remove('selected'), 500); }
+      showToast(`„${l.title}“ hinzugefügt`, 'success', 1600);
+      renderPickList();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ─── ANSICHT (festgeschrieben) ──────────────────────────────────────────
+  function renderView() {
+    const t = doc.type;
+    const acts = [];
+    acts.push(`<button class="btn btn-secondary" onclick="Billing.openPdf(docId)"><i data-icon="printer"></i> PDF</button>`);
+    if (t === 'invoice' && doc.state !== 'cancelled' && doc.open_cents > 0) acts.push(`<button class="btn btn-primary" onclick="openPayment()"><i data-icon="check"></i> Zahlung erfassen</button>`);
+    if (t === 'offer' && ['open', 'expired'].includes(doc.state)) acts.push(`<button class="btn btn-primary" onclick="derive('order')">Auftrag erstellen</button>`);
+    if (t === 'order' && doc.state === 'open') acts.push(`<button class="btn btn-primary" onclick="derive('invoice')">Rechnung erstellen</button>`);
+    const menu = [];
+    menu.push(`<button onclick="Billing.openPdf(docId, true)"><i data-icon="download"></i> PDF herunterladen${doc.einvoice === 'zugferd' ? ' (mit E-Rechnung)' : ''}</button>`);
+    if (t === 'invoice' || t === 'cancellation') menu.push(`<button onclick="downloadXml('xrechnung')"><i data-icon="download"></i> XRechnung (XML) für Behörden</button>`);
+    if (t === 'offer') {
+      menu.push(`<button onclick="derive('invoice')"><i data-icon="receipt"></i> Direkt in Rechnung umwandeln</button>`);
+      if (doc.state !== 'accepted') menu.push(`<button onclick="offerStatus('accepted')"><i data-icon="check"></i> Als angenommen markieren</button>`);
+      if (doc.state !== 'declined') menu.push(`<button onclick="offerStatus('declined')"><i data-icon="x"></i> Als abgelehnt markieren</button>`);
+    }
+    if (t === 'invoice' && doc.state !== 'cancelled' && doc.open_cents > 0) menu.push(`<button onclick="createReminder()"><i data-icon="clock"></i> Zahlungserinnerung erstellen</button>`);
+    if ((t === 'offer' || t === 'order') && doc.service_from) menu.push(`<button onclick="reserve()"><i data-icon="calendar"></i> Im Kalender vormerken</button>`);
+    if (t !== 'cancellation') menu.push(`<button onclick="duplicateFinal()"><i data-icon="refresh"></i> Als neuen Entwurf kopieren</button>`);
+    if (t === 'invoice' && doc.state !== 'cancelled') menu.push('<hr />', `<button class="danger" onclick="openModal('cancel-modal')"><i data-icon="x"></i> Stornieren …</button>`);
+    acts.push(`<div class="menu-wrap"><button class="btn btn-secondary btn-icon" id="more-btn" aria-label="Weitere Aktionen"><i data-icon="menu"></i></button><div class="menu" id="more-menu">${menu.join('')}</div></div>`);
+    document.getElementById('actions').innerHTML = acts.join('');
+    Billing.bindMenu(document.getElementById('more-btn'), document.getElementById('more-menu'));
+
+    const c = doc.customer || {};
+    const tm = doc.tax_mode;
+    const anyDays = doc.lines.some(l => l.days);
+    const showTax = tm === 'regel';
+    const tot = doc.totals || {};
+    const addr = [c.street, [c.zip, c.city].filter(Boolean).join(' ')].filter(Boolean);
+
+    const relatedHtml = (doc.related || []).map(r => `<a class="list-row" href="/document.html?id=${esc(r.id)}"><span class="list-row-main"><span class="list-row-title">${esc(Billing.TYPE_LABEL[r.type])} ${esc(r.number || 'Entwurf')}</span><span class="list-row-sub">${Billing.dateDE(r.doc_date)}</span></span>${icon('chevron')}</a>`).join('');
+
+    document.getElementById('content').innerHTML = `
+      <div class="editor-grid">
+        <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+          ${doc.state === 'cancelled' ? `<div class="notice notice-warning">Diese Rechnung wurde storniert. ${(doc.related || []).filter(r => r.id === doc.cancelled_by_document_id).map(r => `<a class="link" href="/document.html?id=${esc(r.id)}">Zur Stornorechnung ${esc(r.number)}</a>`).join('')}</div>` : ''}
+          <section class="card">
+            <div class="field-row" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+              <div><div class="form-label">Kunde</div><div style="margin-top:4px;font-weight:600">${c.id ? `<a class="link" href="/customer.html?id=${esc(c.id)}">${esc(doc.customer_name)}</a>` : esc(doc.customer_name || '–')}</div><div class="muted" style="font-size:13px">${esc(addr.join(', '))}</div></div>
+              <div><div class="form-label">Datum</div><div style="margin-top:4px">${Billing.dateDE(doc.doc_date)}</div></div>
+              ${doc.service_from ? `<div><div class="form-label">${t === 'invoice' || t === 'cancellation' ? 'Leistungszeitraum' : 'Mietzeitraum'}</div><div style="margin-top:4px">${Billing.periodDE(doc.service_from, doc.service_to)}</div></div>` : ''}
+              ${t === 'invoice' ? `<div><div class="form-label">Fällig</div><div style="margin-top:4px">${Billing.dateDE(doc.due_date)}</div></div>` : ''}
+              ${t === 'offer' ? `<div><div class="form-label">Gültig bis</div><div style="margin-top:4px">${Billing.dateDE(doc.valid_until)}</div></div>` : ''}
+            </div>
+            ${doc.title ? `<div style="margin-top:12px;font-weight:600">${esc(doc.title)}</div>` : ''}
+          </section>
+          <section class="card" style="padding:0;overflow:hidden">
+            <div class="table-wrapper" style="border:none;box-shadow:none;border-radius:0">
+              <table class="doc-view-lines">
+                <thead><tr><th>Pos.</th><th>Bezeichnung</th><th class="num">Menge</th>${anyDays ? '<th class="num">Tage</th>' : ''}<th class="num">Preis</th>${showTax ? '<th class="num">USt.</th>' : ''}<th class="num">Gesamt</th></tr></thead>
+                <tbody>${(() => { let n = 0; return doc.lines.map(l => l.kind === 'text'
+                  ? `<tr><td></td><td colspan="${3 + (anyDays ? 1 : 0) + (showTax ? 1 : 0) + 1}" style="font-style:italic;color:var(--text-dim)">${esc(l.title)}</td></tr>`
+                  : `<tr><td class="muted">${++n}</td><td><div style="font-weight:600">${esc(l.title)}</div>${l.choice ? `<div class="muted" style="font-size:12.5px">${l.choice === 'opt' ? 'Auf Wunsch, nicht in der Summe' : `Paket „${esc(l.choice.slice(5))}“`}</div>` : ''}${l.description ? `<div class="muted" style="font-size:12.5px;white-space:pre-line">${esc(l.description)}</div>` : ''}${Number(l.discount_pct) ? `<div class="muted" style="font-size:12px">abzgl. ${Billing.num(l.discount_pct)} %</div>` : ''}${l.days && Number(l.factor) !== Number(l.days) ? `<div class="muted" style="font-size:12px">Mietfaktor ${Billing.num(l.factor, 3)}</div>` : ''}</td>
+                     <td class="num nowrap">${Billing.num(l.quantity, 3)} ${esc(l.unit || '')}</td>${anyDays ? `<td class="num">${l.days ? Billing.num(l.days) + '<span class="m-only"> Tage</span>' : ''}</td>` : ''}<td class="num money"><span class="m-only">je </span>${Billing.money(l.unit_price_cents)}</td>${showTax ? `<td class="num v-tax">${Billing.num(l.tax_rate)} %</td>` : ''}<td class="num money" style="font-weight:600">${Billing.money(l.total_cents)}</td></tr>`).join(''); })()}
+                </tbody>
+              </table>
+            </div>
+            <div style="padding:16px 20px;display:flex;justify-content:flex-end">
+              <div class="totals" style="min-width:260px">
+                ${tot.discount_cents ? `<div class="row"><span class="muted">Positionen</span><span>${Billing.money(tot.lines_cents)}</span></div><div class="row"><span class="muted">Rabatt ${Billing.num(doc.discount_pct)} %</span><span>${Billing.money(-tot.discount_cents)}</span></div>` : ''}
+                ${showTax ? `<div class="row"><span class="muted">Netto</span><span>${Billing.money(doc.net_cents)}</span></div>${(tot.breakdown || []).map(g => `<div class="row"><span class="muted">USt. ${Billing.num(g.rate)} %</span><span>${Billing.money(g.tax_cents)}</span></div>`).join('')}` : ''}
+                <div class="row grand"><span>${t === 'invoice' ? 'Rechnungsbetrag' : t === 'cancellation' ? 'Stornobetrag' : 'Gesamt'}</span><span>${Billing.money(doc.gross_cents)}</span></div>${t === 'offer' && Billing.packsOf(doc.lines).length > 1 ? Billing.packsOf(doc.lines).map(p => `<div class="row"><span class="muted">Paket „${esc(p)}“</span><span>${Billing.money(Billing.computeTotals(Billing.pickLines(doc.lines, { pack: p, opts: [] }), tm, doc.discount_pct).gross_cents)}</span></div>`).join('') : ''}
+                ${tm === 'kleinunternehmer' ? '<div class="form-hint">Ohne Umsatzsteuer (§ 19 UStG)</div>' : ''}
+              </div>
+            </div>
+          </section>
+          ${doc.internal_note ? `<section class="card"><div class="form-label">Interne Notiz</div><div style="white-space:pre-line;margin-top:6px">${esc(doc.internal_note)}</div></section>` : ''}
+        </div>
+
+        <aside class="editor-side">
+          ${t === 'offer' ? '<section class="card" id="online"></section>' : ''}
+          ${t === 'invoice' ? `
+          <section class="card">
+            <div class="card-header"><h2 class="card-title">Zahlung</h2>${Billing.stateBadge(doc.state)}</div>
+            <div class="totals">
+              <div class="row"><span class="muted">Rechnungsbetrag</span><span>${Billing.money(doc.gross_cents)}</span></div>
+              <div class="row"><span class="muted">Bezahlt</span><span>${Billing.money(doc.paid_cents)}</span></div>
+              <div class="row grand"><span>Offen</span><span style="color:${doc.open_cents && /overdue/.test(doc.state) ? 'var(--red-text)' : 'inherit'}">${Billing.money(doc.open_cents)}</span></div>
+            </div>
+            ${doc.payments.length ? `<div class="list-group flush" style="margin-top:12px">${doc.payments.map(p => `
+              <div class="list-row">
+                <span class="list-row-main"><span class="list-row-title">${Billing.money(p.amount_cents)}</span><span class="list-row-sub">${Billing.dateDE(p.paid_on)} · ${esc(p.method || '')}${p.note ? ' · ' + esc(p.note) : ''}</span></span>
+                <button class="icon-btn danger" title="Zahlung entfernen" aria-label="Zahlung entfernen" onclick="deletePayment(${jsStr(p.id)})">${icon('x')}</button>
+              </div>`).join('')}</div>` : ''}
+            ${doc.reminders.length ? `<div class="form-label" style="margin-top:14px">Zahlungserinnerungen</div><div class="list-group flush">${doc.reminders.map(r => `
+              <a class="list-row" href="#" onclick="event.preventDefault();Billing.openFile('/api/billing/reminders/' + encodeURIComponent(${jsStr(r.id)}) + '/pdf')"><span class="list-row-main"><span class="list-row-title">${r.level}. Erinnerung</span><span class="list-row-sub">${Billing.dateDE(r.sent_on)} · neue Frist ${Billing.dateDE(r.new_due_date)}</span></span>${icon('printer')}</a>`).join('')}</div>` : ''}
+          </section>` : ''}
+          ${relatedHtml ? `<section class="card"><div class="card-header"><h2 class="card-title">Verknüpfte Belege</h2></div><div class="list-group flush">${relatedHtml}</div></section>` : ''}
+          <section class="card">
+            <div class="card-header"><h2 class="card-title"><i data-icon="history"></i> Verlauf</h2></div>
+            <div class="timeline-list">${doc.audit.map(a => `<div class="t"><span class="t-dot"></span><div class="t-main"><div>${esc(a.action)}</div><div class="muted" style="font-size:12px">${formatDateTime(a.at)} · ${esc(a.user_name || '')}</div></div></div>`).join('') || '<div class="empty-inline">Keine Einträge.</div>'}</div>
+            ${doc.einvoice === 'zugferd' ? `<div class="form-hint" style="margin-top:12px">${icon('check')} Als E-Rechnung archiviert (ZUGFeRD, EN 16931) – Buchhaltungsprogramme lesen die Daten direkt aus dem PDF.</div>` : ''}
+            ${doc.pdf_sha256 ? `<div class="form-hint" style="margin-top:12px;word-break:break-all">Archiv-Prüfsumme: <span class="mono" style="font-size:11px">${esc(doc.pdf_sha256.slice(0, 16))}…</span></div>` : ''}
+          </section>
+        </aside>
+      </div>`;
+    loadOnline();
+  }
+
+  // XRechnung: vorher Pflichtangaben prüfen, damit es eine verständliche Meldung statt eines Downloads mit Fehler gibt
+  async function downloadXml(format) {
+    try {
+      const r = await api.get(`/api/billing/documents/${encodeURIComponent(docId)}/einvoice`);
+      const c = r[format];
+      if (c.errors.length) { showToast(`Für die XRechnung fehlt noch: ${c.errors.join(', ')}`, 'error', 9000); return; }
+      if (c.warnings.length) showToast(c.warnings.join(' '), 'warning', 7000);
+      Billing.openFile(`/api/billing/documents/${encodeURIComponent(docId)}/xml?format=${format}`, { download: true, name: 'XRechnung.xml' });
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ── Angebot online (seit 3.411.20) ──
+  let OL = null;
+  async function loadOnline() { const el = document.getElementById('online'); if (!el) return; try { OL = await api.get(`/api/billing/offer-link/${encodeURIComponent(docId)}?seen=1`); drawOnline(); } catch (e) { el.remove(); } }
+  function drawOnline() {
+    const el = document.getElementById('online'), l = OL.link, may = canWrite('documents'), when = s => new Date(s).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }), url = l && `${location.origin}/a/${l.token}`, c = doc.customer || {}, open = ['open', 'expired'].includes(doc.state);
+    if (!l && !open) return el.remove();
+    const local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$|.*\.lan$)/i.test(location.hostname) || !location.hostname.includes('.');
+    const kind = OL.binding ? 'Der Kunde kann online verbindlich bestellen.' : 'Der Kunde ist als Privatkunde angelegt. Er schickt online nur seine Auswahl, bestellt ist damit noch nichts. Den Auftrag schließt ihr danach persönlich ab.', st = l && { accepted: ['badge-success', 'angenommen'], wish: ['badge-warning', 'Auswahl da'], declined: ['badge-danger', 'abgesagt'], question: ['badge-warning', 'Frage'] }[l.state];
+    el.innerHTML = `<div class="card-header"><h2 class="card-title">Angebot online</h2>${st ? `<span class="badge ${st[0]}">${st[1]}</span>` : ''}</div>${l ? `${l.state && l.state !== 'question' ? `<div style="margin-bottom:10px;overflow-wrap:anywhere"><b style="font-weight:600">${esc(l.name || doc.customer_name || '')}</b>, ${when(l.at)}${l.pack ? `<br>Paket „${esc(l.pack)}“` : ''}${l.extras.length ? `<br>Dazu: ${l.extras.map(esc).join(', ')}` : ''}${l.total_cents != null ? `<br>${Billing.money(l.total_cents)}` : ''}${l.note ? `<br>„${esc(l.note)}“` : ''}</div>` : ''}${l.order_id ? `<a class="btn btn-primary" style="width:100%;margin-bottom:10px" href="/document.html?id=${esc(l.order_id)}">Zum Auftrag</a><div class="form-hint" style="margin-bottom:10px">Liegt als Entwurf bereit. Bitte prüfen, ob alles frei ist, und dann festschreiben.</div>` : ''}${OL.events.filter(e => e.state === 'question').map(e => `<div class="notice" style="margin-bottom:8px;overflow-wrap:anywhere"><b>${esc(e.name || '')}</b>, ${when(e.at)}<br>${esc(e.note)}</div>`).join('')}
+      <div class="form-hint" style="margin-bottom:10px">${l.seen_at ? `Zuletzt geöffnet ${when(l.seen_at)}` : 'Noch nicht geöffnet'}</div>${open && local ? `<div class="notice notice-warning" style="margin-bottom:10px">Du hast TechWaWi über <b>${esc(location.host)}</b> geöffnet. Der Kunde erreicht den Link so nicht. Öffne es über deine Domain.</div>` : ''}<div style="display:flex;gap:6px;flex-wrap:wrap">${open ? `<button type="button" class="btn btn-secondary btn-sm" id="ol-c">Link kopieren</button>${c.email ? `<a class="btn btn-secondary btn-sm" href="mailto:${encodeURIComponent(c.email)}?subject=${encodeURIComponent('Unser Angebot ' + doc.number)}&body=${encodeURIComponent(`Guten Tag${c.contact_person ? ' ' + c.contact_person : ''},\n\nhier ist unser Angebot ${doc.number}${doc.title ? ` (${doc.title})` : ''}:\n${url}\n\nDort sehen Sie alles auf einen Blick und können direkt antworten.\n\nViele Grüße`)}">E-Mail</a>` : ''}` : ''}<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="/a/${esc(l.token)}">Ansehen</a>${may && l.state !== 'accepted' ? '<button type="button" class="btn btn-ghost btn-sm" id="ol-x">Widerrufen</button>' : ''}</div>${open ? `<div class="form-hint" style="margin-top:10px">${kind}</div>` : ''}` : `<p class="muted" style="margin:0 0 10px">Schick dem Kunden einen Link. ${OL.packs.length > 1 || OL.options.length ? 'Er wählt Paket und Zusätze selbst und antwortet dort.' : 'Er sieht das Angebot am Handy und antwortet dort.'}</p>${may ? '<button type="button" class="btn btn-secondary" id="ol-n">Link erstellen</button>' : ''}<div class="form-hint" style="margin-top:10px">${kind}</div>`}`;
+    const q = s => el.querySelector(s), run = async fn => { try { OL = await fn(); drawOnline(); } catch (e) { showToast(e.message, 'error'); } }, api1 = `/api/billing/offer-link/${encodeURIComponent(docId)}`;
+    if (q('#ol-n')) q('#ol-n').onclick = () => run(() => api.post(api1)); if (q('#ol-x')) q('#ol-x').onclick = async () => { if (await askConfirm('Link widerrufen?\n\nDer Kunde kann das Angebot dann nicht mehr öffnen.')) run(() => api.del(api1)); };
+    if (q('#ol-c')) q('#ol-c').onclick = async () => { try { await navigator.clipboard.writeText(url); showToast('Link kopiert', 'success'); } catch (e) { askPrompt('Link kopieren', url, { label: 'Schließen' }); } };
+  }
+  // Angebot mit Wahlmöglichkeiten: vor dem Umwandeln festlegen, was gilt. Vorbelegt mit der Auswahl des Kunden.
+  function askPick() {
+    const packs = Billing.packsOf(doc.lines), opts = doc.lines.filter(l => l.choice === 'opt'); if (!packs.length && !opts.length) return Promise.resolve(null); const l = OL && OL.link, had = l && (l.state === 'wish' || l.state === 'accepted');
+    return new Promise(res => { const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Was nimmt der Kunde?</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">${packs.map((p, i) => `<label class="check-row" style="font-size:15px"><input type="radio" name="p" value="${esc(p)}" ${(had ? l.pack === p : !i) ? 'checked' : ''}> Paket „${esc(p)}“</label>`).join('')}${opts.map(o => `<label class="check-row" style="font-size:15px"><input type="checkbox" value="${esc(o.id)}" ${had && l.extras.includes(o.title) ? 'checked' : ''}> ${esc(o.title)} (${Billing.money(o.total_cents)})</label>`).join('')}<div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Weiter</button></div></form>`); let v = false; m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) res(v); }); m.querySelector('form').onsubmit = e => { e.preventDefault(); const r = m.querySelector('[name=p]:checked'); v = { pack: r ? r.value : null, opts: [...m.querySelectorAll('[type=checkbox]:checked')].map(x => x.value) }; close(); res(v); }; });
+  }
+  async function derive(type) {
+    const pick = doc.type === 'offer' && type !== 'offer' ? await askPick() : null; if (pick === false) return;
+    try {
+      const d = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/derive`, { type, ...(pick ? { pick } : {}) });
+      location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function duplicateFinal() {
+    try {
+      const d = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/duplicate`, {});
+      location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function offerStatus(s) {
+    let reason; if (s === 'declined') { reason = await askLost(); if (!reason) return; }
+    try { await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/offer-status`, { status: s, reason }); showToast('Status gespeichert', 'success'); load(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function reserve() {
+    try { const r = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/reserve`, {}); showToast(r.reserved ? `${r.reserved} Vormerkungen angelegt` : 'Alles war schon vorgemerkt', 'success'); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  function openPayment() {
+    document.getElementById('pay-amount').value = Billing.moneyInput(doc.open_cents);
+    document.getElementById('pay-date').value = Billing.today();
+    document.getElementById('pay-note').value = '';
+    openModal('pay-modal');
+    setTimeout(() => document.getElementById('pay-amount').select(), 60);
+  }
+  async function savePayment(e) {
+    e.preventDefault();
+    try {
+      await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/payments`, {
+        amount: document.getElementById('pay-amount').value, paid_on: document.getElementById('pay-date').value,
+        method: document.getElementById('pay-method').value, note: document.getElementById('pay-note').value
+      });
+      closeModal('pay-modal');
+      showToast('Zahlung erfasst', 'success');
+      load();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+  async function deletePayment(pid) {
+    if (!await askConfirm('Diese Zahlung entfernen?')) return;
+    try { await api.del(`/api/billing/documents/${encodeURIComponent(docId)}/payments/${encodeURIComponent(pid)}`); load(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function createReminder() {
+    const n = doc.reminders.length + 1;
+    if (!await askConfirm(`${n}. Zahlungserinnerung über ${Billing.money(doc.open_cents)} erstellen?\n\nDas PDF öffnet sich anschließend zum Versenden.`)) return;
+    const w = window.open('about:blank', '_blank');
+    try {
+      const r = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/reminders`, {});
+      Billing.openFile(`/api/billing/reminders/${encodeURIComponent(r.id)}/pdf`, { targetWindow: w });
+      showToast(`${r.level}. Zahlungserinnerung erstellt`, 'success');
+      load();
+    } catch (e) { if (w) w.close(); showToast(e.message, 'error'); }
+  }
+  async function doCancel(e) {
+    e.preventDefault();
+    try {
+      const r = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/cancel`, { reason: document.getElementById('cancel-reason').value.trim() });
+      closeModal('cancel-modal');
+      showToast(`Storniert – Stornorechnung ${r.number}${r.paid_cents ? '. Achtung: Es waren bereits Zahlungen erfasst, bitte ggf. erstatten.' : ''}`, 'success', 6000);
+      if (document.getElementById('cancel-copy').checked) {
+        const d = await api.post(`/api/billing/documents/${encodeURIComponent(docId)}/duplicate`, {});
+        location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+      } else load();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  (async () => {
+    if (!docId) { location.href = '/documents.html'; return; }
+    if (!(await Billing.ensureAccess())) return;
+    load();
+  })();
+</script>
+</body>
+</html>

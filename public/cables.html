@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Kabel &amp; Material – TechWaWi</title>
+  <meta name="description" content="Kabel nach Art und Länge, Kabelkisten mit QR-Code, Ein- und Auschecken." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Kabel &amp; Material</h1>
+        <p class="page-subtitle" id="cb-sub">Wird geladen …</p><span class="cb-save" id="cb-save" role="status" aria-live="polite"></span>
+      </div>
+      <div class="topbar-actions">
+        <div class="cb-pm" id="cb-pm">
+          <button class="btn btn-secondary" id="cb-print" aria-haspopup="true" aria-expanded="false">Drucken <span aria-hidden="true">▾</span></button>
+          <div class="cb-pm-list" id="cb-pm-list" role="menu" hidden>
+            <button type="button" role="menuitem" id="cb-label"><b>Etiketten drucken</b><small>Einzelne Kabeletiketten, 42 × 30 mm</small></button>
+            <button type="button" role="menuitem" id="cb-sheet"><b>Etikettenbogen</b><small>Mr-Label, 32 Etiketten für den Laserdrucker</small></button>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="cb-new-box" style="display:none">+ Kiste</button>
+        <button class="btn btn-primary" id="cb-new-item">+ Kabel / Material</button>
+      </div>
+    </div>
+    <div class="segmented" id="cb-tabs" role="tablist" style="margin-bottom:14px">
+      <button type="button" class="segmented-item active" data-tab="items">Bestand</button>
+      <button type="button" class="segmented-item" data-tab="boxes">Kisten</button>
+      <button type="button" class="segmented-item" data-tab="out">Unterwegs</button>
+      <button type="button" class="segmented-item" data-tab="packs">Packlisten</button>
+      <button type="button" class="segmented-item" data-tab="defect">Defekt</button>
+      <button type="button" class="segmented-item" data-tab="loss">Schwund</button>
+    </div>
+    
+    <div class="items-toolbar" id="cb-bar" style="margin-bottom:10px">
+      <div class="search-input-wrapper items-search"><span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span><input type="search" class="search-input" id="cb-search" placeholder="Suchen: Art, Länge, Kiste …" autocomplete="off" /></div>
+      <select class="filter-select" id="cb-loc-filter" aria-label="Lagerort"><option value="">Alle Lagerorte</option></select>
+      <select class="filter-select" id="cb-box-filter" aria-label="Kiste"><option value="">Alle Kisten</option></select>
+      <select class="filter-select" id="cb-proj" aria-label="Projekt für Entnahme" title="Entnahmen werden diesem Projekt zugeordnet"><option value="">Entnahme ohne Projekt</option></select>
+      <div class="segmented view-switch" id="cb-view" role="group" aria-label="Ansicht">
+        <button type="button" class="segmented-item" data-view="big" title="Große Symbole" aria-label="Große Symbole"><i data-icon="image"></i></button>
+        <button type="button" class="segmented-item" data-view="grid" title="Kacheln" aria-label="Kacheln"><i data-icon="grid"></i></button>
+        <button type="button" class="segmented-item" data-view="list" title="Liste" aria-label="Liste"><i data-icon="list"></i></button>
+        <button type="button" class="segmented-item" data-view="table" title="Details" aria-label="Details"><i data-icon="menu"></i></button>
+      </div>
+      <label class="zoom-ctl" id="cb-zoom" title="Größe – Doppelklick setzt auf 100 % zurück">
+        <span aria-hidden="true">A</span>
+        <input type="range" id="cb-zoom-in" min="70" max="200" step="10" value="100" aria-label="Größe" />
+        <span id="cb-zoom-val" class="zoom-val">100 %</span>
+      </label>
+    </div>
+    <div class="chip-row" id="cb-cls" role="group" aria-label="Kabel oder Material"></div>
+    <div id="cb-body"><div class="loading-overlay" style="padding:60px"><div class="loading-spinner"></div></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/labelprinter.js"></script>
+<script src="/js/cable-sheet.js"></script>
+<script src="/js/cables-ui.js"></script>
+</body>
+</html>

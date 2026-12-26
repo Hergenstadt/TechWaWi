@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Verträge – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .ho-wrap { max-width: 760px; margin: 0 auto; }
+  .ho-new { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .ho-new .btn { min-height: 48px; font-size: 16px; padding: 0 20px; }
+  .ho-row { display: flex; gap: 12px; align-items: center; padding: 14px 6px; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; min-height: 64px; }
+  .ho-row:last-child { border-bottom: 0; }
+  .ho-chip { font-size: 12.5px; padding: 4px 11px; border-radius: 999px; background: #ff9f0a26; color: #b36b00; white-space: nowrap; font-weight: 600; }
+  .ho-chip.ok { background: #30d1582b; color: #1f7a3a; }
+  .ho-sheet { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.4); display: flex; align-items: flex-end; justify-content: center; }
+  .ho-sheet > div { background: var(--surface); width: min(560px, 100%); border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  @media (min-width: 700px) { .ho-sheet { align-items: center; } .ho-sheet > div { border-radius: 20px; } }
+  .ho-kind { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); cursor: pointer; margin-top: 10px; font: inherit; }
+  .ho-kind b { font-size: 16px; } .ho-kind span { font-size: 13.5px; color: var(--text-muted); }
+  .ho-kind:active { background: var(--fill); }
+  .ho-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .ho-head select { min-height: 44px; font-size: 16px; font-weight: 600; max-width: 100%; }
+  .ho-save { font-size: 12.5px; color: var(--text-muted); margin-left: auto; }
+  .ho-sec { margin-bottom: 22px; } .ho-sec > h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .ho-sec > h3 .grow { flex: 1; } .ho-sec > h3 a { font-weight: 500; font-size: 13.5px; color: var(--accent, #0a84ff); cursor: pointer; text-decoration: none; }
+  .ho-in { min-height: 48px; font-size: 17px; width: 100%; }
+  .ho-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .ho-chips button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  .ho-pos { display: flex; align-items: center; gap: 6px; padding: 8px 4px; border-bottom: 1px solid var(--border); min-height: 56px; flex-wrap: wrap; }
+  .ho-tick { width: 32px; height: 32px; border-radius: 10px; border: 2px solid var(--border-hover, #b0b0b8); background: var(--surface); flex: none; display: grid; place-items: center; cursor: pointer; padding: 0; color: #fff; font-size: 18px; line-height: 1; }
+  .ho-pos.ok .ho-tick { background: #30b350; border-color: #30b350; }
+  .ho-name { flex: 1 1 60px; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; padding: 8px 4px; border-radius: 8px; }
+  .ho-name:focus { background: var(--fill); outline: 0; }
+  .ho-pos.ok .ho-name { color: var(--text-muted); }
+  .ho-qty { display: flex; align-items: center; gap: 2px; background: var(--fill); border-radius: 10px; }
+  .ho-qty button { border: 0; background: transparent; width: 34px; height: 36px; font-size: 18px; color: var(--text); cursor: pointer; }
+  .ho-qty b { min-width: 24px; text-align: center; font-size: 15px; }
+  .ho-ico { border: 0; background: transparent; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; font-size: 17px; color: var(--text-muted); }
+  .ho-ico.on { background: #ff9f0a26; color: #b36b00; }
+  .ho-note { flex-basis: 100%; margin-left: 42px; }
+  .ho-add { display: flex; gap: 8px; margin-top: 10px; }
+  .ho-prog { height: 6px; border-radius: 6px; background: var(--fill); overflow: hidden; margin-bottom: 8px; } .ho-prog > i { display: block; height: 100%; background: #30b350; transition: width .2s; }
+  .ho-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ho-sig { border: 1px solid var(--border); border-radius: 16px; padding: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+  .ho-sig > label { font-size: 13px; color: var(--text-muted); }
+  .ho-sigbox { min-height: 120px; border: 2px dashed var(--border-hover, #b0b0b8); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; color: #6e6e73; font-size: 15px; text-align: center; padding: 6px; }
+  .ho-sigbox img { max-width: 100%; max-height: 110px; object-fit: contain; }
+  .ho-sig.done .ho-sigbox { border-style: solid; border-color: #30b350; }
+  .ho-bar { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 10px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); margin-top: 8px; }
+  .ho-bar .btn { min-height: 52px; font-size: 16px; flex: 1; }
+  .ho-bar .btn.primary-wide { flex: 2; }
+  @media (max-width: 900px) { .ho-bar { bottom: calc(var(--nav-height, 64px) + env(safe-area-inset-bottom)); padding-bottom: 12px; } }
+  .ho-pad { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .ho-pad > div { background: #fff; color: #1d1d1f; border-radius: 18px; padding: 18px; width: min(900px, 100%); }
+  .ho-pad canvas { width: 100%; height: min(46vh, 360px); background: #fff; border: 1px solid #c7c7cc; border-radius: 12px; touch-action: none; display: block; }
+  .ho-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; } .ho-btns .btn { min-height: 50px; font-size: 16px; padding: 0 22px; }
+  .ho-lock .ho-tick, .ho-lock .ho-qty button, .ho-lock .ho-ico, .ho-lock .ho-add, .ho-lock .ho-chips { pointer-events: none; }
+  @media (max-width: 700px) { .ho-sigs { grid-template-columns: 1fr; } }
+</style>
+<style>
+  .ct-body { width: 100%; min-height: 420px; font: 14.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px; border-radius: 14px; resize: vertical; }
+  .ct-locked { white-space: pre-wrap; font: 14.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); }
+  .ct-tpl { display: flex; gap: 12px; align-items: center; padding: 14px 6px; border-bottom: 1px solid var(--border); min-height: 60px; cursor: pointer; }
+  .ct-tpl:last-child { border-bottom: 0; }
+  .ct-hint { font-size: 13px; color: var(--text-muted); background: var(--fill); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; }
+</style>
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:980px"><div class="ho-wrap">
+    <div class="breadcrumb">
+      <a href="/projects.html" id="bc-back" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/projects.html" data-up>Projekte</a>
+      <span class="breadcrumb-sep">›</span>
+      <a href="/projects.html" id="bc-proj" data-up>Projekt</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-cur">Verträge</span>
+    </div>
+    <div class="topbar">
+      <div><h1 class="page-title" id="ttl">Verträge</h1><p class="page-subtitle" id="sub"></p></div>
+    </div>
+    <div id="view"></div>
+  </div></main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const Q = new URLSearchParams(location.search), pid = Q.get('project') || '', enc = encodeURIComponent, view = document.getElementById('view');
+  const bcSet = (id, name) => { const u = '/project-detail.html?id=' + enc(id); document.getElementById('bc-back').href = u; const a = document.getElementById('bc-proj'); a.href = u; if (name) a.textContent = name; };
+  const toast = e => showToast(e.message || String(e), 'error');
+  let cur = null, P = null, TPL = [], PH = [], HINT = '', saveT = null;
+  const locked = () => cur && cur.status === 'unterschrieben';
+  const dt = s => s ? new Date(s.includes('T') ? s : s.replace(' ', 'T') + 'Z').toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  // eigene Rückfrage statt Browser-Dialog
+  const ask = (msg, ok) => new Promise(res => { const o = document.createElement('div'); o.className = 'ho-sheet'; o.innerHTML = `<div><b style="font-size:18px">${esc(msg)}</b><div class="ho-btns"><button class="btn btn-secondary" data-n>Abbrechen</button><button class="btn btn-primary" data-y>${esc(ok)}</button></div></div>`;
+    o.onclick = e => { if (e.target === o || e.target.closest('[data-n]')) { o.remove(); res(false); } else if (e.target.closest('[data-y]')) { o.remove(); res(true); } }; document.body.appendChild(o); });
+  async function init() {
+    if (!pid || Q.get('templates')) return templates();
+    bcSet(pid);
+    try { P = await api.get('/api/projects/' + enc(pid)); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    bcSet(pid, P.name); document.getElementById('sub').textContent = P.name;
+    Q.get('id') ? openItem(Q.get('id')) : list();
+  }
+  async function list() {
+    cur = null; history.replaceState(null, '', '?project=' + enc(pid));
+    let d; try { d = await api.get('/api/contracts/project/' + enc(pid)); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    view.innerHTML = `<div class="ho-new"><div class="text-muted" style="font-size:14px">${d.items.length ? d.items.length + ' Verträge' : 'Noch keine Verträge'}</div><span style="display:flex;gap:8px"><a class="btn btn-secondary" href="/contracts.html?templates=1&project=${enc(pid)}">Vorlagen</a><button class="btn btn-primary" id="new">+ Neuer Vertrag</button></span></div>
+      <section class="card">${d.items.length ? d.items.map(x => `<a class="ho-row" href="#" data-id="${x.id}"><div style="flex:1;min-width:0"><b>Nr. ${x.nr} · ${esc(x.title)}</b><div class="text-muted" style="font-size:13.5px">${esc(x.partner || '')} · ${dt(x.created_at)}</div></div><span class="ho-chip ${x.status === 'unterschrieben' ? 'ok' : ''}">${x.status === 'unterschrieben' ? 'unterschrieben' : 'offen'}</span></a>`).join('') : '<div style="padding:26px 8px;text-align:center" class="text-muted">Hier entstehen Mietverträge, Leihverträge und Formulare für dieses Projekt.<br>Tippe auf „Neuer Vertrag“.</div>'}</section>`;
+    view.querySelectorAll('[data-id]').forEach(a => a.onclick = e => { e.preventDefault(); openItem(a.dataset.id); });
+    document.getElementById('new').onclick = choose;
+  }
+  async function choose() {
+    try { const t = await api.get('/api/contracts/templates'); TPL = t.templates; } catch (e) { return toast(e); }
+    const o = document.createElement('div'); o.className = 'ho-sheet';
+    o.innerHTML = `<div><b style="font-size:18px">Welche Vorlage?</b>${TPL.map(t => `<button class="ho-kind" data-t="${t.id}"><b>${esc(t.title)}</b></button>`).join('')}<div class="ho-btns"><button class="btn btn-secondary" data-x>Abbrechen</button></div></div>`;
+    o.onclick = async e => { if (e.target === o || e.target.closest('[data-x]')) return o.remove(); const b = e.target.closest('[data-t]'); if (!b) return; o.remove();
+      try { const r = await api.post('/api/contracts/project/' + enc(pid), { template_id: b.dataset.t }); openItem(r.item.id); } catch (er) { toast(er); } };
+    document.body.appendChild(o);
+  }
+  async function openItem(id) { try { const r = await api.get('/api/contracts/item/' + enc(id)); cur = r.item; PH = r.placeholders; history.replaceState(null, '', '?project=' + enc(pid) + '&id=' + id); edit(); } catch (e) { toast(e); list(); } }
+  const atx = x => x ? new Date(x).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
+const sigBox = (w, label) => { const nm = cur[w + '_name'] || '', has = cur['has_' + w], img = cur[w + '_sig']; return `<div class="ho-sig ${has ? 'done' : ''}"><label>${label}</label><input class="form-input" data-n="${w}" value="${esc(nm)}" placeholder="Name" ${locked() ? 'disabled' : ''}>
+    <div class="ho-sigbox" ${locked() ? '' : `data-sign="${w}"`}>${img ? `<img src="${img}" alt="Unterschrift">` : 'Hier tippen und unterschreiben'}</div>${cur[w + '_at'] ? `<div class="text-muted" style="font-size:12px">${atx(cur[w + '_at'])}</div>` : ''}</div>`; };
+  function edit() {
+    const L = locked();
+    view.innerHTML = `<div class="ho-head"><input class="form-input ho-in" id="c-title" value="${esc(cur.title)}" ${L ? 'disabled' : ''} style="font-weight:600"><span class="ho-save" id="sv">${L ? 'Unterschrieben ' + dt(cur.signed_at) : ''}</span></div>
+      ${L ? `<div class="ct-locked">${esc(cur.body)}</div>` : `<textarea class="form-input ct-body" id="c-body">${esc(cur.body)}</textarea><div class="ho-chips"><button id="refill">Platzhalter neu aus dem Projekt füllen</button></div>`}
+      <div class="ho-sec" style="margin-top:22px"><h3>Unterschriften</h3><div class="ho-sigs">${sigBox('a', 'Für uns')}${sigBox('b', 'Gegenseite')}</div></div>
+      ${L ? '' : '<div style="text-align:center"><a class="text-muted" style="font-size:13px;cursor:pointer" id="del">Vertrag löschen</a></div>'}
+      <div class="ho-bar"><button class="btn btn-secondary" id="back">‹ Alle</button><button class="btn btn-secondary" id="pdf">PDF</button>${L ? '' : '<button class="btn btn-primary primary-wide" id="fin">Abschließen</button>'}</div>`;
+    const $ = s => view.querySelector(s);
+    if (!L) { $('#c-title').oninput = e => { cur.title = e.target.value; sched(); }; $('#c-body').oninput = e => { cur.body = e.target.value; sched(); };
+      $('#refill').onclick = async () => { if (!(await ask('Text neu aus der Vorlage und den Projektdaten füllen? Deine Änderungen im Text gehen verloren.', 'Neu füllen'))) return; try { cur = (await api.post('/api/contracts/item/' + enc(cur.id) + '/refill', {})).item; edit(); } catch (e) { toast(e); } };
+      $('#del').onclick = async () => { if (!(await ask('Vertrag löschen?', 'Löschen'))) return; try { await api.del('/api/contracts/item/' + enc(cur.id)); list(); } catch (e) { toast(e); } };
+      $('#fin').onclick = finish; }
+    view.querySelectorAll('[data-n]').forEach(i => i.oninput = e => { cur[i.dataset.n + '_name'] = e.target.value; sched(); });
+    view.querySelectorAll('[data-sign]').forEach(b => b.onclick = () => pad(b.dataset.sign));
+    $('#back').onclick = async () => { await flush(); list(); };
+    $('#pdf').onclick = async () => { if (!L && !(await flush())) return; downloadFile('/api/contracts/item/' + enc(cur.id) + '/pdf', 'Vertrag-' + cur.nr + '.pdf'); };
+  }
+  const body = x => Object.assign({ title: cur.title, body: cur.body, a_name: cur.a_name, b_name: cur.b_name }, x || {});
+  function sched() { if (locked()) return; const s = document.getElementById('sv'); if (s) s.textContent = 'Speichert …'; clearTimeout(saveT); saveT = setTimeout(flush, 700); }
+  async function flush(x) { clearTimeout(saveT); if (!cur || locked()) return true; try { const r = await api.put('/api/contracts/item/' + enc(cur.id), body(x)); if (x && x.finish) { cur = r.item; edit(); } else { cur.status = r.item.status; cur.a_at = r.item.a_at; cur.b_at = r.item.b_at; const s = document.getElementById('sv'); if (s) s.textContent = 'Gespeichert'; } return true; } catch (e) { toast(e); return false; } }
+  async function finish() {
+    if (!cur.has_a || !cur.has_b || !(cur.a_name || '').trim() || !(cur.b_name || '').trim()) return showToast('Beide Seiten: Name eintragen und unterschreiben', 'error');
+    if (/\{\{|_{6,}/.test(cur.body) && !(await ask('Im Text sind noch Lücken (________) offen. Trotzdem abschließen? Danach ist der Vertrag gesperrt.', 'Abschließen'))) return;
+    if (!/\{\{|_{6,}/.test(cur.body) && !(await ask('Abschließen? Danach ist der Vertrag gesperrt.', 'Abschließen'))) return;
+    if (await flush({ finish: true })) showToast('Abgeschlossen', 'success');
+  }
+  function pad(w) {
+    const nm = cur[w + '_name']; if (!nm || !nm.trim()) { showToast('Bitte zuerst den Namen eintragen', 'error'); const f = view.querySelector(`[data-n=${w}]`); if (f) f.focus(); return; }
+    const o = document.createElement('div'); o.className = 'ho-pad';
+    o.innerHTML = `<div><b style="font-size:18px">${esc(nm)}: bitte hier unterschreiben</b><p style="margin:4px 0 10px;color:#6e6e73">Mit Apple Pencil oder Finger.</p><canvas></canvas><div class="ho-btns"><button class="btn btn-secondary" id="p-clr">Löschen</button><button class="btn btn-secondary" id="p-no">Abbrechen</button><button class="btn btn-primary" id="p-ok">Übernehmen</button></div></div>`;
+    document.body.appendChild(o); const c = o.querySelector('canvas'), r = c.getBoundingClientRect(), s = 2; c.width = r.width * s; c.height = r.height * s;
+    const g = c.getContext('2d'); g.scale(s, s); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#111'; g.lineWidth = 2.4; let dn = false, lx, ly, any = false;
+    const pt = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); dn = true; [lx, ly] = pt(e); g.beginPath(); g.arc(lx, ly, 1, 0, 6.3); g.fill(); any = true; };
+    c.onpointermove = e => { if (!dn) return; e.preventDefault(); for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const [x, y] = pt(ev); g.lineWidth = ev.pointerType === 'pen' && ev.pressure ? 1 + ev.pressure * 3 : 2.4; g.beginPath(); g.moveTo(lx, ly); g.lineTo(x, y); g.stroke(); lx = x; ly = y; any = true; } };
+    c.onpointerup = c.onpointercancel = () => { dn = false; };
+    o.querySelector('#p-clr').onclick = () => { g.clearRect(0, 0, r.width, r.height); any = false; };
+    o.querySelector('#p-no').onclick = () => o.remove();
+    o.querySelector('#p-ok').onclick = async () => { if (!any) return showToast('Bitte erst unterschreiben', 'error'); const data = c.toDataURL('image/png'); o.remove(); cur[w + '_sig'] = data; cur['has_' + w] = true; if (await flush({ [w + '_sig']: data })) edit(); };
+  }
+  // ── Vorlagen pflegen ──
+  async function templates(openId) {
+    document.getElementById('ttl').textContent = 'Vorlagen'; document.getElementById('bc-cur').textContent = 'Vorlagen';
+    if (pid) bcSet(pid); else { document.getElementById('bc-back').href = '/projects.html'; }
+    let d; try { d = await api.get('/api/contracts/templates'); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    TPL = d.templates; PH = d.placeholders; HINT = d.hint;
+    const t = openId && TPL.find(x => x.id === openId);
+    if (!t) { view.innerHTML = `<div class="ct-hint">${esc(HINT)}</div><div class="ho-new"><span class="text-muted">Vorlagen gelten für alle Projekte. Ein neuer Vertrag übernimmt den Text und füllt die Platzhalter.</span><span style="display:flex;gap:8px">${pid ? `<a class="btn btn-secondary" href="/contracts.html?project=${enc(pid)}">‹ Verträge</a>` : ''}<button class="btn btn-primary" id="nt">+ Vorlage</button></span></div>
+        <section class="card">${TPL.map(x => `<div class="ct-tpl" data-t="${x.id}"><div style="flex:1"><b>${esc(x.title)}</b></div><span class="text-muted" style="font-size:13px">${x.builtin ? 'Mitgeliefert' : 'Eigene'}</span></div>`).join('')}</section>`;
+      view.querySelectorAll('[data-t]').forEach(r => r.onclick = () => templates(r.dataset.t));
+      document.getElementById('nt').onclick = async () => { try { const r = await api.post('/api/contracts/templates', { title: 'Neue Vorlage', body: 'Titel\n\nzwischen {{vermieter}} und {{kunde}}\n\nProjekt: {{projekt}}\n\n{{geraeteliste}}' + '\n\n{{ort}}, den {{datum}}\n' }); templates(r.id); } catch (e) { toast(e); } }; return; }
+    view.innerHTML = `<div class="ct-hint">${esc(HINT)}</div><div class="ho-head"><input class="form-input ho-in" id="t-title" value="${esc(t.title)}" style="font-weight:600"><span class="ho-save" id="sv"></span></div>
+      <textarea class="form-input ct-body" id="t-body">${esc(t.body)}</textarea>
+      <div class="ho-sec" style="margin-top:12px"><h3>Platzhalter einfügen</h3><div class="ho-chips">${PH.map(([k, l]) => `<button data-ph="${k}" title="${esc(l)}">{{${k}}}</button>`).join('')}</div></div>
+      <div class="ho-bar"><button class="btn btn-secondary" id="back">‹ Alle Vorlagen</button>${t.builtin ? '<button class="btn btn-secondary" id="rs">Auf Standard zurücksetzen</button>' : '<button class="btn btn-secondary" id="dl">Löschen</button>'}</div>`;
+    const ta = document.getElementById('t-body'), ti = document.getElementById('t-title'); let tm;
+    const save = () => { document.getElementById('sv').textContent = 'Speichert …'; clearTimeout(tm); tm = setTimeout(async () => { try { await api.put('/api/contracts/templates/' + enc(t.id), { title: ti.value, body: ta.value }); document.getElementById('sv').textContent = 'Gespeichert'; } catch (e) { toast(e); } }, 700); };
+    ta.oninput = ti.oninput = save;
+    view.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { const s = ta.selectionStart, e2 = ta.selectionEnd, v = `{{${b.dataset.ph}}}`; ta.value = ta.value.slice(0, s) + v + ta.value.slice(e2); ta.focus(); ta.selectionStart = ta.selectionEnd = s + v.length; save(); });
+    document.getElementById('back').onclick = () => { clearTimeout(tm); api.put('/api/contracts/templates/' + enc(t.id), { title: ti.value, body: ta.value }).catch(() => {}).then(() => templates()); };
+    const rs = document.getElementById('rs'); if (rs) rs.onclick = async () => { if (!(await ask('Vorlage auf den mitgelieferten Text zurücksetzen?', 'Zurücksetzen'))) return; try { await api.put('/api/contracts/templates/' + enc(t.id), { reset: true }); templates(t.id); } catch (e) { toast(e); } };
+    const dl = document.getElementById('dl'); if (dl) dl.onclick = async () => { if (!(await ask('Vorlage löschen? Bereits angelegte Verträge bleiben erhalten.', 'Löschen'))) return; try { await api.del('/api/contracts/templates/' + enc(t.id)); templates(); } catch (e) { toast(e); } };
+  }
+  init();
+</script>
+</body>
+</html>

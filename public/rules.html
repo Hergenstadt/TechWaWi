@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Regeln – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .card { margin-bottom: 14px; } .ru { display: flex; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); } .ru:last-child { border-bottom: 0; padding-bottom: 0; } .ru .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="/sets.html" class="btn btn-secondary btn-sm">‹ Sets</a></div>
+    <div class="topbar"><div><h1 class="page-title">Regeln</h1><p class="page-subtitle">Was TechWaWi an der Packliste prüft</p></div><div class="topbar-actions" id="act"></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+  const $ = i => document.getElementById(i), may = canWrite('items') || canWrite('projects'); let D = null, src = null;
+  if (may) { $('act').innerHTML = `<button type="button" class="btn btn-primary" id="new">${icon('plus')} Regel</button>`; $('new').onclick = () => edit(null); }
+  const say = r => { const a = esc(r.if_name || 'gelöscht'), b = esc(r.then_name || 'gelöscht'); return r.mode === 'not' ? `<b>${a}</b> und <b>${b}</b> nicht zusammen` : r.each ? `Zu jedem Stück <b>${a}</b> gehört ein Stück <b>${b}</b>` : `Zu <b>${a}</b> gehört <b>${b}</b>`; };
+  const sw = (on, attr, l) => `<label class="switch"><input type="checkbox" ${on ? 'checked' : ''} ${may ? '' : 'disabled'} ${attr} aria-label="${esc(l)}"><span></span></label>`;
+  function draw() {
+    $('root').innerHTML = `<section class="card"><h2 class="section-title">Eure Regeln</h2>${D.own.length ? D.own.map((r, i) => `<div class="ru"><div class="t">${say(r)}${r.note ? `<div class="form-hint" style="margin:2px 0 0">${esc(r.note)}</div>` : ''}${!r.if_name || !r.then_name ? '<div class="form-hint" style="margin:2px 0 0">Einen Teil dieser Regel gibt es nicht mehr, sie wird übersprungen.</div>' : ''}</div>${may ? `<button type="button" class="btn btn-ghost btn-icon btn-sm" data-e="${i}" aria-label="Regel bearbeiten">${icon('edit')}</button>` : ''}${sw(r.active, `data-o="${i}"`, 'Regel aktiv')}</div>`).join('') : '<p class="muted" style="margin:8px 0 0">Noch keine. Zum Beispiel: Zu jedem Stück Moving gehört ein Sicherungsseil. Oder: Zu Lautsprecher gehört ein Stativ.</p>'}</section>
+      <section class="card"><h2 class="section-title">Eingebaut</h2>${D.builtin.map(r => `<div class="ru"><div class="t"><b>${esc(r.name)}</b><div class="form-hint" style="margin:2px 0 0">${esc(r.text)}</div></div>${sw(r.on, `data-b="${r.key}"`, r.name)}</div>`).join('')}</section>
+      <p class="form-hint">Die Prüfung liest Kategorie, Name, Modell und Beschreibung der Artikel. Ist etwas nicht eindeutig, bleibt sie still. Meldet sie etwas Falsches, ergänze die Beschreibung, zum Beispiel „aktiv“ oder „passiv“ bei einem Lautsprecher. Sie ersetzt keinen eigenen Blick auf die Packliste.</p>`;
+    $('root').querySelectorAll('[data-b]').forEach(x => x.onchange = () => run(() => api.put('/api/plaus/builtin/' + x.dataset.b, { on: x.checked })));
+    $('root').querySelectorAll('[data-o]').forEach(x => x.onchange = () => run(() => api.put('/api/plaus/rules/' + D.own[x.dataset.o].id, { ...D.own[x.dataset.o], active: x.checked })));
+    $('root').querySelectorAll('[data-e]').forEach(x => x.onclick = () => edit(D.own[x.dataset.e]));
+  }
+  async function run(fn) { try { D = await fn(); draw(); return true; } catch (e) { showToast(e.message, 'error'); draw(); } }
+  async function edit(r) {
+    if (!src) try { const [I, C] = await Promise.all([api.get('/api/items'), api.get('/api/categories')]), P = new Map(); I.forEach(i => { const k = i.product_id || i.id; if (!P.has(k)) P.set(k, i.name); }); const N = new Map(C.map(c => [c.id, c])); src = { cat: C.map(c => ['cat:' + c.id, (c.parent_id && N.get(c.parent_id) ? N.get(c.parent_id).name + ' › ' : '') + c.name]), item: [...P].map(([k, n]) => ['item:' + k, n]) }; Object.values(src).forEach(L => L.sort((a, b) => a[1].localeCompare(b[1], 'de'))); } catch (e) { return showToast(e.message, 'error'); }
+    const sel = (id, l, v) => `<div class="form-group"><label class="form-label" for="${id}">${l}</label><select class="form-select" id="${id}" required><option value="">Bitte wählen</option>${[['Kategorien', src.cat], ['Artikel', src.item]].map(([g, L]) => `<optgroup label="${g}">${L.map(([k, n]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
+    const mode = r ? r.mode === 'not' ? 'not' : r.each ? 'each' : 'must' : 'must';
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${r ? 'Regel bearbeiten' : 'Neue Regel'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">${sel('r-a', 'Wenn das dabei ist', r && r.if_kind + ':' + r.if_ref)}
+      <div class="form-group"><label class="form-label" for="r-m">dann</label><select class="form-select" id="r-m">${[['must', 'muss mindestens eines dabei sein von'], ['each', 'muss je Stück eines dabei sein von'], ['not', 'darf nicht dabei sein']].map(([k, n]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${n}</option>`).join('')}</select></div>${sel('r-b', 'Was?', r && r.then_kind + ':' + r.then_ref)}
+      <div class="form-group"><label class="form-label" for="r-n">Hinweis (optional)</label><input class="form-input" id="r-n" maxlength="200" placeholder="z. B. sonst hält die Klemme nicht" value="${esc(r ? r.note : '')}"></div>
+      <div class="modal-footer">${r ? '<button type="button" class="btn btn-ghost" id="r-x" style="margin-right:auto;color:var(--red-text)">Löschen</button>' : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    const q = s => m.querySelector(s), cut = v => { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; };
+    if (r) q('#r-x').onclick = async () => { if (!await askConfirm('Regel löschen?')) return; if (await run(() => api.del('/api/plaus/rules/' + r.id))) close(); };
+    q('form').onsubmit = async e => { e.preventDefault(); const [ak, ar] = cut(q('#r-a').value), [bk, br] = cut(q('#r-b').value), md = q('#r-m').value, b = { if_kind: ak, if_ref: ar, then_kind: bk, then_ref: br, mode: md === 'not' ? 'not' : 'must', each: md === 'each', note: q('#r-n').value, active: r ? r.active : true }; if (await run(() => r ? api.put('/api/plaus/rules/' + r.id, b) : api.post('/api/plaus/rules', b))) { close(); showToast('Regel gespeichert', 'success'); } };
+  }
+  run(() => api.get('/api/plaus'));
+</script>
+</body>
+</html>

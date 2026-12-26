@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Projekte – TechWaWi</title>
+  <meta name="description" content="Projekte verwalten, Equipment für Zeiträume blockieren." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Projekte</h1>
+        <p class="page-subtitle">Equipment für Produktionen und Events planen und zurückverfolgen</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <a class="btn btn-secondary" href="/assistant.html" data-write>Mit Assistent</a>
+        <button class="btn btn-primary" onclick="openAddProject()"><i data-icon="plus"></i> Projekt</button>
+      </div>
+    </div>
+
+    <!-- Status Tabs -->
+    <div class="segmented" role="tablist" style="margin-bottom:20px">
+      <button class="segmented-item active" id="tab-active" role="tab" onclick="setTab('active')">Aktiv</button>
+      <button class="segmented-item" id="tab-completed" role="tab" onclick="setTab('completed')">Abgeschlossen</button>
+      <button class="segmented-item" id="tab-archived" role="tab" onclick="setTab('archived')">Archiv</button>
+    </div>
+
+    <!-- Projects Grid -->
+    <div id="projects-grid" class="item-grid pj-grid">
+      <div class="loading-overlay" style="grid-column:1/-1"><div class="loading-spinner"></div> Projekte werden geladen...</div>
+    </div>
+  </main>
+</div>
+
+<!-- Add Project Modal -->
+<div class="modal-overlay" id="project-modal" onclick="if(event.target===this)closeAddProject()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Neues Projekt anlegen</div>
+      <button class="modal-close" onclick="closeAddProject()">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveProject(event)">
+      <div class="form-group">
+        <label class="form-label">Projektname *</label>
+        <input class="form-input" id="proj-name" placeholder="z.B. Sommer-Shooting, Event X..." required />
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Startdatum</label>
+          <input type="date" class="form-input" id="proj-start" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Enddatum</label>
+          <input type="date" class="form-input" id="proj-end" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="proj-lead">Projektleitung</label>
+        <input class="form-input" id="proj-lead" maxlength="80" placeholder="Name" />
+      </div>
+      <div class="form-group" id="proj-customer-row" style="display:none">
+        <label class="form-label" for="proj-customer">Kunde (für Angebot &amp; Rechnung)</label>
+        <select class="form-select" id="proj-customer"><option value="">Kein Kunde</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="proj-tpl">Vorlage</label>
+        <select class="form-select" id="proj-tpl">
+          <option value="standard">Standard – mit Dateien und Notizen</option>
+          <option value="small">Klein – nur Equipment und Zeitplan</option>
+          <option value="event">Event – mit Plänen und Personen</option>
+        </select>
+        <div class="form-hint">Weitere Module lassen sich im Projekt jederzeit dazubuchen oder entfernen.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Beschreibung / Notizen</label>
+        <textarea class="form-textarea" id="proj-desc" placeholder="Details zum Projekt oder Einsatzort..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeAddProject()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Projekt erstellen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('projects');
+
+  let currentTab = 'active';
+
+  function setTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('[id^="tab-"]').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`tab-${tab}`).classList.add('active');
+    loadProjects();
+  }
+
+  async function loadProjects() {
+    const grid = document.getElementById('projects-grid');
+    try {
+      const projects = await api.get(`/api/projects?status=${currentTab}`);
+      if (projects.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1">
+            <div class="empty-icon"><i data-icon="project"></i></div>
+            <div style="font-weight:600;font-size:16px;margin-bottom:4px">Keine Projekte in dieser Ansicht</div>
+            <button class="btn btn-primary btn-sm" onclick="openAddProject()">+ Erstes Projekt anlegen</button>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = projects.map(p => {
+        const startDateStr = formatDate(p.start_date);
+        const endDateStr = formatDate(p.end_date);
+
+        let statusBadge = '<span class="badge badge-subtle">Ohne Zeitraum</span>';
+        if (p.status === 'completed') statusBadge = '<span class="badge badge-success">✓ Abgeschlossen</span>';
+        else if (p.status === 'archived') statusBadge = '<span class="badge badge-subtle">Archiviert</span>';
+        else if (p.time_status === 'active') statusBadge = '<span class="badge badge-success">Läuft gerade</span>';
+        else if (p.time_status === 'upcoming' && p.start_date) statusBadge = '<span class="badge badge-info">Geplant</span>';
+        else if (p.time_status === 'ended') statusBadge = '<span class="badge badge-warning">Zeitraum vorbei</span>';
+
+        const cd = (() => {
+          if (!p.start_date || p.status !== 'active') return '';
+          const D = x => Math.round(new Date(x + 'T00:00:00').getTime() / 86400000), t = D(new Date().toLocaleDateString('sv-SE')), st = D(p.start_date), en = D(p.end_date || p.start_date);
+          if (t < st) return st - t === 1 ? 'morgen' : `in ${st - t} Tagen`;
+          if (t <= en) return en === st ? 'heute' : `Tag ${t - st + 1}/${en - st + 1}`;
+          return '';
+        })();
+        const pct = p.total_items ? Math.round(p.returned_items / p.total_items * 100) : 0;
+        return `
+          <div class="card item-card pjl-card fade-in" onclick="location.href='/project-detail.html?id=${esc(p.id)}'">
+            <div class="pjl-body">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">${statusBadge}${cd ? `<span class="badge badge-info">${esc(cd)}</span>` : ''}</div>
+              <div style="font-weight:700;font-size:16px;overflow-wrap:anywhere">${esc(p.name)}</div>
+              <div style="font-size:12.5px;color:var(--text-dim)">${p.start_date ? esc(startDateStr) + (p.end_date && p.end_date !== p.start_date ? ' – ' + esc(endDateStr) : '') : 'Kein Zeitraum'}</div>
+              ${p.lead ? `<div style="font-size:12.5px;color:var(--text-dim)">Projektleitung: ${esc(p.lead)}</div>` : ''}
+              ${p.description ? `<div class="item-desc">${esc(p.description)}</div>` : ''}
+              <div class="pjl-chips"><span>${p.total_items} Equipment</span><span>${p.event_count || 0} Termine</span>${p.file_count ? `<span>${p.file_count} Dateien</span>` : ''}</div>
+              ${p.total_items && p.returned_items > 0 ? `<div class="pj-bar" title="${p.returned_items} von ${p.total_items} zurückgegeben"><span style="width:${pct}%"></span></div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    } catch(e) {
+      grid.innerHTML = `<div class="empty-state" style="color:var(--danger);grid-column:1/-1">Fehler beim Laden: ${esc(e.message)}</div>`;
+    }
+  }
+
+  function openAddProject() {
+    ['proj-name', 'proj-start', 'proj-end', 'proj-desc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('project-modal').classList.add('open');
+    const row = document.getElementById('proj-customer-row'), sel = document.getElementById('proj-customer');
+    if ((getCurrentUser() || {}).can_invoice) {
+      api.get('/api/billing/customers').then(list => {
+        sel.innerHTML = '<option value="">Kein Kunde</option>' + list.map(c => `<option value="${esc(c.id)}">${esc(Billing.customerName(c))}</option>`).join('');
+        row.style.display = '';
+      }).catch(() => {});
+    }
+    setTimeout(() => document.getElementById('proj-name').focus(), 50);
+  }
+  function closeAddProject() { document.getElementById('project-modal').classList.remove('open'); }
+
+  async function saveProject(e) {
+    e.preventDefault();
+    try {
+      const p = await api.post('/api/projects', {
+        name: document.getElementById('proj-name').value,
+        start_date: document.getElementById('proj-start').value,
+        end_date: document.getElementById('proj-end').value,
+        description: document.getElementById('proj-desc').value,
+        template: document.getElementById('proj-tpl').value,
+        lead: document.getElementById('proj-lead').value,
+        customer_id: document.getElementById('proj-customer-row').style.display === 'none' ? undefined : (document.getElementById('proj-customer').value || null)
+      });
+      closeAddProject();
+      showToast(`Projekt „${p.name}“ angelegt`, 'success');
+      loadProjects();
+    } catch(err) { showToast(err.message, 'error'); }
+  }
+
+  loadProjects();
+</script>
+</body>
+</html>

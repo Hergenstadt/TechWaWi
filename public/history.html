@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Verlauf – TechWaWi</title>
+  <meta name="description" content="Gesamtverlauf: Ausleihen, Kabelbewegungen und Änderungen." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .hist-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .hist-bar > * { flex: 0 1 190px; min-width: 0; }
+  .hist-bar .hist-q { flex: 1 1 320px; }
+  .hist-bar .btn { flex: 0 0 auto; }
+  .hist-dates { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .hist-dates input { width: auto; min-width: 150px; }
+  .hist-dates .cb-mut { font-size: 13px; }
+  .hist-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+  .hist-chip { font: inherit; font-size: 12.5px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; }
+  .hist-chip.on { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+  .hist-count { font-size: 13px; color: var(--text-muted); margin-left: auto; }
+  .hist-chg { font-size: 12.5px; margin-top: 2px; }
+  .hist-more { display: flex; justify-content: center; margin: 16px 0; }
+  .hist-row-cb { font-size: 12px; }
+  @media (max-width: 700px) { .hist-table th:nth-child(2), .hist-table td:nth-child(2) { display: none; } .hist-table td { padding-left: 10px; padding-right: 10px; } }
+  @media (max-width: 700px) { .hist-bar > * { flex: 1 1 100%; } .hist-bar .btn { width: 100%; } .hist-count { margin-left: 0; width: 100%; } .hist-dates input { flex: 1; min-width: 0; } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Verlauf</h1>
+        <p class="page-subtitle" id="hist-sub">Alle Ausleihen, Kabelbewegungen und Änderungen – dauerhaft gespeichert</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" id="hist-csv">CSV exportieren</button>
+      </div>
+    </div>
+
+    <div class="hist-bar">
+      <input class="form-input hist-q" id="hist-q" type="search" placeholder="Suchen: Produkt, Name, Notiz, Projekt, Person, Kiste … (mehrere Wörter möglich)" autocomplete="off" aria-label="Suchen" />
+      <select class="filter-select" id="hist-user" aria-label="Person"><option value="">Alle Personen</option></select>
+      <select class="filter-select" id="hist-type" aria-label="Typ">
+        <option value="">Alle Typen</option>
+        <option value="ausleihe">Ausleihe</option>
+        <option value="kabel">Kabel &amp; Material</option>
+        <option value="aenderung">Änderung</option>
+        <option value="notiz">Notiz</option>
+      </select>
+      <select class="filter-select" id="hist-action" aria-label="Aktion"><option value="">Alle Aktionen</option></select>
+      <select class="filter-select" id="hist-proj" aria-label="Projekt"><option value="">Alle Projekte</option></select>
+      <button class="btn btn-ghost" id="hist-reset">Filter zurücksetzen</button>
+    </div>
+    <div class="hist-dates">
+      <span class="cb-mut">Zeitraum</span>
+      <input class="form-input" id="hist-from" type="date" aria-label="Von" />
+      <span class="cb-mut">bis</span>
+      <input class="form-input" id="hist-to" type="date" aria-label="Bis" />
+    </div>
+    <div class="hist-chips" id="hist-chips">
+      <button class="hist-chip" data-days="0">Heute</button>
+      <button class="hist-chip" data-days="7">Letzte 7 Tage</button>
+      <button class="hist-chip" data-days="30">Letzte 30 Tage</button>
+      <button class="hist-chip" data-days="all">Alles</button>
+      <span class="hist-count" id="hist-count"></span>
+    </div>
+
+    <div id="hist-body"><div class="loading-overlay"><div class="loading-spinner"></div> Laden...</div></div>
+    <div class="hist-more" id="hist-more" style="display:none"><button class="btn btn-secondary" id="hist-more-btn">Mehr laden</button></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('history');
+  const TYPE = { ausleihe: 'Ausleihe', kabel: 'Kabel & Material', aenderung: 'Änderung', notiz: 'Notiz' };
+  const TYPE_CLS = { ausleihe: 'status-checkedout', kabel: 'status-available', aenderung: 'status-fixed', notiz: 'status-fixed' };
+  // Aktionen als „art:aktion“ (gleiche Aktion heißt bei Ausleihe und Kabel teils gleich)
+  const ACTIONS = [
+    ['ausleihe', [['ausleihe:checkout', 'Ausgeliehen'], ['ausleihe:return', 'Zurückgegeben']]],
+    ['kabel', [['kabel:out', 'Entnommen'], ['kabel:in', 'Eingebucht'], ['kabel:return', 'Zurückgebucht'], ['kabel:loss', 'Schwund'], ['kabel:count', 'Gezählt'], ['kabel:defect', 'Defekt gemeldet'], ['kabel:repair', 'Repariert'], ['kabel:scrap', 'Ausgeschieden']]],
+    ['aenderung', [['aenderung:Angelegt', 'Angelegt'], ['aenderung:Geändert', 'Geändert'], ['aenderung:Gelöscht', 'Gelöscht']]],
+    ['notiz', [['notiz:Notiz', 'Notiz']]],
+  ];
+  const LIMIT = 100, CAP = 1000;
+  const q0 = new URLSearchParams(location.search);
+  const S = { offset: 0, rows: [], q: q0.get('q') || '', user: q0.get('user') || '', type: q0.get('type') || '', action: q0.get('action') || '', proj: q0.get('proj') || '', from: q0.get('from') || '', to: q0.get('to') || '' };
+  const $ = id => document.getElementById(id);
+
+  function label(h) {
+    if (h.kind === 'ausleihe') return h.action === 'checkout' ? 'Ausgeliehen' : 'Zurückgegeben';
+    if (h.kind === 'kabel') return KABEL_ACT[h.action] || h.action;
+    return h.action;
+  }
+  const KABEL_ACT = { out: 'Entnommen', in: 'Eingebucht', return: 'Zurückgebucht', loss: 'Schwund', count: 'Gezählt', defect: 'Defekt gemeldet', repair: 'Repariert', scrap: 'Ausgeschieden' };
+  function linkOf(h) {
+    if (h.item_id) return '/item-detail.html?id=' + encodeURIComponent(h.item_id);
+    if (h.case_id) return '/case-detail.html?id=' + encodeURIComponent(h.case_id);
+    if (h.kind === 'kabel') return h.box_id ? '/cables.html?box=' + encodeURIComponent(h.box_id) : '/cables.html';
+    if (h.kind === 'aenderung' && h.entity_type) return '/cables.html';
+    return null;
+  }
+  function changes(h) {
+    if (h.kind !== 'aenderung' || !h.detail) return '';
+    let d; try { d = JSON.parse(h.detail); } catch (e) { return ''; }
+    return Object.entries(d).map(([k, [a, b]]) => `<div class="hist-chg"><span class="cb-mut">${esc(k)}:</span> ${esc(String(a || '–'))} <span class="cb-mut">→</span> <strong>${esc(String(b || '–'))}</strong></div>`).join('');
+  }
+  function qs(extra) {
+    const p = new URLSearchParams();
+    if (S.q) p.set('q', S.q); if (S.user) p.set('user', S.user); if (S.type) p.set('type', S.type);
+    if (S.action) p.set('action', S.action); if (S.proj) p.set('proj', S.proj); if (S.from) p.set('from', S.from); if (S.to) p.set('to', S.to);
+    return p;
+  }
+  function syncUrl() { try { const p = qs(); history.replaceState(null, '', p.toString() ? '?' + p.toString() : location.pathname); } catch (e) {} }
+  function renderRows(rows, append) {
+    const box = $('hist-body');
+    if (!append && !rows.length) { box.innerHTML = '<div class="empty-state"><div class="empty-icon"><i data-icon="history"></i></div><div class="empty-title">Keine Einträge</div><div class="empty-text">Passe Suche oder Filter an.</div></div>'; return; }
+    let last = append ? (box.dataset.lastDate || '') : '';
+    if (!append) box.innerHTML = '<div class="table-wrapper"><table class="hist-table"><thead><tr><th style="width:90px">Zeit</th><th style="width:150px">Typ</th><th>Was</th><th>Aktion</th><th>Person</th></tr></thead><tbody></tbody></table></div>';
+    const table = box.querySelector('tbody');
+    rows.forEach(h => {
+      const d = parseDate(h.created_at);
+      const date = d ? d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Unbekanntes Datum';
+      if (date !== last) { last = date; table.insertAdjacentHTML('beforeend', `<tr class="group-row"><td colspan="5">${esc(date)}</td></tr>`); }
+      const href = linkOf(h);
+      const name = h.name || 'Gelöschter Eintrag';
+      const detail = h.kind === 'aenderung' ? changes(h) : (h.detail ? `<div class="cb-mut hist-row-cb">${esc(h.detail)}</div>` : '');
+      const proj = h.project_name ? ` <span class="cb-mut">· ${esc(h.project_name)}</span>` : '';
+      table.insertAdjacentHTML('beforeend', `<tr>
+        <td class="cb-mut" style="font-size:12px;white-space:nowrap">${d ? d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '–'}</td>
+        <td><span class="status-badge ${TYPE_CLS[h.kind] || ''}">${esc(TYPE[h.kind] || h.kind)}</span></td>
+        <td>${href ? `<a href="${href}" class="table-link">${esc(name)}</a>` : `<span>${esc(name)}</span>`}${proj}${detail}</td>
+        <td>${esc(label(h))}</td>
+        <td>${h.user_id ? renderUserChip(userFrom(h, 'user_')) : '<span class="cb-mut">–</span>'}</td>
+      </tr>`);
+    });
+    box.dataset.lastDate = last;
+  }
+  function filtered() { return S.type || S.action || S.user || S.proj || S.q || S.from || S.to; }
+  async function load(append) {
+    const p = qs(); p.set('limit', LIMIT); p.set('offset', S.offset);
+    let rows;
+    try { rows = await api.get('/api/history?' + p.toString()); } catch (e) { showToast(e.message, 'error'); return; }
+    S.rows = append ? S.rows.concat(rows) : rows;
+    renderRows(rows, append);
+    const more = rows.length === LIMIT && S.offset + LIMIT < CAP;
+    $('hist-more').style.display = more ? '' : 'none';
+    $('hist-sub').textContent = `Dauerhaft gespeichert · die letzten ${CAP} Einträge sind durchsuchbar`;
+    $('hist-count').textContent = `${S.rows.length}${more ? '+' : ''} Treffer${filtered() ? ' (gefiltert)' : ''}`;
+    document.querySelectorAll('.hist-chip').forEach(c => c.classList.toggle('on', chipMatch(c.dataset.days)));
+    syncUrl();
+    if (window.applyIcons) applyIcons();
+  }
+  function reset() { S.offset = 0; S.rows = []; $('hist-body').dataset.lastDate = ''; load(false); }
+
+  // Aktionsliste folgt der Art: wählst du „Kabel & Material“, zeigt sie nur Kabelaktionen
+  function fillActions() {
+    const sel = $('hist-action'), groups = S.type ? ACTIONS.filter(([k]) => k === S.type) : ACTIONS;
+    sel.innerHTML = '<option value="">Alle Aktionen</option>' + groups.map(([k, list]) => `<optgroup label="${esc(TYPE[k])}">${list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</optgroup>`).join('');
+    if (S.action && ![...sel.options].some(o => o.value === S.action)) { S.action = ''; }
+    sel.value = S.action;
+  }
+  function isoDay(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function chipRange(days) {
+    if (days === 'all') return { from: '', to: '' };
+    const to = new Date(), from = new Date(); from.setDate(to.getDate() - (+days === 0 ? 0 : +days - 1));
+    return { from: isoDay(from), to: isoDay(to) };
+  }
+  function chipMatch(days) { const r = chipRange(days); return r.from === S.from && r.to === S.to; }
+
+  // CSV: alle Treffer des aktuellen Filters (bis zur Obergrenze)
+  async function exportCsv() {
+    const all = []; let off = 0;
+    try {
+      while (off < CAP) { const p = qs(); p.set('limit', 200); p.set('offset', off); const r = await api.get('/api/history?' + p.toString()); all.push(...r); if (r.length < 200) break; off += 200; }
+    } catch (e) { showToast(e.message, 'error'); return; }
+    const esc2 = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const lines = [['Zeit', 'Typ', 'Was', 'Aktion', 'Person', 'Projekt', 'Notiz'].map(esc2).join(';')].concat(all.map(h => [h.created_at, TYPE[h.kind] || h.kind, h.name, label(h), h.user_name, h.project_name, h.detail].map(esc2).join(';')));
+    const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = await exportName({ scope: 'history', art: 'Verlauf', ext: 'csv' }, 'Verlauf'); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  (async () => {
+    try { const users = await api.get('/api/users'); users.forEach(u => $('hist-user').insertAdjacentHTML('beforeend', `<option value="${esc(u.id)}">${esc(u.name)}</option>`)); $('hist-user').value = S.user; } catch (e) {}
+    try { const projs = await api.get('/api/projects'); projs.filter(p => !p.deleted_at).forEach(p => $('hist-proj').insertAdjacentHTML('beforeend', `<option value="${esc(p.id)}">${esc(p.name)}</option>`)); $('hist-proj').value = S.proj; } catch (e) {}
+    $('hist-q').value = S.q; $('hist-type').value = S.type; $('hist-from').value = S.from; $('hist-to').value = S.to;
+    fillActions();
+    let t; $('hist-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { S.q = e.target.value.trim(); reset(); }, 300); });
+    $('hist-q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(t); S.q = e.target.value.trim(); reset(); } });
+    $('hist-user').addEventListener('change', e => { S.user = e.target.value; reset(); });
+    $('hist-proj').addEventListener('change', e => { S.proj = e.target.value; reset(); });
+    $('hist-type').addEventListener('change', e => { S.type = e.target.value; S.action = ''; fillActions(); reset(); });
+    $('hist-action').addEventListener('change', e => { S.action = e.target.value; reset(); });
+    $('hist-from').addEventListener('change', e => { S.from = e.target.value; if (S.to && S.from > S.to) { S.to = S.from; $('hist-to').value = S.to; } reset(); });
+    $('hist-to').addEventListener('change', e => { S.to = e.target.value; if (S.from && S.to < S.from) { S.from = S.to; $('hist-from').value = S.from; } reset(); });
+    document.querySelectorAll('.hist-chip').forEach(c => c.addEventListener('click', () => { const r = chipRange(c.dataset.days); S.from = r.from; S.to = r.to; $('hist-from').value = S.from; $('hist-to').value = S.to; reset(); }));
+    $('hist-reset').addEventListener('click', () => { Object.assign(S, { q: '', user: '', type: '', action: '', proj: '', from: '', to: '' }); ['hist-q', 'hist-user', 'hist-type', 'hist-proj', 'hist-from', 'hist-to'].forEach(id => $(id).value = ''); fillActions(); reset(); });
+    $('hist-more-btn').addEventListener('click', () => { S.offset += LIMIT; load(true); });
+    $('hist-csv').addEventListener('click', exportCsv);
+    load(false);
+  })();
+</script>
+</body>
+</html>

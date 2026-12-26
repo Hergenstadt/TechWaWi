@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Export – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="topbar">
+      <div><h1 class="page-title">Export</h1><p class="page-subtitle" id="ex-sub"></p></div>
+      <div class="topbar-actions"><a class="btn btn-secondary" id="ex-back" href="/projects.html">Zum Projekt</a></div>
+    </div>
+    <div id="ex-list"></div>
+    <p class="form-hint ex-foot">Dateinamen: Projekt – Plan – Art – Version – Datum. Die Version zählt, wie oft diese Art schon exportiert wurde.</p>
+  </main>
+  <div class="ex-bar" id="ex-bar" hidden><span id="ex-count"></span><button class="btn btn-ghost btn-sm" id="ex-clear">Auswahl leeren</button><button class="btn btn-primary" id="ex-zip">Als ZIP laden</button></div>
+</div>
+<style>
+  .ex-sec{margin:0 0 22px}
+  .ex-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 8px}
+  .ex-h h2{font-size:15px;font-weight:600;letter-spacing:-.01em}
+  .ex-h span{font-size:13px;color:var(--text-muted)}
+  .ex-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);overflow:hidden}
+  .ex-scroll{max-height:min(340px,48vh);overflow-y:auto;overscroll-behavior:contain}
+  .ex-mod{font-size:12px;font-weight:600;color:var(--text-muted);padding:10px 16px 4px;background:var(--surface)}
+  .ex-row{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--border);min-height:52px}
+  .ex-row:first-child{border-top:0}
+  .ex-row input{flex-shrink:0}
+  .ex-t{flex:1;min-width:0}
+  .ex-t b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+  .ex-t small{display:block;font-size:13px;color:var(--text-muted);margin-top:1px}
+  .ex-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+  .ex-tile{display:flex;flex-direction:column;gap:4px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);color:inherit;text-decoration:none}
+  .ex-tile:active{transform:scale(.985)}
+  @media (hover:hover){.ex-tile:hover{background:var(--surface-hover)}}
+  .ex-tile em{font-style:normal;font-size:12px;font-weight:600;color:var(--text-muted)}
+  .ex-tile b{font-size:14px;font-weight:600}
+  .ex-tile small{font-size:13px;color:var(--text-muted)}
+  .ex-tile span{margin-top:6px;font-size:13px;font-weight:600;color:var(--accent-text)}
+  .ex-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 18px;background:var(--material-strong);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--border-hover);border-radius:999px;box-shadow:var(--shadow);font-size:14px;font-weight:600;max-width:calc(100vw - 24px)}
+  .ex-bar[hidden]{display:none}
+  .ex-bar span{white-space:nowrap}
+  .ex-foot{margin:6px 2px 90px}
+  @media (max-width:600px){.ex-h span{display:none}}
+  @media (min-width:900px){.ex-bar{left:calc(50% + 122px)}}
+</style>
+<script src="/js/app.js"></script>
+<script src="/js/time-ui.js"></script>
+<script>
+  initSidebar('projects');
+  const pid = new URLSearchParams(location.search).get('id'), $ = s => document.querySelector(s);
+  const E = encodeURIComponent, es = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let cat = null;
+  $('#ex-back').href = '/project-detail.html?id=' + E(pid || '');
+
+  // Datei holen (Name kommt vom Server bzw. aus exportName)
+  async function fetchItem(it) {
+    if (it.kind === 'time') {
+      const d = await api.get('/api/time/entries?project_id=' + E(pid)); const r = await TimeUI.csv(d.entries, d.rates || null, 'Zeiten', true); return r;
+    }
+    const r = await fetch(it.url, { method: it.method || 'GET', headers: { ...getAuthHeader(), ...(it.body ? { 'content-type': 'application/json' } : {}) }, body: it.body ? JSON.stringify(it.body) : undefined });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Export fehlgeschlagen (' + r.status + ')');
+    const cd = r.headers.get('content-disposition') || '', st = cd.match(/filename\*=UTF-8''([^;]+)/i), pl = cd.match(/filename="?([^";]+)"?/);
+    let name = it.title + '.' + it.ext; try { name = st ? decodeURIComponent(st[1]) : pl ? pl[1] : name; } catch (e) {}
+    return { blob: await r.blob(), name };
+  }
+
+  // ZIP ohne Kompression (reicht für PDF/CSV)
+  const crcT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  async function makeZip(files) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    const d = new Date(), dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(), tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    for (const f of files) {
+      const nm = enc.encode(f.name), data = new Uint8Array(await f.blob.arrayBuffer()), crc = crc32(data);
+      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, tm, true); h.setUint16(12, dt, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(h.buffer, nm, data);
+      const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, tm, true); c.setUint16(14, dt, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+      cen.push(c.buffer, nm); off += 30 + nm.length + data.length;
+    }
+    const csz = cen.reduce((a, b) => a + (b.byteLength || b.length), 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+  }
+
+  function render() {
+    $('#ex-sub').textContent = cat.project.name;
+    const files = [], links = [];
+    cat.groups.forEach((g, gi) => g.items.forEach((it, ii) => (it.kind === 'link' ? links : files).push({ g, gi, it, ii })));
+    const arch = files.filter(f => f.g.module === 'archiv'), fresh = files.filter(f => f.g.module !== 'archiv');
+    const row = f => `<label class="ex-row"><input type="checkbox" data-g="${f.gi}" data-i="${f.ii}" aria-label="Für ZIP auswählen"><span class="ex-t"><b>${es(f.it.title)}</b><small>${es(f.it.sub || '')}</small></span><button class="btn btn-secondary btn-sm" data-dl="${f.gi}.${f.ii}">Laden</button></label>`;
+    const byMod = list => { const out = []; let last = null; list.forEach(f => { if (f.g !== last) { out.push(`<div class="ex-mod">${es(f.g.title)}</div>`); last = f.g; } out.push(row(f)); }); return out.join(''); };
+    let h = '';
+    if (fresh.length) h += `<section class="ex-sec"><div class="ex-h"><h2>Jetzt erzeugen und laden</h2><span>Mehrere ankreuzen für ein ZIP</span></div><div class="ex-card">${byMod(fresh)}</div></section>`;
+    if (links.length) h += `<section class="ex-sec"><div class="ex-h"><h2>Im Modul erzeugen</h2><span>Diese Exporte entstehen im Editor</span></div><div class="ex-tiles">${links.map(f => `<a class="ex-tile" href="${es(f.it.href)}"><em>${es(f.g.title)}</em><b>${es(f.it.title)}</b><small>${es(f.it.sub || '')}</small><span>Öffnen</span></a>`).join('')}</div></section>`;
+    if (arch.length) h += `<section class="ex-sec"><div class="ex-h"><h2>Verlauf</h2><span>${arch.length} im Projektordner</span></div><div class="ex-card ex-scroll" tabindex="0" aria-label="Verlauf, scrollbar">${arch.map(row).join('')}</div></section>`;
+    $('#ex-list').innerHTML = h || '<div class="empty-state">Noch nichts zu exportieren. Buche Module im Projekt, dann erscheinen ihre Exporte hier.</div>';
+    sync();
+  }
+  const picked = () => [...document.querySelectorAll('#ex-list input:checked')].map(c => cat.groups[+c.dataset.g].items[+c.dataset.i]);
+  const sync = () => { const n = picked().length; $('#ex-bar').hidden = !n; $('#ex-count').textContent = n + (n === 1 ? ' Datei' : ' Dateien') + ' gewählt'; $('#ex-zip').disabled = false; };
+  $('#ex-clear').onclick = () => { document.querySelectorAll('#ex-list input:checked').forEach(c => { c.checked = false; }); sync(); };
+  document.addEventListener('change', e => { if (e.target.matches('#ex-list input')) sync(); });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-dl]'); if (!b) return; e.preventDefault(); const [g, i] = b.dataset.dl.split('.').map(Number), old = b.textContent; b.disabled = true; b.textContent = 'Erzeuge …';
+    try { const f = await fetchItem(cat.groups[g].items[i]); saveBlobAs(f.blob, f.name); } catch (err) { showToast(err.message, 'error'); } finally { b.disabled = false; b.textContent = old; }
+  });
+  $('#ex-zip').onclick = async () => {
+    const list = picked(), b = $('#ex-zip'); if (!list.length) return; b.disabled = true; b.textContent = 'Erzeuge …';
+    try { const files = []; for (const it of list) { const f = await fetchItem(it); let n = f.name; while (files.some(x => x.name === n)) n = n.replace(/(\.[^.]+)$/, ' (2)$1'); files.push({ name: n, blob: f.blob }); }
+      const toc = ['TechWaWi – Export', cat.project.name, new Date().toLocaleDateString('de-DE'), '', ...files.map((x, i) => (i + 1) + '. ' + x.name), '', 'Erstellt mit TechWaWi'].join('\r\n');
+      files.push({ name: 'LIESMICH.txt', blob: new Blob([toc], { type: 'text/plain' }) });
+      saveBlobAs(await makeZip(files), await exportName({ project: pid, art: 'Export', ext: 'zip' }, cat.project.name + ' – Export')); } catch (err) { showToast(err.message, 'error'); } finally { b.disabled = false; b.textContent = 'Als ZIP laden'; sync(); }
+  };
+  (async () => { try { cat = await api.get('/api/projects/' + E(pid) + '/exports'); render(); } catch (e) { $('#ex-list').innerHTML = `<div class="empty-state" style="color:var(--danger)">${es(e.message)}</div>`; } })();
+</script>
+</body>
+</html>

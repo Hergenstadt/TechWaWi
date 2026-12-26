@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Kalender – TechWaWi</title>
+  <meta name="description" content="Vormerkungen und Terminüberlappungen im Überblick." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style id="cal-css">
+.cal-filter { display: flex; gap: 6px; flex-wrap: wrap; }
+.cal-chip { display: inline-flex; align-items: center; cursor: pointer; }
+.cal-chip input { position: absolute; opacity: 0; width: 0; height: 0; }
+.cal-chip span { padding: 5px 12px; border: 1px solid var(--border); border-radius: 99px; font-size: 13px; color: var(--text-muted); background: var(--surface); }
+.cal-chip:hover span { border-color: var(--accent); }
+.cal-chip input:checked + span { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-color: var(--accent); color: var(--text); font-weight: 600; }
+.cal-chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.timeline-grp { margin: 6px 0 2px; font-size: 13px; } .timeline-grp summary { cursor: pointer; color: var(--text-muted); }
+.timeline-grp > div { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 0 2px; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Kalender</h1>
+        <p class="page-subtitle">Vormerkungen und Projekt-Zeiträume im Überblick</p>
+      </div>
+      <div class="topbar-actions topbar-swipe">
+        <button class="btn btn-primary" onclick="openEventModal({onDone:loadCalendar})"><i data-icon="plus"></i> Termin</button>
+        <a class="btn btn-secondary" href="/dispo.html"><i data-icon="chart"></i> Zeitleiste</a>
+        <button class="btn btn-secondary" onclick="openAddRes()"><i data-icon="plus"></i> Vormerkung</button>
+        <button class="btn btn-secondary" onclick="downloadIcs('/api/calendar/ics')"><i data-icon="download"></i> Alle als iCal</button>
+        <button class="btn btn-secondary" onclick="openCalendarFeed()"><i data-icon="calendar"></i> Kalender-Abo</button>
+        <a class="btn btn-secondary" href="/absences.html">Abwesenheiten</a>
+      </div>
+    </div>
+
+    <!-- Monatsblatt (optional) -->
+    <div class="card" style="margin-bottom:24px">
+      <div class="section-header" style="margin-bottom:12px">
+        <div><div class="section-title">Monatsblatt</div><div class="form-hint" style="margin:2px 0 0">Klassische Monatsansicht: Wo sind Projekte, Termine und Vormerkungen eingetragen, wo ist frei?</div></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" id="mo-toggle" onclick="toggleMo()">Anzeigen</button><span id="mo-tools" style="display:none;gap:6px;align-items:center">
+          <button class="btn btn-secondary btn-sm" onclick="moNav(-1)" aria-label="Voriger Monat">‹</button>
+          <strong id="mo-label" style="min-width:130px;text-align:center"></strong>
+          <button class="btn btn-secondary btn-sm" onclick="moNav(1)" aria-label="Nächster Monat">›</button>
+          <button class="btn btn-ghost btn-sm" onclick="moNav(0)">Heute</button></span>
+        </div>
+      </div>
+      <div id="mo" style="display:none"></div>
+      <div id="mo-day" style="display:none"></div>
+    </div>
+
+    <!-- Timeline List -->
+    <div class="card" style="margin-bottom:24px">
+      <div class="section-header" style="margin-bottom:16px">
+        <div class="section-title">Termine</div>
+        <div class="cal-filter" role="group" aria-label="Filter">
+          <label class="cal-chip" title="Termine und Projekte, die schon zu Ende sind"><input type="checkbox" id="show-past" onchange="try{localStorage.setItem('cal-past',this.checked?'1':'0')}catch(e){}loadCalendar()" /><span>Vergangene</span></label>
+          <label class="cal-chip" title="Artikel und Cases, die ohne Projekt vorgemerkt sind. Gleiche Vormerkungen werden zu einer Zeile zusammengefasst."><input type="checkbox" id="show-single" onchange="try{localStorage.setItem('cal-single',this.checked?'1':'0')}catch(e){}loadCalendar()" /><span>Einzelartikel</span></label>
+        </div>
+      </div>
+      <div id="calendar-timeline" style="display:flex;flex-direction:column;gap:12px">
+        <div class="loading-overlay"><div class="loading-spinner"></div> Kalender wird geladen...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Add Reservation Modal -->
+<div class="modal-overlay" id="res-modal" onclick="if(event.target===this)closeAddRes()">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header">
+      <div><div class="modal-title">Vormerkung eintragen</div><div class="form-hint" style="margin:3px 0 0">Reserviert Material oder einen Zeitraum, ohne Termin im Kalender.</div></div>
+      <button type="button" class="modal-close" aria-label="Schließen" onclick="closeAddRes()">×</button>
+    </div>
+    <form class="modal-form ev-form" onsubmit="saveReservation(event)">
+      <div class="form-group">
+        <label class="form-label" for="res-title">Titel / Zweck *</label>
+        <input class="form-input" id="res-title" placeholder="z. B. Test-Shooting, Dreh B" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="res-target">Was wird vorgemerkt?</label>
+        <select class="form-select" id="res-target">
+          <option value="">Nichts Bestimmtes (allgemeiner Termin)</option>
+        </select>
+      </div>
+      <div class="ev-when">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label" for="res-start">Von</label><input type="date" class="form-input" id="res-start" /></div>
+          <div class="form-group"><label class="form-label" for="res-end">Bis</label><input type="date" class="form-input" id="res-end" /></div>
+        </div>
+        <div class="form-hint">Das Datum ist keine Pflicht. Leer lassen, wenn es noch offen ist. Nur „Von“ gefüllt = ein einzelner Tag.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="res-notes">Notizen</label>
+        <input class="form-input" id="res-notes" placeholder="Optional" />
+      </div>
+      <div class="modal-footer ev-foot">
+        <button type="button" class="btn btn-secondary" onclick="closeAddRes()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Vormerken</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('calendar');
+
+  try { const cs = document.getElementById('show-single'); if (cs) cs.checked = localStorage.getItem('cal-single') === '1'; const cp = document.getElementById('show-past'); if (cp) cp.checked = localStorage.getItem('cal-past') === '1'; } catch (e) {}
+  async function loadCalendar() {
+    const timeline = document.getElementById('calendar-timeline');
+    const showPast = document.getElementById('show-past').checked;
+    const todayStr = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD lokal
+    try {
+      const since = showPast ? '' : '?from=' + new Date(Date.now() - 120 * 864e5).toLocaleDateString('sv-SE'); // ohne „Vergangene“ nur die letzten 4 Monate laden
+      const data = await api.get('/api/reservations' + since);
+      const allEvents = [];
+
+      (data.projectBlocks || []).forEach(pb => {
+        allEvents.push({
+          id: String(pb.id).replace(/^project-/, ''),
+          title: String(pb.title || '').replace(/^Projekt: /, ''),
+          start_date: pb.start_date,
+          end_date: pb.end_date,
+          notes: pb.notes,
+          type: 'project'
+        });
+      });
+
+      const showSingle = (document.getElementById('show-single') || {}).checked;
+      (data.reservations || []).filter(r => showSingle || !(r.item_id || r.case_id)).forEach(r => { // einzelne Artikel/Cases sind keine Events: nur am Artikel, im Belegungsplan und auf Wunsch hier
+        allEvents.push({
+          id: r.id,
+          title: r.title,
+          target: r.item_name || r.case_name || '',
+          targetLink: r.item_id ? `/item-detail.html?id=${r.item_id}` : (r.case_id ? `/case-detail.html?id=${r.case_id}` : ''),
+          start_date: r.start_date,
+          end_date: r.end_date,
+          notes: r.notes,
+          user: userFrom(r, 'user_'),
+          type: 'reservation'
+        });
+      });
+
+      // Einzel-Vormerkungen vom selben Starttag zu einer Zeile „Ausleihe am Tag X“ zusammenfassen (Zweck ist egal)
+      { const g = new Map(); const rest = [];
+        allEvents.forEach(e => { if (e.type !== 'reservation' || !e.target) { rest.push(e); return; }
+          const part = { id: e.id, target: e.target, link: e.targetLink, title: e.title, end: e.end_date, user: e.user && e.user.name };
+          const x = g.get(e.start_date || '');
+          if (x) { x.group.push(part); if ((e.end_date || '') > (x.end_date || '')) x.end_date = e.end_date; } else { e.group = [part]; e.single = e; g.set(e.start_date || '', e); rest.push(e); } });
+        rest.forEach(e => { if (e.group && e.group.length > 1) { e.title = 'Ausleihe'; e.user = null; e.notes = ''; } });
+        allEvents.length = 0; rest.forEach(e => allEvents.push(e)); }
+      let evs = [];
+      try { evs = await api.get('/api/events'); } catch (e) {}
+      evs.forEach(ev => {
+        allEvents.push({ id: ev.id, ev, title: ev.title, start_date: ev.date, end_date: ev.date, notes: ev.notes, type: 'event' });
+      });
+      calAll = allEvents; if (document.getElementById('mo').style.display !== 'none') renderMo();
+
+      // Termine eines (sichtbaren) Projekts stehen direkt unter dem Projekt statt lose im Kalender
+      const projIds = new Set(allEvents.filter(e => e.type === 'project').map(e => e.id));
+      const nested = {};
+      allEvents.forEach(e => { if (e.type === 'event' && e.ev.project_id && projIds.has(e.ev.project_id)) (nested[e.ev.project_id] = nested[e.ev.project_id] || []).push(e.ev); });
+      const topLevel = allEvents.filter(e => !(e.type === 'event' && e.ev.project_id && projIds.has(e.ev.project_id)));
+
+      const visible = topLevel.filter(e => showPast || !e.end_date || e.end_date >= todayStr);
+
+      if (visible.length === 0) {
+        timeline.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon"><i data-icon="calendar"></i></div>
+            <div class="empty-title">${allEvents.length ? 'Keine anstehenden Termine' : 'Noch keine Vormerkungen oder Projekt-Termine'}</div>
+            <button class="btn btn-secondary btn-sm" onclick="openAddRes()">+ Vormerkung anlegen</button>
+          </div>
+        `;
+        return;
+      }
+
+      visible.sort((a, b) => (a.start_date ? 0 : 1) - (b.start_date ? 0 : 1) || String(a.start_date || '').localeCompare(String(b.start_date || '')) || String((a.ev && a.ev.start_time) || '').localeCompare(String((b.ev && b.ev.start_time) || '')));
+
+      const icsBtn = path => `<button class="btn btn-ghost btn-sm" title="Zum Kalender hinzufügen (.ics)" aria-label="Als iCal herunterladen" onclick="event.stopPropagation();downloadIcs(${jsStr(path)})">${icon('download')} iCal</button>`;
+
+      const rowHtml = e => {
+        const running = e.start_date && e.start_date <= todayStr && (!e.end_date || e.end_date >= todayStr);
+        const past = e.end_date && e.end_date < todayStr;
+        const range = !e.start_date ? 'Datum noch offen' : e.end_date && e.end_date !== e.start_date ? `${formatDate(e.start_date)} bis ${formatDate(e.end_date)}` : formatDate(e.start_date);
+        if (e.type === 'event') {
+          const x = e.ev, tt = eventTimeText(x);
+          return `
+          <div class="timeline-row timeline-event ${past ? 'is-past' : ''}">
+            <div style="min-width:0;flex:1">
+              <div class="timeline-title"><span class="badge badge-info">Termin</span> ${esc(x.title)}
+                ${x.date === todayStr ? '<span class="badge badge-success">Heute</span>' : ''}</div>
+              <div class="timeline-meta">
+                ${esc(range)}${tt ? ' · ' + esc(tt) : ''}
+                ${x.project_id && x.project_name ? ` · <a class="link" href="/project-detail.html?id=${encodeURIComponent(x.project_id)}">${icon('project')} ${esc(x.project_name)}</a>` : ''}
+                ${x.people ? ' · ' + esc(x.people) : ''}
+              </div>
+              ${x.notes ? `<div class="timeline-notes">${esc(x.notes)}</div>` : ''}
+            </div>
+            <div class="timeline-actions">${icsBtn('/api/events/' + x.id + '/ics')}<button class="btn btn-ghost btn-sm" onclick="editEvent(${jsStr(x.id)})">Bearbeiten</button></div>
+          </div>`;
+        }
+        if (e.type === 'project') {
+          return `
+          <div class="timeline-row timeline-project ${past ? 'is-past' : ''}" onclick="location.href='/project-detail.html?id=${esc(e.id)}'" style="cursor:pointer">
+            <div style="min-width:0;flex:1">
+              <div class="timeline-title"><span class="badge badge-subtle" style="color:var(--pink)">Projekt</span> ${esc(e.title)}
+                ${running ? '<span class="badge badge-success">Läuft</span>' : ''}</div>
+              <div class="timeline-meta">${esc(range)}</div>
+              ${e.notes ? `<div class="timeline-notes">${esc(e.notes)}</div>` : ''}
+              ${(nested[e.id] || []).length ? `<div class="timeline-sub" aria-label="Termine im Projekt">${nested[e.id].map(x => `
+                <div class="timeline-subrow" onclick="event.stopPropagation();editEvent(${jsStr(x.id)})" role="button" tabindex="0">
+                  <span class="timeline-subdate">${esc(new Date(x.date + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }))}${x.start_time ? ' · ' + esc(x.start_time) : ''}</span>
+                  <span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.title)}${x.people ? ` <span style="color:var(--text-muted)">· ${esc(x.people)}</span>` : ''}</span>
+                </div>`).join('')}</div>` : ''}
+            </div>
+            <div class="timeline-actions"><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openEventModal({project_id:${jsStr(e.id)},onDone:loadCalendar})">+ Termin</button>${icsBtn('/api/projects/' + e.id + '/ics')}<span class="timeline-chevron">${icon('chevron')}</span></div>
+          </div>`;
+        }
+        return `
+          <div class="timeline-row timeline-reservation ${past ? 'is-past' : ''}">
+            <div style="min-width:0;flex:1">
+              <div class="timeline-title"><span class="badge badge-warning">Vormerkung</span> ${esc(e.title)}
+                ${running ? '<span class="badge badge-success">Läuft</span>' : ''}</div>
+              <div class="timeline-meta">
+                ${esc(range)}
+                ${(e.group || []).length > 1 ? ` · <b>${e.group.length} Artikel</b>` : e.target ? ` · ${e.targetLink ? `<a class="link" href="${esc(e.targetLink)}" onclick="event.stopPropagation()">${esc(e.target)}</a>` : esc(e.target)}` : ''}
+                ${e.user ? ` · ${esc(e.user.name)}` : ''}
+              </div>
+              ${(e.group || []).length > 1 ? `<details class="timeline-grp"><summary>Artikel anzeigen</summary><div>${e.group.map(x => `<span><a class="link" href="${esc(x.link || '#')}">${esc(x.target)}</a> <span class="muted">${esc(x.title || '')}${x.end && x.end !== e.start_date ? ' · bis ' + esc(formatDate(x.end)) : ''}${x.user ? ' · ' + esc(x.user) : ''}</span></span>`).join('')}</div></details>` : ''}
+              ${e.notes ? `<div class="timeline-notes">${esc(e.notes)}</div>` : ''}
+              ${(e.group || []).length > 1 ? '' : `<div class="timeline-convert">
+                <button class="btn btn-secondary btn-sm" onclick="convertRes(${jsStr(e.id)}, 'event')">In Termin umwandeln</button>
+                <button class="btn btn-secondary btn-sm" onclick="convertRes(${jsStr(e.id)}, 'project')">In Projekt umwandeln</button>
+              </div>`}
+            </div>
+            <div class="timeline-actions">${e.start_date && (e.group || []).length < 2 ? icsBtn('/api/reservations/' + e.id + '/ics') : ''}<button class="btn btn-ghost btn-sm" onclick="deleteRes(${jsStr((e.group || [{ id: e.id }]).map(x => x.id).join(','))})">${(e.group || []).length > 1 ? 'Alle löschen' : 'Löschen'}</button></div>
+          </div>`;
+      };
+
+      // nach Monaten gruppieren (Reihenfolge = Datum)
+      const months = [];
+      visible.forEach(e => {
+        const key = (e.start_date || '').slice(0, 7) || '----';
+        let g = months[months.length - 1];
+        if (!g || g.key !== key) { g = { key, items: [] }; months.push(g); }
+        g.items.push(e);
+      });
+      const monthName = key => {
+        const [y, m] = key.split('-').map(Number);
+        return y ? new Date(y, m - 1, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }) : 'Ohne Datum';
+      };
+      timeline.innerHTML = months.map(g => `
+        <section class="timeline-month">
+          <h3 class="timeline-month-title">${esc(monthName(g.key))}</h3>
+          <div style="display:flex;flex-direction:column;gap:10px">${g.items.map(rowHtml).join('')}</div>
+        </section>`).join('');
+
+    } catch(err) {
+      timeline.innerHTML = `<div class="empty-state" style="color:var(--danger)">Fehler beim Laden: ${esc(err.message)}</div>`;
+    }
+  }
+
+  // Vormerkung → Termin (Formular vorbelegt, Vormerkung verschwindet erst nach dem Speichern)
+  // Vormerkung → Projekt (Zeitraum, Notiz und vorgemerkter Artikel/Case werden übernommen)
+  async function convertRes(id, to) {
+    try {
+      const data = await api.get('/api/reservations');
+      const r = (data.reservations || []).find(x => x.id === id);
+      if (!r) return;
+      if (to === 'event') {
+        openEventModal({ prefill: { title: r.title, date: r.start_date || '', notes: [r.notes, r.start_date && r.start_date !== r.end_date ? `(Vormerkung lief ${formatDate(r.start_date)} bis ${formatDate(r.end_date)})` : ''].filter(Boolean).join('\n') },
+          onDone: async () => { try { await api.del('/api/reservations/' + id); } catch (e) {} loadCalendar(); } });
+        return;
+      }
+      const what = r.item_name || r.case_name;
+      if (!await askConfirm(`Aus „${r.title}“ ein Projekt machen${what ? ` (inkl. ${what})` : ''}? Die Vormerkung wird dabei entfernt.`)) return;
+      const p = await api.post('/api/projects', { name: r.title, description: r.notes || '', start_date: r.start_date || null, end_date: r.end_date || null });
+      let note = '';
+      if (r.item_id || r.case_id) {
+        try { await api.post(`/api/projects/${p.id}/items`, { item_id: r.item_id || null, case_id: r.case_id || null }); }
+        catch (e) { note = ' (Equipment konnte nicht übernommen werden: ' + e.message + ')'; }
+      }
+      await api.del('/api/reservations/' + id);
+      showToast('Projekt angelegt' + note, note ? 'warning' : 'success', note ? 7000 : 3200);
+      location.href = '/project-detail.html?id=' + encodeURIComponent(p.id);
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function editEvent(id) {
+    try {
+      const ev = (await api.get('/api/events')).find(x => x.id === id);
+      if (ev) openEventModal({ event: ev, onDone: loadCalendar });
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function openAddRes() {
+    const modal = document.getElementById('res-modal');
+    const select = document.getElementById('res-target');
+    ['res-title', 'res-notes'].forEach(id => document.getElementById(id).value = '');
+    const today = new Date().toLocaleDateString('sv-SE');
+    document.getElementById('res-start').value = '';
+    document.getElementById('res-end').value = '';
+    modal.classList.add('open');
+    try {
+      const [items, cases] = await Promise.all([api.get('/api/items'), api.get('/api/cases')]);
+      select.innerHTML = '<option value="">Nichts Bestimmtes (allgemeiner Termin)</option>' +
+        (cases.length ? `<optgroup label="${esc(CL().p)}">${cases.map(c => `<option value="case:${esc(c.id)}">${esc(((c.icon || '') + ' ' + c.name).trim())}</option>`).join('')}</optgroup>` : '') +
+        `<optgroup label="Artikel">${items.map(i => `<option value="item:${esc(i.id)}">${catIcon(i.category_icon)} ${esc(i.name)}${i.is_fixed_installed ? ' (fest verbaut / privat)' : ''}</option>`).join('')}</optgroup>`;
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  function closeAddRes() { document.getElementById('res-modal').classList.remove('open'); }
+
+  async function saveReservation(e) {
+    e.preventDefault();
+    try {
+      const target = document.getElementById('res-target').value;
+      { const sd = document.getElementById('res-start').value, ed = document.getElementById('res-end').value;
+        if (target && sd && !await confirmBooking([target.startsWith('item:') ? { item_id: target.slice(5) } : { case_id: target.slice(5) }], sd, ed || sd)) return; }
+      const res = await api.post('/api/reservations', {
+        title: document.getElementById('res-title').value,
+        item_id: target.startsWith('item:') ? target.slice(5) : null,
+        case_id: target.startsWith('case:') ? target.slice(5) : null,
+        start_date: document.getElementById('res-start').value,
+        end_date: document.getElementById('res-end').value,
+        notes: document.getElementById('res-notes').value
+      });
+      closeAddRes();
+      if (res.conflicts && res.conflicts.length) {
+        const c = res.conflicts[0];
+        showToast(`Vorgemerkt – Achtung: überschneidet sich mit „${c.title}“ (${formatDate(c.start_date)}–${formatDate(c.end_date)}${c.user_name ? ', ' + c.user_name : ''})`, 'warning', 7000);
+      } else {
+        showToast(target ? 'Vorgemerkt – steht am Artikel und im Belegungsplan, nicht als Termin im Kalender' : 'Vormerkung eingetragen', 'success', target ? 5000 : 3000);
+      }
+      loadCalendar();
+    } catch(err) { showToast(err.message, 'error'); }
+  }
+
+  async function deleteRes(ids) {
+    const list = String(ids).split(',').filter(Boolean);
+    if (!await askConfirm(list.length > 1 ? `Alle ${list.length} Vormerkungen löschen?` : 'Vormerkung löschen?')) return;
+    try {
+      for (const id of list) await api.del(`/api/reservations/${encodeURIComponent(id)}`);
+      showToast(list.length > 1 ? 'Vormerkungen gelöscht' : 'Vormerkung gelöscht', 'success');
+      loadCalendar();
+    } catch(e) { showToast(e.message, 'error'); loadCalendar(); }
+  }
+
+  loadCalendar();
+
+  // ── Monatsblatt ──
+  let calAll = [], moY = new Date().getFullYear(), moM = new Date().getMonth(), moSel = '';
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function moNav(n) { if (n === 0) { const t = new Date(); moY = t.getFullYear(); moM = t.getMonth(); } else { moM += n; if (moM < 0) { moM = 11; moY--; } if (moM > 11) { moM = 0; moY++; } } moSel = ''; renderMo(); }
+  function moPick(d) { moSel = moSel === d ? '' : d; renderMo(); }
+  function renderMo() {
+    const el = document.getElementById('mo'); if (!el) return;
+    document.getElementById('mo-label').textContent = new Date(moY, moM, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+    const first = new Date(moY, moM, 1), startOff = (first.getDay() + 6) % 7, gridStart = new Date(moY, moM, 1 - startOff);
+    const weeks = Math.ceil((startOff + new Date(moY, moM + 1, 0).getDate()) / 7), today = iso(new Date());
+    const items = calAll.filter(e => e.start_date).map(e => ({ ...e, s: e.start_date, e: e.end_date || e.start_date }));
+    const busy = new Set();
+    items.forEach(it => { for (let d = new Date(it.s + 'T00:00:00'); iso(d) <= it.e && busy.size < 5000; d.setDate(d.getDate() + 1)) busy.add(iso(d)); });
+    const names = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+    let out = '<div class="mo-grid mo-head">' + names.map(n => `<div>${n}</div>`).join('') + '</div>';
+    for (let w = 0; w < weeks; w++) {
+      const days = [...Array(7)].map((_, i) => { const d = new Date(gridStart); d.setDate(d.getDate() + w * 7 + i); return d; });
+      const ws = iso(days[0]), we = iso(days[6]);
+      const segs = items.filter(it => it.s <= we && it.e >= ws).sort((a, b) => a.s.localeCompare(b.s) || b.e.localeCompare(a.e)).map(it => {
+        const c0 = it.s < ws ? 0 : (new Date(it.s + 'T00:00:00') - days[0]) / 864e5 | 0, c1 = it.e > we ? 6 : Math.round((new Date(it.e + 'T00:00:00') - days[0]) / 864e5);
+        return { it, c0, c1 };
+      });
+      const lanes = []; segs.forEach(s => { let l = lanes.findIndex(x => x < s.c0); if (l < 0) { l = lanes.length; lanes.push(-1); } lanes[l] = s.c1; s.l = l; });
+      const shown = Math.min(lanes.length, 4), height = 30 + Math.max(shown, 1) * 22 + (lanes.length > shown ? 14 : 0);
+      out += `<div class="mo-week" style="height:${height}px"><div class="mo-grid mo-cells">` + days.map(d => {
+        const k = iso(d), cls = ['mo-cell', d.getMonth() !== moM ? 'mo-out' : '', k === today ? 'mo-today' : '', busy.has(k) ? 'mo-busy' : '', k === moSel ? 'mo-sel' : ''].join(' ');
+        return `<div class="${cls}" onclick="moPick('${k}')"><span class="mo-num">${d.getDate()}</span></div>`;
+      }).join('') + '</div>';
+      out += segs.filter(s => s.l < shown).map(s => {
+        const t = s.it.type, href = t === 'project' ? `/project-detail.html?id=${encodeURIComponent(s.it.id)}` : '';
+        const tip = `${s.it.title} · ${formatDate(s.it.s)}${s.it.e !== s.it.s ? ' – ' + formatDate(s.it.e) : ''}`;
+        const st = `left:calc(${s.c0} * 100% / 7 + 2px);width:calc(${s.c1 - s.c0 + 1} * 100% / 7 - 4px);top:${26 + s.l * 22}px`;
+        const tag = href ? `a href="${href}"` : 'div';
+        return `<${tag} class="mo-bar mo-${t}" style="${st}" title="${esc(tip)}"><span>${esc(s.it.title)}</span></${href ? 'a' : 'div'}>`;
+      }).join('');
+      const hid = {}; segs.filter(s => s.l >= shown).forEach(s => { for (let c = s.c0; c <= s.c1; c++) hid[c] = (hid[c] || 0) + 1; });
+      out += Object.keys(hid).map(c => `<div class="mo-more" style="left:calc(${c} * 100% / 7 + 6px);top:${30 + shown * 22}px">+${hid[c]} weitere</div>`).join('');
+      out += '</div>';
+    }
+    out += '<div class="mo-legend"><span><i class="mo-k mo-project"></i>Projekt</span><span><i class="mo-k mo-reservation"></i>Vormerkung</span><span><i class="mo-k mo-event"></i>Termin</span><span><i class="mo-k mo-free"></i>Tag mit Eintrag getönt, weiß = frei</span></div>';
+    el.innerHTML = out;
+    const dd = document.getElementById('mo-day');
+    if (moSel) {
+      const list = items.filter(it => it.s <= moSel && it.e >= moSel), typeL = { project: 'Projekt', reservation: 'Vormerkung', event: 'Termin' };
+      dd.style.display = '';
+      dd.innerHTML = `<div class="mo-daybox"><strong>${esc(formatDate(moSel))}</strong>` + (list.length ? list.map(it => {
+        const href = it.type === 'project' ? `/project-detail.html?id=${encodeURIComponent(it.id)}` : '';
+        return `<div class="mo-dayrow"><span class="mo-k mo-${it.type}"></span>${href ? `<a href="${href}">${esc(it.title)}</a>` : esc(it.title)}<small>${typeL[it.type]}${it.target ? ' · ' + esc(it.target) : ''} · ${formatDate(it.s)}${it.e !== it.s ? ' – ' + formatDate(it.e) : ''}</small></div>`;
+      }).join('') : '<div class="form-hint" style="margin:6px 0 0">Frei, nichts eingetragen.</div>') + '</div>';
+    } else dd.style.display = 'none';
+  }
+  function toggleMo(force) {
+    const open = force !== undefined ? force : document.getElementById('mo').style.display === 'none';
+    document.getElementById('mo').style.display = open ? '' : 'none';
+    document.getElementById('mo-tools').style.display = open ? 'flex' : 'none';
+    document.getElementById('mo-toggle').textContent = open ? 'Ausblenden' : 'Anzeigen';
+    if (!open) document.getElementById('mo-day').style.display = 'none';
+    try { localStorage.setItem('cal_mo_open', open ? '1' : '0'); } catch (e) {}
+    if (open) renderMo();
+  }
+  try { if (localStorage.getItem('cal_mo_open') === '1') toggleMo(true); } catch (e) {}
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Dateien – TechWaWi</title>
+  <meta name="description" content="Dateiablage für Presets, Shows und Cheatsheets." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Dateien</h1>
+        <p class="page-subtitle" id="fl-sub">Presets, Shows, Cheatsheets – alles an einem Ort</p>
+      </div>
+      <div class="fl-actions">
+        <div class="fl-newwrap"><button type="button" class="btn btn-secondary" id="fl-newbtn" aria-haspopup="menu" aria-expanded="false">Neu ▾</button>
+          <div class="fl-newmenu" id="fl-newmenu" role="menu" hidden><button type="button" role="menuitem" id="fl-newfolder">Neuer Ordner</button><button type="button" role="menuitem" id="fl-updir">Ordner hochladen</button></div></div>
+        <button type="button" class="btn btn-primary" id="fl-upload"><i data-icon="download" style="transform:rotate(180deg)"></i> Hochladen</button>
+        <input type="file" id="fl-input" multiple hidden />
+        <input type="file" id="fl-dirinput" webkitdirectory multiple hidden />
+      </div>
+    </div>
+
+    <div class="fl-spacebar">
+      <div class="segmented" id="fl-space" role="group" aria-label="Bereich">
+        <button type="button" class="segmented-item" data-space="team"><i data-icon="users"></i> Gemeinsam</button>
+        <button type="button" class="segmented-item" data-space="me"><i data-icon="lock"></i> Privat</button>
+      </div>
+      <small id="fl-space-hint"></small>
+    </div>
+    <div class="items-toolbar" style="margin-bottom:10px">
+      <div class="search-input-wrapper items-search"><span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span><input type="search" class="search-input" id="fl-search" placeholder="Alle Dateien durchsuchen …" autocomplete="off" /></div>
+      <div class="segmented view-switch" id="fl-view" role="group" aria-label="Ansicht">
+        <button type="button" class="segmented-item" data-view="big" title="Große Symbole" aria-label="Große Symbole"><i data-icon="image"></i></button>
+        <button type="button" class="segmented-item" data-view="grid" title="Kacheln" aria-label="Kacheln"><i data-icon="grid"></i></button>
+        <button type="button" class="segmented-item" data-view="list" title="Liste" aria-label="Liste"><i data-icon="list"></i></button>
+        <button type="button" class="segmented-item" data-view="table" title="Details" aria-label="Details"><i data-icon="menu"></i></button>
+      </div>
+      <div class="fl-sortc"><select class="form-select" id="fl-sort" aria-label="Sortieren nach"><option value="name">Name</option><option value="modified">Geändert</option><option value="by">Geändert von</option><option value="size">Größe</option><option value="type">Typ</option></select><button type="button" class="btn btn-secondary btn-sm" id="fl-dir" aria-label="Sortierrichtung">▲</button></div>
+      <label class="zoom-ctl" id="fl-zoom" title="Größe – Doppelklick setzt auf 100 % zurück">
+        <span aria-hidden="true">A</span>
+        <input type="range" id="fl-zoom-in" min="70" max="200" step="10" value="100" aria-label="Größe" />
+        <span id="fl-zoom-val" class="zoom-val">100 %</span>
+      </label>
+    </div>
+    <nav class="fl-crumbs" id="fl-crumbs" aria-label="Pfad"></nav>
+    <div class="fl-selbar" id="fl-selbar" hidden>
+      <strong id="fl-selcount"></strong>
+      <button type="button" class="btn btn-primary btn-sm" id="fl-seldl">Herunterladen</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="fl-selshare">Freigeben</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="fl-selmove">Verschieben nach …</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="fl-selcopy">Kopieren nach …</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="fl-selclear">Auswahl aufheben</button>
+    </div>
+    <div class="fl-clip" id="fl-clip" hidden></div>
+    <div id="fl-body"><div class="empty-state">Lade Dateien …</div></div>
+    <div class="fl-drop" id="fl-drop" hidden><div id="fl-drop-t">Zum Hochladen hier ablegen</div></div>
+    <div class="fl-tr" id="fl-tr" aria-live="polite"></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/files-ui.js"></script>
+</body>
+</html>

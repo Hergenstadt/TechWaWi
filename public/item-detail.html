@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Artikel-Detail – TechWaWi</title>
+  <meta name="description" content="Details, QR-Code und History eines Tech-Artikels." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="breadcrumb">
+      <a href="/items.html">Artikel</a>
+      <span class="breadcrumb-sep">›</span>
+      <span id="bc-product-wrap" style="display:none"><a href="#" id="bc-product"></a><span class="breadcrumb-sep"> › </span></span>
+      <span class="breadcrumb-current" id="bc-name">Laden...</span>
+    </div>
+
+    <div id="page-content">
+      <div class="loading-overlay"><div class="loading-spinner"></div> Laden...</div>
+    </div>
+  </main>
+</div>
+
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="edit-modal" onclick="if(event.target===this)closeEdit()">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title">Artikel bearbeiten</div>
+      <button class="modal-close" onclick="closeEdit()">×</button>
+    </div>
+    <form class="modal-form" id="edit-form" onsubmit="saveEdit(event)">
+      <div class="notice" id="edit-unit-hint" style="display:none;margin-bottom:12px"><div class="notice-text">Hier bearbeitest du nur dieses Exemplar. Name, Hersteller, Modell, Kategorie und Vermietbar gelten für alle Exemplare – <a class="link" id="edit-product-link" href="#">auf der Produktseite bearbeiten</a>.</div></div>
+      <div class="form-group" data-shared>
+        <label class="form-label">Name *</label>
+        <input class="form-input" id="edit-name" required />
+        <div class="form-hint" id="edit-shared-hint" style="display:none">Name, Hersteller, Modell, EAN, Kategorie, Produktdaten und Preise gelten für alle Exemplare dieses Produkts.</div>
+      </div>
+      <div class="form-grid-3" data-shared>
+        <div class="form-group">
+          <label class="form-label">Hersteller</label>
+          <input class="form-input" id="edit-manufacturer" placeholder="z. B. Sony" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Modell</label>
+          <input class="form-input" id="edit-model" placeholder="z. B. FX3" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">EAN / Barcode</label>
+          <input class="form-input" id="edit-ean" inputmode="numeric" placeholder="optional" />
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group" data-shared>
+          <label class="form-label">Kategorie</label>
+          <select class="form-select" id="edit-category"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lagerort</label>
+          <select class="form-select" id="edit-location"></select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Zustand</label>
+          <select class="form-select" id="edit-condition">
+            <option value="neu">Neu</option>
+            <option value="gut">Gut</option>
+            <option value="okay">Okay</option>
+            <option value="defekt">Defekt</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" data-cl-tpl="{s} (optional)">Case (optional)</label>
+          <select class="form-select" id="edit-case">
+            <option value="" data-cl-tpl="Kein {s}">Kein Case</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:var(--radius-sm)">
+          <input type="checkbox" id="edit-rentable" style="width:18px;height:18px" />
+          <label for="edit-rentable" style="font-weight:600;font-size:14px;cursor:pointer">Vermietbar <span style="font-weight:400;color:var(--text-muted)">(bei „defekt“ automatisch pausiert)</span></label>
+        </div>
+      </div>
+      <div class="form-group">
+        <div style="padding:10px;background:var(--surface2);border-radius:var(--radius-sm)">
+          <label style="display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer"><input type="checkbox" id="edit-external" style="width:18px;height:18px" onchange="document.getElementById('edit-ext-box').style.display=this.checked?'':'none';document.getElementById('edit-rentable').disabled=this.checked;if(this.checked)document.getElementById('edit-rentable').checked=false" /> Fremdbestand <span style="font-weight:400;color:var(--text-muted)">(gehört nicht uns, wird nie berechnet)</span></label>
+          <div id="edit-ext-box" style="display:none;margin-top:8px"><input class="form-input" id="edit-ext-owner" maxlength="120" placeholder="Eigentümer, z. B. Firma X" /></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:var(--radius-sm)">
+          <input type="checkbox" id="edit-is-fixed" onchange="document.getElementById('edit-installed-box').style.display = this.checked ? 'block' : 'none'" style="width:18px;height:18px" />
+          <label for="edit-is-fixed" style="font-weight:600;font-size:14px;cursor:pointer">Fest verbaut / Privatgerät (Entnahme nur nach Rücksprache)</label>
+        </div>
+      </div>
+      <div class="form-group" id="edit-installed-box" style="display:none">
+        <div class="form-hint" style="margin:0 0 10px">Ein Lagerort (oben) ist optional. Pflicht ist ein Ansprechpartner, der für den Artikel zuständig ist.</div>
+        <label class="form-label" for="edit-contact">Ansprechpartner *</label>
+        <select class="form-select" id="edit-contact"></select>
+        <label class="form-label" for="edit-installed-location" style="margin-top:10px">Genauer Einbauort (optional)</label>
+        <input class="form-input" id="edit-installed-location" placeholder="z.B. Rack 2, Regie-Tisch" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Seriennummer</label>
+        <input class="form-input" id="edit-serial" placeholder="z.B. GoPro-H11-001" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nummer / Kennzeichnung (optional)</label>
+        <input class="form-input" id="edit-unit-label" maxlength="40" placeholder="z. B. Nr. 3, links – nur zur Unterscheidung der Exemplare" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Beschreibung</label>
+        <textarea class="form-textarea" id="edit-desc"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteItem()" style="margin-right:auto"><i data-icon="trash"></i> Papierkorb</button>
+        <button type="button" class="btn btn-secondary" onclick="closeEdit()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/reserve.js"></script>
+<script src="/js/labelprinter.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/rental-card.js"></script>
+<script src="/js/asset-card.js"></script>
+<script src="/js/specs-ui.js"></script>
+<script src="/js/occ.js"></script>
+<script src="/js/bulk-card.js"></script>
+<script>
+  initSidebar('items');
+
+  const itemId = new URLSearchParams(window.location.search).get('id');
+  let currentItem = null;
+
+  PartsUI.reload = () => loadItem();
+  const isMulti = (it) => !!(it && it.product_id && (it.docs_group_size || 1) > 1);
+  const productHref = (it) => `/product.html?key=${encodeURIComponent('p:' + it.product_id)}`;
+  async function loadItem() {
+    try {
+      const item = await api.get(`/api/items/${itemId}`);
+      currentItem = item;
+      // Seit 3.46: Exemplare eines Produkts mit mehreren Exemplaren werden komplett auf der Produktseite bearbeitet
+      if (isMulti(item)) { location.replace(`/product.html?key=${encodeURIComponent('p:' + item.product_id)}&unit=${encodeURIComponent(item.id)}`); return; }
+      // Pfad: Artikel › Produkt › Exemplar (nur wenn es mehrere Exemplare gibt)
+      const multi = item.product_id && (item.docs_group_size || 1) > 1;
+      document.getElementById('bc-product-wrap').style.display = multi ? '' : 'none';
+      if (multi) { const a = document.getElementById('bc-product'); a.textContent = item.name; a.href = `/product.html?key=${encodeURIComponent('p:' + item.product_id)}`; }
+      document.getElementById('bc-name').textContent = multi ? (unitText(item) || 'Exemplar') : item.name;
+      document.title = `${item.name} – TechWaWi`;
+      renderItem(item);
+      drawReservations(document.getElementById('res-list'), 'item', item.id);
+      showRepairNote(document.getElementById('repair-note'), item.id); showCheckNote(document.getElementById('check-note'), item.id); showLinksCard(document.getElementById('links-card'), item.id); showGuideCard(document.getElementById('guide-card'), 'item', item.id);
+      if (!item.bulk) loadSiblings(item);
+      loadOcc(item.id);
+      if (item.bulk) BulkCard.mount('bulk-card', item.id, { onChange: () => { api.get(`/api/items/${itemId}`).then(it => { currentItem = it; }).catch(() => {}); } });
+      RentalCard.mount('rental-card', 'item', item.id);
+      AssetCard.mount('asset-card', item.id);
+      scheduleSpecPoll(item);
+      if (location.hash === '#specs' && !loadItem.scrolled) {
+        loadItem.scrolled = true;
+        setTimeout(() => document.getElementById('specs')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
+      }
+    } catch(e) {
+      document.getElementById('page-content').innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-icon="tag"></i></div><div class="empty-title">Artikel nicht gefunden</div><a href="/items.html" class="btn btn-secondary">Zurück</a></div>`;
+    }
+  }
+
+  function renderItem(item) {
+    const st = getItemStatus(item);
+    const color = esc(item.category_color || '#0a84ff');
+    const outUser = userFrom(item, 'checked_out_by_');
+    document.getElementById('page-content').innerHTML = `
+      <div class="detail-header">
+        ${item.image_path
+          ? `<div class="detail-type-icon has-image"><img src="${esc(item.image_path)}" alt="" /></div>`
+          : `<div class="detail-type-icon" style="background:${color}26;color:${color}">${catIcon(item.category_icon)}</div>`}
+        <div style="flex:1;min-width:0">
+          <h1 class="detail-title">${esc(item.name)}${unitText(item) ? ` <span class="muted" style="font-size:.6em;font-weight:500">· ${esc(unitText(item))}</span>` : ''}</h1>
+          ${item.manufacturer || item.model ? `<div class="detail-sub">${esc([item.manufacturer, item.model].filter(Boolean).join(' · '))}</div>` : ''}
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="status-badge ${st.cls}">${st.label}</span>
+            ${item.category_name ? `<span class="item-category-badge" style="color:${color}">${catIcon(item.category_icon)} ${esc(item.category_name)}</span>` : ''}
+            ${item.location_name ? `<span class="item-category-badge">${icon('pin')} ${esc(item.location_name)}</span>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${isMulti(item) || item.bulk ? '' : `<button class="btn btn-secondary btn-sm" data-write onclick="addUnit()" title="Weiteres Exemplar mit neuem QR-Code"><i data-icon="plus"></i> Exemplar</button>`}
+          <button class="btn btn-secondary btn-sm" onclick="openReserve({ item_id: currentItem.id, name: currentItem.name, bulk: !!currentItem.bulk }, () => drawReservations(document.getElementById('res-list'), 'item', currentItem.id))"><i data-icon="calendar"></i> Vormerken</button>
+          ${item.bulk || !(canWrite('items') || canWrite('scan')) ? '' : `<button class="btn btn-secondary btn-sm" onclick="openDefectDialog(currentItem, () => loadItem())"><i data-icon="wrench"></i> Defekt melden</button>`}
+          <button class="btn btn-secondary btn-sm" onclick="openEdit()"><i data-icon="edit"></i> ${isMulti(item) ? 'Exemplar bearbeiten' : 'Bearbeiten'}</button>
+        </div>
+      </div>
+      <div id="repair-note"></div>
+      <div id="check-note"></div>
+      <div id="siblings"></div>
+      <div id="res-list"></div>
+
+      <div class="detail-layout">
+        <div>
+          ${item.bulk ? '<div id="bulk-card"></div>' : `<div class="card" style="margin-bottom:20px">
+            <div class="section-title" style="margin-bottom:16px">Ausleihe</div>
+            ${item.is_fixed_installed && item.checked_out_by ? `<div class="notice" style="margin-bottom:12px"><div class="notice-text">Notfall-Entnahme aus dem festen Einbau (${esc(fixedWhere(item))}). Nach der Rückgabe bitte wieder einbauen${item.installed_contact_name ? ' – Ansprechpartner: ' + esc(item.installed_contact_name) : ''}.</div></div>` : ''}
+            ${item.is_fixed_installed && !item.checked_out_by ? `
+              <div class="notice notice-danger">
+                <div class="notice-title">Fest verbaut / Privatgerät: ${esc(fixedWhere(item))}</div>
+                <div class="notice-text">${item.installed_contact_name ? `Ansprechpartner: <strong>${esc(item.installed_contact_name)}</strong>.` : '<strong>Ansprechpartner fehlt</strong> – bitte über „Bearbeiten“ zuweisen.'} Nicht für Projekte, Kalender oder normale Ausleihe – nur im Notfall entnehmen.</div>
+              </div>
+              <button class="btn btn-warning" style="margin-top:12px" data-write onclick="openEmergencyModal(currentItem, () => loadItem())">Notfall-Entnahme</button>
+            ` : item.checked_out_by ? `
+              <div style="display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                <div>
+                  <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Ausgeliehen von</div>
+                  ${renderUserChip(outUser)}
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:6px">${timeAgo(item.checked_out_at)} · ${formatDateTime(item.checked_out_at)}</div>
+                </div>
+                <button class="btn btn-success btn-lg" onclick="returnItem()">Zurückgeben</button>
+              </div>
+            ` : `
+              <div style="display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+                <span class="status-badge ${item.condition === 'defekt' ? 'status-defect' : 'status-available'}" style="font-size:14px;padding:8px 16px">${item.condition === 'defekt' ? 'Defekt' : 'Verfügbar'}</span>
+                <button class="btn btn-primary btn-lg" onclick="checkoutItem()">Ausleihen</button>
+              </div>
+            `}
+          </div>`}
+
+          <div id="occ-card"></div>
+
+          <div class="card" style="margin-bottom:20px">
+            <div class="section-title" style="margin-bottom:16px">Informationen</div>
+            <div class="info-list">
+              ${item.description ? `<div class="info-row info-row-block"><span class="info-key">Beschreibung</span><span class="info-val">${esc(item.description)}</span></div>` : ''}
+              <div class="info-row"><span class="info-key">Lagerort</span><span class="info-val">${item.location_name ? esc(item.location_name) + (item.location_owner_name ? ' · ' + esc(item.location_owner_name) : '') : '–'}</span></div>
+              ${item.is_fixed_installed ? `<div class="info-row"><span class="info-key">Fest verbaut / Privatgerät</span><span class="info-val">Ja · ${esc(fixedWhere(item))}</span></div>
+              <div class="info-row"><span class="info-key">Ansprechpartner</span><span class="info-val">${item.installed_contact_name ? esc(item.installed_contact_name) : '<span class="badge badge-warning">fehlt</span>'}</span></div>` : ''}
+              ${item.manufacturer ? `<div class="info-row"><span class="info-key">Hersteller</span><span class="info-val">${esc(item.manufacturer)}</span></div>` : ''}
+              ${item.model ? `<div class="info-row"><span class="info-key">Modell</span><span class="info-val">${esc(item.model)}</span></div>` : ''}
+              ${item.serial_number && !item.bulk ? `<div class="info-row"><span class="info-key">Seriennummer</span><span class="info-val mono">${esc(item.serial_number)}</span></div>` : ''}
+              ${item.ean ? `<div class="info-row"><span class="info-key">EAN</span><span class="info-val mono">${esc(item.ean)}</span></div>` : ''}
+              ${item.bulk ? '' : `<div class="info-row"><span class="info-key">Zustand</span><span class="info-val">${conditionBadge(item.condition)}</span></div>`}
+              ${item.case_name ? `<div class="info-row"><span class="info-key">${esc(CL().s)}</span><span class="info-val"><a href="/case-detail.html?id=${esc(item.case_id)}" class="link">${esc(item.case_name)}</a></span></div>` : ''}
+              <div class="info-row"><span class="info-key">Angelegt am</span><span class="info-val">${formatDate(item.created_at)}</span></div>
+              <div class="info-row"><span class="info-key">Infos aktualisiert</span><span class="info-val" style="font-size:12px;color:var(--text-muted)" title="Letzte Änderung an Daten, Specs, Dokumenten, Zubehör oder Bildern – nicht das Ausleihen">${formatDate(item.info_updated)}</span></div>
+              <div class="info-row"><span class="info-key">QR-Code</span><span class="info-val mono" style="font-size:11px">${esc(item.qr_code)}</span></div>
+            </div>
+          </div>
+
+          <div id="links-card"></div>
+          <div id="guide-card"></div>
+          <div style="margin-bottom:20px">${PartsUI.card('item', item.id, item.parts || [], { title: 'Zubehör', placeholder: 'z. B. Tasche, Klemme', hint: 'Gehört zu diesem Artikel, braucht keinen eigenen QR-Code, geht immer mit raus und wird bei der Rückgabe geprüft.' })}</div>
+
+          ${isMulti(item) ? `
+          <div class="card product-of" style="margin-bottom:20px">
+            <div class="po-main"><strong>Technische Daten, Bilder, Dokumente und Preise</strong><div class="muted" style="font-size:13px">gelten für alle ${item.docs_group_size} Exemplare und werden auf der Produktseite gepflegt.</div></div>
+            <a class="btn btn-secondary btn-sm" href="${productHref(item)}">Zum Produkt</a>
+          </div>` : `
+          <div id="specs" style="margin-bottom:20px;scroll-margin-top:20px">${renderSpecs(item)}</div>
+
+          <div id="docs" style="margin-bottom:20px">${DocsUI.card('item', item.id, item.docs || [], { hint: 'Handbücher, Datenblätter oder Links zum Hersteller.' })}</div>`}
+
+          <div class="card">
+            <div class="section-header"><div class="section-title">Verlauf</div><a class="btn btn-secondary btn-sm" href="/device-file.html?id=${esc(item.id)}">Geräteakte</a></div>
+            ${verlaufHtml(item.history, item.changes, 'Noch nie ausgeliehen oder geändert')}
+          </div>
+        </div>
+
+        <div>
+          <div class="card" style="text-align:center">
+            <div class="section-title" style="margin-bottom:16px">QR-Code</div>
+            <div class="qr-container" style="margin:0 auto">
+              <img src="/api/qr/${encodeURIComponent(item.qr_code)}" alt="QR-Code" id="qr-img" />
+              <div class="qr-label">${esc(item.qr_code)}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+              <button class="btn btn-secondary btn-sm" onclick="printQR()"><i data-icon="printer"></i> Etikett drucken</button>
+              <a href="/api/qr/${encodeURIComponent(item.qr_code)}/png" download="${esc(exportStable('png', 'QR-Code', item.qr_code, item.name))}" class="btn btn-secondary btn-sm"><i data-icon="download"></i> PNG herunterladen</a>
+            </div>
+          </div>
+          ${isMulti(item) ? '' : '<div id="rental-card" style="margin-top:20px"></div><div id="asset-card" style="margin-top:20px"></div>'}
+        </div>
+      </div>
+    `;
+  }
+
+  // ─── Weitere Exemplare desselben Produkts (seit 3.8) ───────────────────────
+
+  const loadOcc = id => Occ.mount('occ-card', id);
+
+  async function loadSiblings(item) {
+    try {
+      const all = await api.get(item.product_id ? '/api/items?product_id=' + encodeURIComponent(item.product_id) : '/api/items'); // nur die Exemplare laden, nicht den ganzen Bestand
+      const g = groupItems(all.filter(i => itemGroupKey(i) === itemGroupKey(item)))[0];
+      const el = document.getElementById('siblings');
+      if (!g || g.count < 2 || !el) return;
+      el.innerHTML = `
+        <div class="card sibling-card">
+          <div class="sibling-head">
+            <div>Exemplar von <strong>${esc(g.name)}</strong> · ${g.count} Exemplare, ${g.avail} verfügbar</div>
+            <a class="btn btn-primary btn-sm" href="/product.html?key=${encodeURIComponent(g.key)}">Zum Produkt</a>
+          </div>
+          <div class="sibling-chips">${g.items.map(i => `<a class="chip ${i.id === item.id ? 'active' : ''}" href="/item-detail.html?id=${encodeURIComponent(i.id)}" ${i.id === item.id ? 'aria-current="page"' : ''}>
+            <span class="sib-dot ${i.checked_out_by ? 'out' : i.is_fixed_installed ? 'fixed' : 'ok'}" aria-hidden="true"></span>${esc(unitText(i) || 'Exemplar')}${i.checked_out_by ? `<span class="chip-count">${esc(i.checked_out_by_name || '')}</span>` : ''}</a>`).join('')}</div>
+        </div>`;
+    } catch (e) { /* ohne Geschwisterliste weiter */ }
+  }
+
+  async function checkoutItem() {
+    checkoutItemFlow(itemId, currentItem.name, () => loadItem());
+  }
+
+  async function returnItem() {
+    try {
+      if (!(await returnWithCheck('item', itemId, currentItem.name))) return;
+      showToast('Zurückgegeben', 'success');
+      loadItem();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  function printQR() {
+    const i = currentItem;
+    LabelPrinter.open([{ code: i.qr_code, title: i.name, nr: i.unit_label || '', sub: i.serial_number ? 'SN ' + i.serial_number : '' }], { legacy: legacyPrintQR });
+  }
+  function legacyPrintQR() {
+    const win = window.open('', '_blank');
+    win.document.write(`
+      <html><head><title>QR – ${esc(currentItem.name)}</title>
+      <style>
+        body { font-family: sans-serif; display: flex; justify-content: center; padding: 20px; }
+        .label { border: 2px solid #ccc; padding: 16px; border-radius: 12px; text-align: center; width: 220px; }
+        img { width: 180px; height: 180px; }
+        h2 { font-size: 14px; margin: 8px 0 4px; }
+        p { font-size: 10px; color: #666; margin: 0; font-family: monospace; }
+      </style></head>
+      <body>
+        <div class="label">
+          <img src="/api/qr/${encodeURIComponent(currentItem.qr_code)}/png" />
+          <h2>${esc(currentItem.name)}</h2>
+          <p>${esc(currentItem.qr_code)}</p>
+          ${currentItem.serial_number ? `<p>SN: ${esc(currentItem.serial_number)}</p>` : ''}
+        </div>
+        <script>window.onload = () => window.print();<\/script>
+      </body></html>
+    `);
+  }
+
+  // Edit modal
+  async function openEdit() {
+    let categories, cases, locations, editUsers;
+    try {
+    [categories, cases, locations, editUsers] = await Promise.all([
+      api.get('/api/categories'),
+      api.get('/api/cases'),
+      api.get('/api/locations'),
+      api.get('/api/users')
+    ]);
+    } catch (e) { showToast(e.message, 'error'); return; }
+    const catSel = document.getElementById('edit-category');
+    catSel.innerHTML = '<option value="">Keine Kategorie</option>' +
+      categoryOptionsHtml(categories, currentItem.category_id);
+    if (!catSel.dataset.catPicker) enhanceCategorySelect(catSel, categories); else catSel.dispatchEvent(new Event('change'));
+
+    const locSel = document.getElementById('edit-location');
+    locSel.innerHTML = '<option value="">Kein Lagerort</option>' +
+      locations.map(l => `<option value="${esc(l.id)}" ${l.id === currentItem.location_id ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
+
+    const caseSel = document.getElementById('edit-case');
+    caseSel.innerHTML = `<option value="">Kein ${esc(CL().s)}</option>` +
+      cases.map(c => `<option value="${esc(c.id)}" ${c.id === currentItem.case_id ? 'selected' : ''}>${esc(((c.icon || '') + ' ' + c.name).trim())}</option>`).join('');
+
+    window._editCases = cases;
+    const syncLoc = () => { const c = cases.find(x => x.id === caseSel.value); if (c && c.location_id) { locSel.value = c.location_id; locSel.disabled = true; locSel.title = 'Artikel im Case übernehmen den Lagerort des Cases'; } else { locSel.disabled = false; locSel.title = ''; } };
+    caseSel.onchange = syncLoc; syncLoc();
+    document.getElementById('edit-name').value = currentItem.name;
+    document.getElementById('edit-manufacturer').value = currentItem.manufacturer || '';
+    document.getElementById('edit-model').value = currentItem.model || '';
+    document.getElementById('edit-ean').value = currentItem.ean || '';
+    document.getElementById('edit-condition').value = currentItem.condition;
+    enhanceConditionSelect(document.getElementById('edit-condition'));
+    document.getElementById('edit-rentable').checked = currentItem.rentable !== 0 && !currentItem.is_external;
+    document.getElementById('edit-rentable').disabled = !!currentItem.is_external;
+    document.getElementById('edit-external').checked = !!currentItem.is_external;
+    document.getElementById('edit-ext-box').style.display = currentItem.is_external ? '' : 'none';
+    document.getElementById('edit-ext-owner').value = currentItem.external_owner || '';
+    document.getElementById('edit-is-fixed').checked = !!currentItem.is_fixed_installed;
+    document.getElementById('edit-installed-box').style.display = currentItem.is_fixed_installed ? 'block' : 'none';
+    document.getElementById('edit-installed-location').value = currentItem.installed_location || '';
+    document.getElementById('edit-contact').innerHTML = '<option value="">– bitte wählen –</option>' +
+      editUsers.map(u => `<option value="${esc(u.id)}" ${u.id === currentItem.installed_contact_id ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
+    document.getElementById('edit-serial').value = currentItem.serial_number || '';
+    document.getElementById('edit-unit-label').value = currentItem.unit_label || '';
+    const multi = isMulti(currentItem);
+    document.getElementById('edit-shared-hint').style.display = 'none';
+    document.querySelectorAll('#edit-form [data-shared]').forEach(el => { el.style.display = multi ? 'none' : ''; });
+    document.getElementById('edit-unit-hint').style.display = multi ? '' : 'none';
+    document.getElementById('edit-product-link').href = productHref(currentItem);
+    document.querySelector('#edit-modal .modal-title').textContent = multi ? 'Exemplar bearbeiten' : 'Artikel bearbeiten';
+    document.getElementById('edit-desc').value = currentItem.description || '';
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  function addUnit() {
+    openAddUnitModal(itemId, currentItem.name, async (items) => {
+      if (items.length === 1) { location.href = `/item-detail.html?id=${encodeURIComponent(items[0].id)}`; return; }
+      const first = await api.get(`/api/items/${items[0].id}`);
+      location.href = `/product.html?key=${encodeURIComponent(itemGroupKey(first))}`;
+    });
+  }
+
+  function closeEdit() { document.getElementById('edit-modal').classList.remove('open'); }
+
+  async function saveEdit(e) {
+    e.preventDefault();
+    const fixedNow = document.getElementById('edit-is-fixed').checked;
+    if (fixedNow && !currentItem.is_fixed_installed) {
+      if (!document.getElementById('edit-contact').value) { showToast('Fest verbaut / Privatgerät: Bitte einen Ansprechpartner wählen.', 'error'); return; }
+    }
+    try {
+      const body = {
+        name: document.getElementById('edit-name').value,
+        manufacturer: document.getElementById('edit-manufacturer').value,
+        model: document.getElementById('edit-model').value,
+        ean: document.getElementById('edit-ean').value,
+        category_id: document.getElementById('edit-category').value || null,
+        location_id: document.getElementById('edit-location').value || null,
+        case_id: document.getElementById('edit-case').value || null,
+        condition: document.getElementById('edit-condition').value,
+        rentable: document.getElementById('edit-rentable').checked ? 1 : 0,
+        is_external: document.getElementById('edit-external').checked ? 1 : 0,
+        external_owner: document.getElementById('edit-ext-owner').value.trim(),
+        is_fixed_installed: document.getElementById('edit-is-fixed').checked ? 1 : 0,
+        installed_location: document.getElementById('edit-installed-location').value.trim(),
+        installed_contact_id: document.getElementById('edit-contact').value || null,
+        serial_number: document.getElementById('edit-serial').value,
+        unit_label: document.getElementById('edit-unit-label').value,
+        description: document.getElementById('edit-desc').value,
+      };
+      if (isMulti(currentItem)) ['name', 'manufacturer', 'model', 'ean', 'category_id'].forEach(k => delete body[k]); // gemeinsame Daten nur auf der Produktseite
+      await api.put(`/api/items/${itemId}`, body);
+      closeEdit();
+      showToast('Gespeichert', 'success');
+      loadItem();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function deleteItem() {
+    const reason = await askPrompt(`Möchtest du "${currentItem.name}" in den Papierkorb verschieben?\n\nOptionaler Grund (z.B. Defekt, Verloren, Verkauft):`);
+    if (reason === null) return;
+    try {
+      await api.del(`/api/items/${itemId}`, { reason: reason.trim() });
+      showToast(`„${currentItem.name}“ liegt jetzt im Papierkorb`, 'success');
+      setTimeout(() => location.href = '/items.html', 800);
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  loadItem();
+</script>
+</body>
+</html>

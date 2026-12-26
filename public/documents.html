@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Belege – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Belege</h1>
+        <p class="page-subtitle">Angebote, Auftragsbestätigungen und Rechnungen</p>
+      </div>
+      <div class="topbar-actions">
+        <a href="/bank.html" class="btn btn-secondary" title="Zahlungseingänge von der Bank abrufen"><i data-icon="wallet"></i> Bankabgleich</a>
+        <a href="/billing-settings.html" class="btn btn-secondary btn-icon" title="Rechnungseinstellungen" aria-label="Rechnungseinstellungen"><i data-icon="settings"></i></a>
+        <button class="btn btn-secondary" id="from-project-btn" onclick="openProjectPicker()"><i data-icon="project"></i> Neu aus Projekt</button>
+        <div class="menu-wrap">
+          <button class="btn btn-primary" id="new-btn"><i data-icon="plus"></i> Neu</button>
+          <div class="menu" id="new-menu" role="menu">
+            <button onclick="createDoc('invoice')"><i data-icon="receipt"></i> Rechnung</button>
+            <button onclick="createDoc('offer')"><i data-icon="edit"></i> Angebot</button>
+            <button onclick="createDoc('order')"><i data-icon="check"></i> Auftragsbestätigung</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-row" id="kpis"></div>
+
+    <div class="tabs-scroll">
+      <div class="segmented" role="tablist" id="type-tabs">
+        <button class="segmented-item active" data-type="invoice" role="tab">Rechnungen</button>
+        <button class="segmented-item" data-type="offer" role="tab">Angebote</button>
+        <button class="segmented-item" data-type="order" role="tab">Aufträge</button>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-input-wrapper grow">
+        <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+        <input type="search" class="search-input" id="q" placeholder="Nummer, Kunde oder Titel …" />
+      </div>
+      <select class="filter-select" id="state"></select>
+      <select class="filter-select" id="year"></select>
+    </div>
+
+    <div id="follow"></div>
+    <div id="list"><div class="loading-overlay"><div class="loading-spinner"></div> Belege werden geladen …</div></div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="project-modal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div class="modal-title">Beleg aus Projekt</div>
+      <button class="modal-close" aria-label="Schließen" onclick="document.getElementById('project-modal').classList.remove('open')">×</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Belegart</label>
+      <div class="segmented" id="proj-type">
+        <button class="segmented-item active" data-type="offer">Angebot</button>
+        <button class="segmented-item" data-type="order">Auftrag</button>
+        <button class="segmented-item" data-type="invoice">Rechnung</button>
+      </div>
+    </div>
+    <p class="form-hint" style="margin-top:10px">Equipment, Material, Kunde und Zeitraum werden aus dem Projekt übernommen und nach eurer Preisliste berechnet.</p>
+    <input type="search" class="form-input" id="project-q" placeholder="Projekt suchen …" aria-label="Projekt suchen" style="margin:10px 0" />
+    <div class="pick-list" id="project-list"></div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('documents');
+  const STATES = {
+    invoice: [['', 'Alle Status'], ['draft', 'Entwürfe'], ['unpaid', 'Unbezahlt'], ['overdue', 'Überfällig'], ['paid', 'Bezahlt'], ['cancelled', 'Storniert']],
+    offer: [['', 'Alle Status'], ['draft', 'Entwürfe'], ['open', 'Offen'], ['accepted', 'Angenommen'], ['declined', 'Abgelehnt'], ['expired', 'Abgelaufen']],
+    order: [['', 'Alle Status'], ['draft', 'Entwürfe'], ['open', 'Offen'], ['invoiced', 'Berechnet']]
+  };
+  const params = new URLSearchParams(location.search);
+  let type = ['invoice', 'offer', 'order'].includes(params.get('type')) ? params.get('type') : 'invoice';
+  let projType = 'offer';
+
+  function fillStates() {
+    const sel = document.getElementById('state');
+    const keep = sel.value;
+    sel.innerHTML = STATES[type].map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+    if (STATES[type].some(([v]) => v === keep)) sel.value = keep;
+  }
+
+  function fillYears() {
+    const sel = document.getElementById('year');
+    const y = new Date().getFullYear();
+    sel.innerHTML = '<option value="">Alle Jahre</option>' + [y, y - 1, y - 2, y - 3].map(v => `<option value="${v}">${v}</option>`).join('');
+  }
+
+  async function load() {
+    const q = document.getElementById('q').value.trim();
+    const state = document.getElementById('state').value;
+    const year = document.getElementById('year').value;
+    const qs = new URLSearchParams({ type });
+    if (q) qs.set('q', q);
+    if (state) qs.set('state', state);
+    if (year) { qs.set('from', `${year}-01-01`); qs.set('to', `${year}-12-31`); }
+    try {
+      const rows = await api.get('/api/billing/documents?' + qs);
+      render(rows); if (FU) drawFollow(); else loadFollow();
+      if (type === 'invoice') renderKpis(rows, !q && !state);
+      else document.getElementById('kpis').innerHTML = '';
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ── Nachfassen (seit 3.411.18) ──
+  let FU = null;
+  async function loadFollow() { try { FU = await api.get('/api/billing/followups'); drawFollow(); if (new URLSearchParams(location.search).get('follow')) { history.replaceState(null, '', location.pathname); openFollow(); } } catch (e) { /* ohne Recht kein Hinweis */ } }
+  function drawFollow() { const n = FU.open.filter(o => o.is_due && !o.past).length, el = document.getElementById('follow'); el.innerHTML = type === 'offer' && FU.open.length ? `<div class="notice ${n ? 'notice-warning' : ''}" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px"><span>${n ? (n === 1 ? 'Ein Angebot wartet' : n + ' Angebote warten') + ' seit über einer Woche auf Antwort.' : (FU.open.length === 1 ? 'Ein offenes Angebot' : FU.open.length + ' offene Angebote') + ', gerade ist nichts nachzufassen.'}</span><button type="button" class="btn btn-secondary btn-sm" onclick="openFollow()">Ansehen</button></div>` : ''; }
+  function openFollow() {
+    const dd = d => d ? d.split('-').reverse().join('.') : '', may = getPerm('documents') >= 2;
+    const mail = o => `mailto:${encodeURIComponent(o.email)}?subject=${encodeURIComponent(`Unser Angebot ${o.number || ''}`.trim())}&body=${encodeURIComponent(`Guten Tag${o.person ? ' ' + o.person : ''},\n\nam ${dd(o.doc_date)} haben wir Ihnen unser Angebot ${o.number || ''}${o.title ? ` (${o.title})` : ''} geschickt. Haben Sie dazu noch Fragen, oder sollen wir etwas anpassen?${o.token ? `\n\nHier können Sie es ansehen und direkt antworten:\n${location.origin}/a/${o.token}` : ''}${o.valid_until && !o.expired ? `\n\nDas Angebot gilt bis zum ${dd(o.valid_until)}.` : ''}\n\nViele Grüße`)}`;
+    const { m, close } = overlayModal('<div class="modal-header"><div class="modal-title">Offene Angebote</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div id="fu"></div>');
+    const run = async (id, b) => { try { FU = await api.post('/api/billing/followups/' + id, b); drawFollow(); draw(); if (b.action === 'lost') load(); } catch (e) { showToast(e.message, 'error'); } };
+    const draw = () => { m.querySelector('#fu').innerHTML = (FU.open.slice().sort((a, b) => a.past - b.past || a.due.localeCompare(b.due)).map(o => `<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div style="display:flex;gap:10px;justify-content:space-between"><a class="link" style="font-weight:600;overflow-wrap:anywhere" href="/document.html?id=${esc(o.id)}">${esc([o.number, o.name].filter(Boolean).join(', '))}</a><b style="flex:none;font-weight:600">${Billing.money(o.gross_cents)}</b></div>
+        <div class="form-hint" style="margin:2px 0 8px">vom ${dd(o.doc_date)}${o.valid_until ? `, ${o.expired ? '<span style="color:var(--red-text)">abgelaufen am' : '<span>gültig bis'} ${dd(o.valid_until)}</span>` : ''}${o.n ? `, ${o.n}× nachgefasst, zuletzt ${dd(o.last)}` : ''}${o.past ? ', schon länger vorbei' : !o.is_due ? `, wieder ab ${dd(o.due)}` : ''}${o.note ? '<br>' + esc(o.note) : ''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${/^\S+@\S+\.\S+$/.test(o.email || '') ? `<a class="btn btn-secondary btn-sm" href="${esc(mail(o))}">E-Mail</a>` : ''}${o.phone ? `<a class="btn btn-secondary btn-sm" href="tel:${esc(o.phone.replace(/[^\d+]/g, ''))}">Anrufen</a>` : ''}${may ? `<button type="button" class="btn btn-secondary btn-sm" data-done="${esc(o.id)}">Nachgefasst</button><button type="button" class="btn btn-ghost btn-sm" data-lost="${esc(o.id)}">Verloren</button>` : ''}</div></div>`).join('') || '<p class="muted" style="margin:0">Keine offenen Angebote.</p>') + (FU.lost.length ? `<div class="form-hint" style="margin-top:12px">Verloren in den letzten 12 Monaten: ${FU.lost.map(l => `${esc(l.reason)} ${l.n}`).join(', ')}</div>` : '');
+      m.querySelectorAll('[data-done]').forEach(b => b.onclick = async () => { const n = await askPrompt('Was kam heraus? (freiwillig)\n\nIn einer Woche erinnern wir wieder.', '', { label: 'Speichern' }); if (n !== null) run(b.dataset.done, { action: 'done', days: 7, note: n }); });
+      m.querySelectorAll('[data-lost]').forEach(b => b.onclick = async () => { const r = await askLost(FU.reasons); if (r) run(b.dataset.lost, { action: 'lost', reason: r }); }); };
+    draw();
+  }
+
+  function renderKpis(rows, complete) {
+    const finals = rows.filter(r => r.type === 'invoice' && r.state !== 'draft' && r.state !== 'cancelled');
+    const open = finals.reduce((s, r) => s + r.open_cents, 0);
+    const overdue = finals.filter(r => /overdue/.test(r.state)).reduce((s, r) => s + r.open_cents, 0);
+    const year = new Date().getFullYear().toString();
+    const revenue = rows.filter(r => r.state !== 'draft' && String(r.doc_date || '').startsWith(year)).reduce((s, r) => s + r.net_cents, 0);
+    const drafts = rows.filter(r => r.state === 'draft').length;
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><div class="kpi-label">Offen</div><div class="kpi-value">${Billing.money(open)}</div><div class="kpi-sub">${finals.filter(r => r.open_cents > 0).length} Rechnungen</div></div>
+      <div class="kpi"><div class="kpi-label">Davon überfällig</div><div class="kpi-value" style="color:${overdue ? 'var(--red-text)' : 'inherit'}">${Billing.money(overdue)}</div><div class="kpi-sub">${overdue ? 'Zahlungserinnerung prüfen' : 'nichts überfällig'}</div></div>
+      ${complete ? `<div class="kpi"><div class="kpi-label">Umsatz ${year} (netto)</div><div class="kpi-value">${Billing.money(revenue)}</div><div class="kpi-sub"><a class="link" href="/billing-stats.html">Zur Statistik</a></div></div>` : ''}
+      <div class="kpi"><div class="kpi-label">Entwürfe</div><div class="kpi-value">${drafts}</div><div class="kpi-sub">noch nicht festgeschrieben</div></div>`;
+  }
+
+  function render(rows) {
+    const el = document.getElementById('list');
+    if (!rows.length) {
+      el.innerHTML = `<div class="card"><div class="empty-state">
+        <div class="empty-icon"><i data-icon="receipt"></i></div>
+        <div class="empty-title">Keine ${Billing.TYPE_SHORT[type] === 'Auftrag' ? 'Aufträge' : Billing.TYPE_SHORT[type] + (type === 'invoice' ? 'en' : 'e')} gefunden</div>
+        <button class="btn btn-primary" onclick="createDoc('${type}')"><i data-icon="plus"></i> ${Billing.TYPE_LABEL[type]} anlegen</button>
+      </div></div>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="table-wrapper">
+        <table class="doc-table doc-list">
+          <thead><tr>
+            <th>Nummer</th><th>Kunde</th><th>Datum</th>
+            <th>${type === 'invoice' ? 'Fällig' : type === 'offer' ? 'Gültig bis' : 'Zeitraum'}</th>
+            <th class="num">Betrag</th>${type === 'invoice' ? '<th class="num">Offen</th>' : ''}<th>Status</th><th></th>
+          </tr></thead>
+          <tbody>${rows.map(r => `
+            <tr onclick="location.href='/document.html?id=${esc(r.id)}'">
+              <td>
+                <div class="doc-number">${r.number ? esc(r.number) : '<span class="muted">Entwurf</span>'}${r.type === 'cancellation' ? ' <span class="badge badge-subtle">Storno</span>' : ''}</div>
+                ${r.title ? `<div class="doc-title">${esc(r.title)}</div>` : ''}
+              </td>
+              <td>${esc(r.customer_name || 'Noch kein Kunde')}</td>
+              <td class="nowrap">${Billing.dateDE(r.doc_date)}</td>
+              <td class="nowrap">${type === 'invoice' ? (r.type === 'invoice' ? Billing.dateDE(r.due_date) : '') : type === 'offer' ? Billing.dateDE(r.valid_until) : Billing.periodDE(r.service_from, r.service_to)}</td>
+              <td class="num money">${Billing.money(r.gross_cents)}</td>
+              ${type === 'invoice' ? `<td class="num money">${r.open_cents ? Billing.money(r.open_cents) : '<span class="muted">–</span>'}</td>` : ''}
+              <td>${Billing.stateBadge(r.state)}</td>
+              <td class="num nowrap">${r.state === 'draft' ? `<button class="icon-btn danger" title="In den Papierkorb" aria-label="In den Papierkorb" onclick="event.stopPropagation();deleteDraftRow(${jsStr(r.id)})">${icon('trash')}</button>` : ''}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  async function deleteDraftRow(id) {
+    if (!await askConfirm('Diesen Entwurf in den Papierkorb legen?')) return;
+    try {
+      await api.del(`/api/billing/documents/${encodeURIComponent(id)}`);
+      showToast('Entwurf im Papierkorb');
+      load();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function createDoc(t) {
+    try {
+      const d = await api.post('/api/billing/documents', { type: t, lines: [] });
+      location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function openProjectPicker() {
+    document.getElementById('project-modal').classList.add('open');
+    // Belegart der gerade offenen Liste vorwählen
+    projType = ['offer', 'order', 'invoice'].includes(type) ? type : projType;
+    document.querySelectorAll('#proj-type .segmented-item').forEach(x => x.classList.toggle('active', x.dataset.type === projType));
+    const list = document.getElementById('project-list');
+    const qEl = document.getElementById('project-q'); qEl.value = '';
+    list.innerHTML = '<div class="loading-overlay" style="padding:20px"><div class="loading-spinner"></div></div>';
+    try {
+      const all = await api.get('/api/billing/projects');
+      const draw = () => {
+        const w = qEl.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+        const projects = all.filter(p => w.every(x => `${p.name} ${p.customer_name || ''}`.toLowerCase().includes(x)));
+        list.innerHTML = projects.length ? projects.map(p => `
+        <button class="pick-row" onclick="fromProject(${jsStr(p.id)})">
+          <span class="thumb" style="color:var(--pink)">${icon('project')}</span>
+          <span style="min-width:0">
+            <span style="display:block;font-weight:600">${esc(p.name)}</span>
+            <span style="display:block;font-size:12px;color:var(--text-muted)">${Billing.periodDE(p.start_date, p.end_date) || 'ohne Zeitraum'} · ${p.item_count} Positionen${p.customer_name ? ` · ${esc(p.customer_name)}` : ''}${p.document_count ? ` · ${p.document_count} Belege` : ''}</span>
+          </span>
+          <span class="price">${icon('chevron')}</span>
+        </button>`).join('') : '<div class="empty-inline" style="padding:16px">Kein Projekt gefunden.</div>';
+      };
+      qEl.oninput = draw; draw(); setTimeout(() => qEl.focus(), 50);
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  document.querySelectorAll('#proj-type .segmented-item').forEach(b => b.addEventListener('click', () => {
+    projType = b.dataset.type;
+    document.querySelectorAll('#proj-type .segmented-item').forEach(x => x.classList.toggle('active', x === b));
+  }));
+
+  async function fromProject(id) {
+    try {
+      const d = await api.post('/api/billing/from-project', { project_id: id, type: projType });
+      location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  document.querySelectorAll('#type-tabs .segmented-item').forEach(b => {
+    b.classList.toggle('active', b.dataset.type === type);
+    b.addEventListener('click', () => {
+      type = b.dataset.type;
+      document.querySelectorAll('#type-tabs .segmented-item').forEach(x => x.classList.toggle('active', x === b));
+      history.replaceState(null, '', `?type=${type}`);
+      fillStates(); load();
+    });
+  });
+
+  let t;
+  document.getElementById('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(load, 250); });
+  document.getElementById('state').addEventListener('change', load);
+  document.getElementById('year').addEventListener('change', load);
+  Billing.bindMenu(document.getElementById('new-btn'), document.getElementById('new-menu'));
+
+  (async () => {
+    if (!(await Billing.ensureAccess())) return;
+    fillStates(); fillYears();
+    if (params.get('state')) document.getElementById('state').value = params.get('state');
+    load();
+  })();
+</script>
+</body>
+</html>

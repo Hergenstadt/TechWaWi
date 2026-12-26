@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Sets – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .st-r { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); } .st-r > .t { flex: 1; min-width: 0; overflow-wrap: anywhere; } .st-n { width: 62px; text-align: center; padding: 4px; } .st-c { margin-bottom: 14px; } .st-l { margin: 8px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; } .st-i { width: 34px; height: 34px; flex: none; display: grid; place-items: center; color: var(--text-muted); } .st-i img { width: 34px; height: 34px; object-fit: contain; border-radius: 8px; background: #fff; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="/items.html" class="btn btn-secondary btn-sm">‹ Artikel</a></div>
+    <div class="topbar"><div><h1 class="page-title">Sets</h1><p class="page-subtitle">Was ihr immer zusammen mitnehmt</p></div><div class="topbar-actions" id="act"></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+  const $ = i => document.getElementById(i), may = canWrite('items') || canWrite('projects'); let S = [], stock = null;
+  const pic = (src, ic) => `<span class="st-i">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : icon(ic)}</span>`, ico = r => r.kind === 'case' ? 'case' : r.kind === 'free' ? 'edit' : 'tag';
+  $('act').innerHTML = '<a class="btn btn-secondary" href="/rules.html">Regeln</a>'; if (may) { $('act').innerHTML += `<button type="button" class="btn btn-primary" id="new">${icon('plus')} Set</button>`; $('new').onclick = () => edit(null); }
+  function draw() {
+    if (!S.length) { $('root').innerHTML = `<div class="card"><h2 class="section-title">Noch keine Sets</h2><p class="muted" style="margin:8px 0 0">Ein Set ist zum Beispiel eure kleine Anlage: zwei Subwoofer, zwei Tops, zwei Distanzstangen, Mischpult, Mikrofon und Kabel. Im Projekt fügst du alles auf einmal hinzu.${may ? '<br><br>Am schnellsten geht es aus einem fertigen Projekt: dort beim Equipment auf „⋯“ und „Packliste als Set speichern“.' : ''}</p></div>`; return; }
+    $('root').innerHTML = S.map(s => { const bad = s.rows.filter(r => r.kind !== 'free' && (r.gone || r.free < r.qty)); return `<section class="card st-c"><div class="section-header" style="margin-bottom:0"><h2 class="section-title" style="overflow-wrap:anywhere">${esc(s.name)}</h2>${may ? `<button type="button" class="btn btn-secondary btn-sm" data-e="${esc(s.id)}">Bearbeiten</button>` : ''}</div>${s.note ? `<div style="margin-top:4px;overflow-wrap:anywhere">${esc(s.note)}</div>` : ''}
+      <p class="st-l">${s.rows.map(r => `<span>${r.qty > 1 ? r.qty + '× ' : ''}${esc(r.name)}</span>`).join(', ')}</p>
+      <div style="margin-top:10px">${s.times === null ? '' : s.times ? `<span class="badge badge-subtle">${s.times}× im Bestand komplett</span>` : `<span class="badge badge-warning">nicht komplett</span> <span class="form-hint" style="margin:0">${bad.map(r => r.gone ? `${esc(r.name)}: nicht mehr im Bestand` : `${esc(r.name)}: ${r.free} von ${r.qty}`).join(', ')}</span>`}</div></section>`; }).join('');
+    $('root').querySelectorAll('[data-e]').forEach(b => b.onclick = () => edit(S.find(s => s.id === b.dataset.e)));
+  }
+  async function loadStock() {
+    if (stock) return stock; const [I, C] = await Promise.all([api.get('/api/items'), api.get('/api/cases')]), P = new Map();
+    I.filter(i => !i.is_fixed_installed).forEach(i => { const k = i.product_id || i.id, h = P.get(k); if (h) h.n++; else P.set(k, { kind: 'item', ref: k, name: i.name, bulk: !!i.bulk, image_path: i.image_path, n: i.bulk ? i.qty_total || 0 : 1, q: `${i.name} ${i.manufacturer || ''} ${i.model || ''} ${i.category_name || ''}`.toLowerCase() }); });
+    return stock = [...[...P.values()].sort((a, b) => a.name.localeCompare(b.name, 'de')), ...C.map(c => ({ kind: 'case', ref: c.id, name: c.name, image_path: c.image_path, n: 1, q: ('case ' + c.name).toLowerCase() }))];
+  }
+  async function edit(s) {
+    let A; try { A = await loadStock(); } catch (e) { return showToast(e.message, 'error'); }
+    const R = s ? s.rows.map(r => ({ ...r })) : [];
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${s ? 'Set bearbeiten' : 'Neues Set'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">
+      <div class="form-group"><label class="form-label" for="s-n">Name</label><input class="form-input" id="s-n" maxlength="80" required placeholder="z. B. Anlage klein" value="${esc(s ? s.name : '')}"></div>
+      <div class="form-group"><label class="form-label" for="s-t">Hinweis (optional)</label><input class="form-input" id="s-t" maxlength="300" placeholder="z. B. reicht bis etwa 100 Personen" value="${esc(s ? s.note : '')}"></div>
+      <div class="form-group"><label class="form-label" for="s-q">Was gehört hinein?</label><input class="form-input" id="s-q" type="search" autocomplete="off" maxlength="150" placeholder="Artikel oder Case suchen"><div id="s-h" style="max-height:220px;overflow:auto"></div></div>
+      <div id="s-r"></div>
+      <div class="modal-footer">${s ? '<button type="button" class="btn btn-ghost" id="s-x" style="margin-right:auto;color:var(--red-text)">Löschen</button>' : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    m.querySelector('.modal').style.maxWidth = '560px'; const q = x => m.querySelector(x), k = r => r.kind + ':' + (r.kind === 'free' ? r.name.toLowerCase() : r.ref);
+    const rows = () => { q('#s-r').innerHTML = R.length ? R.map((r, i) => { const a = A.find(x => k(x) === k(r)), n = a ? a.n : 0; return `<div class="st-r">${pic(r.image_path, ico(r))}<div class="t"><b>${esc(r.name)}</b><div class="form-hint" style="margin:0">${r.kind === 'free' ? 'Freie Position, nicht im System' : r.kind === 'case' ? (a ? 'Case' : 'Case, nicht mehr im Bestand') : !a ? 'nicht mehr im Bestand' : n < r.qty ? `<span style="color:var(--red-text)">nur ${n} im Bestand</span>` : `${n} im Bestand`}</div></div>${r.kind === 'case' ? '' : `<input class="form-input st-n" type="number" inputmode="numeric" min="1" max="9999" value="${r.qty}" data-q="${i}" aria-label="Anzahl ${esc(r.name)}">`}<button type="button" class="btn btn-ghost btn-icon btn-sm" data-d="${i}" aria-label="${esc(r.name)} aus dem Set nehmen">${icon('trash')}</button></div>`; }).join('') : '<div class="form-hint" style="margin:0 0 12px">Noch leer. Such oben nach dem ersten Artikel.</div>'; };
+    const hits = () => { const raw = q('#s-q').value.trim(), w = raw.toLowerCase().split(/\s+/).filter(Boolean), in_ = new Set(R.map(k)); if (!w.length) { q('#s-h').innerHTML = ''; return; } const F = A.filter(a => !in_.has(k(a)) && w.every(x => a.q.includes(x))).slice(0, 30);
+      q('#s-h').innerHTML = F.map(a => `<button type="button" class="btn btn-ghost btn-full" style="justify-content:flex-start;text-align:left;white-space:normal;height:auto" data-a="${esc(k(a))}">${esc(a.name)}<span class="muted" style="margin-left:auto;padding-left:10px;font-weight:400;flex:none">${a.kind === 'case' ? 'Case' : a.n}</span></button>`).join('') + `<button type="button" class="btn btn-ghost btn-full" style="justify-content:flex-start;text-align:left;white-space:normal;height:auto" data-free>+ „${esc(raw)}“ frei eintragen</button>`; };
+    const put = r => { const h = R.find(x => k(x) === k(r)); if (h) h.qty++; else R.push(r); q('#s-q').value = ''; hits(); rows(); q('#s-q').focus(); }, free = () => { const n = q('#s-q').value.trim(); if (n) put({ kind: 'free', name: n, qty: 1 }); };
+    rows(); q('#s-q').addEventListener('input', hits); m.addEventListener('input', e => { if (e.target.dataset.q) R[e.target.dataset.q].qty = Math.max(1, Math.min(9999, parseInt(e.target.value, 10) || 1)); }); m.addEventListener('change', e => { if (e.target.dataset.q) rows(); });
+    q('#s-q').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const f = q('[data-a]'); f ? f.click() : free(); });
+    m.addEventListener('click', e => { const a = e.target.closest('[data-a]'), d = e.target.closest('[data-d]'); if (a) { const x = A.find(y => k(y) === a.dataset.a); put({ ...x, qty: 1 }); } else if (d) { R.splice(+d.dataset.d, 1); rows(); } else if (e.target.closest('[data-free]')) free(); });
+    if (!s) setTimeout(() => q('#s-n').focus(), 60);
+    if (s) q('#s-x').addEventListener('click', async () => { if (!await askConfirm(`Set „${s.name}“ löschen?\n\nArtikel und Projekte bleiben, wie sie sind.`)) return; try { S = (await api.del('/api/sets/' + s.id)).sets; close(); draw(); showToast('Set gelöscht', 'success'); } catch (e) { showToast(e.message, 'error'); } });
+    q('form').addEventListener('submit', async e => { e.preventDefault(); const b = { name: q('#s-n').value, note: q('#s-t').value, rows: R.map(r => ({ kind: r.kind, ref: r.ref, name: r.name, qty: r.qty })) }; try { if (s) S = (await api.put('/api/sets/' + s.id, b)).sets; else { await api.post('/api/sets', b); S = (await api.get('/api/sets')).sets; } close(); draw(); showToast('Set gespeichert', 'success'); } catch (x) { showToast(x.message, 'error'); } });
+  }
+  (async () => { try { S = (await api.get('/api/sets')).sets; draw(); const id = new URLSearchParams(location.search).get('id'), s = id && S.find(x => x.id === id); if (id) history.replaceState(null, '', '/sets.html'); if (s && may) edit(s); } catch (e) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } })();
+</script>
+</body>
+</html>

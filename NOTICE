@@ -1,0 +1,16 @@
+TechWaWi – Copyright 2026 Hergenstadt. Lizenz: PolyForm Noncommercial 1.0.0 (siehe LICENSE).
+
+Diese Lizenz gilt nur für den eigenen Code. Für folgende Bestandteile Dritter gelten deren Lizenzen.
+
+Im Repository enthalten:
+- pdf.js (Apache 2.0) – public/vendor/pdfjs, public/js/vendor/pdf*.js
+- html5-qrcode (Apache 2.0) – public/js/vendor
+- three.js (MIT) – public/js/vendor/three*
+- fflate (MIT) – public/js/vendor
+- Lucide-Symbole (ISC, Teile MIT) – public/js/app.js
+- Etikettendruck-Portierung Supvan (MIT, LZMA-Anteile gemäß Lizenzdatei) – public/js/vendor/supvan-LICENSE.txt
+- Schriften Outfit, Inter, Liberation (SIL Open Font License)
+
+Über npm installiert (nicht im Repository):
+express, multer, qrcode, adm-zip, uuid, pdfkit, better-sqlite3 (MIT), sharp (Apache 2.0, nutzt libvips unter LGPL-3.0),
+lib-fints (LGPL-2.1-or-later) sowie deren Abhängigkeiten.

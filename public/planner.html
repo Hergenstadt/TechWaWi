@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Plan – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/plan-view.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/planner.css" />
+</head>
+<body class="pl-body">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="pl-defs"></defs></svg>
+<div class="pl-app pl-editor">
+  <header class="pl-top">
+    <div class="wn" id="wn"></div><a id="pl-back" href="/projects.html" hidden></a>
+    <input class="pl-name" id="pl-name" maxlength="80" aria-label="Plan-Name" />
+    <span class="pl-beta">Beta</span>
+    <nav class="pl-menus" id="pl-menus" aria-label="Menü">
+      <div class="pl-mn"><button type="button" class="pl-mb" data-menu="file">Datei</button></div>
+      <div class="pl-mn"><button type="button" class="pl-mb" data-menu="edit">Bearbeiten</button></div>
+      <div class="pl-mn"><button type="button" class="pl-mb" data-menu="view">Ansicht</button></div>
+      <div class="pl-mn"><button type="button" class="pl-mb" data-menu="obj">Objekt</button></div>
+      <div class="pl-mn"><button type="button" class="pl-mb" data-menu="win">Fenster</button></div>
+    </nav>
+    <span class="pl-save" id="pl-save"></span>
+    <span class="pl-who" id="pl-who" title="Gerade im Plan"></span>
+    <span class="pl-sp"></span>
+    <span class="pl-tgrp" role="group" aria-label="Rückgängig und Wiederholen">
+      <button class="pl-ib" id="pl-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+      <button class="pl-ib" id="pl-redo" title="Wiederholen (Strg+Y)" aria-label="Wiederholen"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+    </span>
+    <span class="pl-mods" role="group" aria-label="Module">
+      <button class="pl-mod" id="pl-acoustic" title="Beschallung: Pegel berechnen und optimieren (B)"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="15" r="3"/><circle cx="12" cy="7.5" r="1"/></svg>Beschallung</button>
+      <button class="pl-mod" id="pl-light" title="Licht: Patch, Adressen, Export"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg>Licht</button>
+    </span>
+    <button class="btn btn-secondary btn-sm" id="pl-presets" hidden>Presets</button>
+    <button class="btn btn-secondary btn-sm" id="pl-fit" hidden>Alles zeigen</button>
+    <button class="btn btn-primary btn-sm" id="pl-plot" title="Plot oder Bericht als PDF">Exportieren</button>
+    <button class="btn btn-ghost btn-sm pl-only-narrow" id="pl-tog-l">Bibliothek</button>
+    <button class="btn btn-ghost btn-sm pl-only-narrow" id="pl-tog-r">Panel</button>
+  </header>
+  <div class="pl-ctrl" id="pl-tools"></div>
+  <nav class="pl-rail" id="pl-rail" aria-label="Werkzeuge"></nav>
+  <div class="pl-banner" id="pl-banner" hidden></div>
+  <aside class="pl-left" id="pl-left" data-pn="l">
+    <div class="pl-ph" data-title="Bibliothek"></div>
+    <div class="pl-pb">
+    <div class="segmented pl-modes" id="pl-modes"><button type="button" class="segmented-item active" data-mode="sym">Symbole</button><button type="button" class="segmented-item" data-mode="inv">Inventar</button></div>
+    <input class="form-input pl-search" id="pl-q" placeholder="Bibliothek durchsuchen …" />
+    <div id="pl-lib"></div>
+    </div>
+    <div class="pl-rz" data-rz="l" title="Breite ziehen"></div>
+  </aside>
+  <main class="pl-stage" id="pl-stage">
+    <svg id="pl-svg" xmlns="http://www.w3.org/2000/svg"><g id="pl-world"></g></svg>
+    <div class="pl-peers" id="pl-peers"></div>
+    <div class="pl-floors" id="pl-floors"></div>
+    <div class="pl-hud"><div class="pl-scale" id="pl-scale"></div><div class="pl-coord" id="pl-coord"></div></div>
+  </main>
+  <div class="pl-dd" id="pl-dd" hidden></div>
+  <div class="pl-cm" id="pl-cm" hidden></div>
+  <aside class="pl-right" id="pl-right" data-pn="r">
+    <div class="pl-ph" data-title="Bedienfelder"></div>
+    <div class="pl-pb">
+    <div class="segmented pl-tabs" id="pl-tabs">
+      <button type="button" class="segmented-item active" data-t="obj">Eigenschaften</button>
+      <button type="button" class="segmented-item" data-t="layers">Ebenen</button>
+    </div>
+    <div id="pl-panel"></div>
+    </div>
+    <div class="pl-rz" data-rz="r" title="Breite ziehen"></div>
+  </aside>
+  <div class="pl-dockhint" id="pl-dockhint" hidden></div>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/brand.js"></script>
+<script src="/js/touchnav.js"></script>
+<script src="/js/navbar.js"></script>
+<script src="/js/acoustics-lib.js"></script>
+<script src="/js/planner-lib.js"></script>
+<script src="/js/planner-lib2.js"></script>
+<script src="/js/planner-lib3.js"></script>
+<script src="/js/planner-load.js"></script>
+<script src="/js/planner-lib4.js"></script>
+<script src="/js/planner-desks.js"></script>
+<script src="/js/planner-net.js"></script>
+<script src="/js/planner-ports.js"></script>
+<script src="/js/planner-cables.js"></script>
+<script src="/js/planner-seats.js"></script>
+<script src="/js/polygon-clipping.min.js"></script>
+<script src="/js/planner.js"></script>
+<script src="/js/planner-panels.js"></script>
+<script src="/js/planner-3d.js"></script>
+<script src="/js/planner-3d-models.js"></script>
+<script src="/js/planner-3d-nav.js"></script>
+<script src="/js/planner-3d-edit.js"></script>
+<script src="/js/planner-3d-proj.js"></script>
+<script src="/js/planner-3d-cab.js"></script>
+<script src="/js/planner-3d-camsim.js"></script>
+<script src="/js/planner-3d-export.js"></script>
+<script src="/js/planner-3d-shots.js"></script>
+<script src="/js/xr-walk.js"></script>
+<script src="/js/planner-3d-vr.js"></script>
+<script src="/js/streamdeck-link.js"></script>
+</body>
+</html>

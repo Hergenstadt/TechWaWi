@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Einstellungen – TechWaWi</title>
+  <meta name="description" content="Nutzer und Kategorien verwalten." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <script>(function(){var d=document.documentElement,n=0,t,f=window.fetch;d.classList.add('boot');
+window.twBootDone=function(){clearTimeout(t);d.classList.remove('boot');window.fetch=f};
+window.twBootReady=function(){clearTimeout(t);t=setTimeout(function(){if(n<=0)window.twBootDone();},150)};
+window.fetch=function(){n++;var p=f.apply(this,arguments);var e=function(){n--;if(d.classList.contains('boot')&&window.twBootArmed)window.twBootReady()};p.then(e,e);return p};
+setTimeout(function(){window.twBootDone()},3500)})();</script>
+  <style>html.boot .main-content > :not(.topbar):not(#boot-load){display:none!important}#boot-load{display:none;justify-content:center;padding:90px 0}html.boot #boot-load{display:flex}</style>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Einstellungen</h1>
+        <p class="page-subtitle">Nutzer &amp; Rechte, Stammdaten, Sicherheit, Sicherung und System</p>
+      </div>
+    </div>
+    <div id="boot-load" aria-label="Lädt"><span class="loading-spinner" style="transform:scale(1.6)"></span></div>
+
+    <!-- Users -->
+    <div class="section">
+      <div class="section-header">
+        <h2 class="section-title">Nutzer</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Nutzer</button></div>
+      </div>
+      <div id="users-list" class="item-grid"></div>
+    </div>
+
+    <!-- Dateien: privater Speicher -->
+    <div class="section" id="fq-section" style="margin-top:28px" hidden>
+      <div class="section-header"><h2 class="section-title">Dateien: privater Speicher</h2></div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Jeder Nutzer hat im Bereich „Privat“ der Dateien zunächst <span id="fq-def">2 GB</span>. Hier legst du pro Nutzer ein anderes Limit fest; leer lassen setzt auf den Standard zurück. Der Papierkorb zählt mit, bis er geleert ist.</p>
+      <div id="fq-list"></div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- Rollen & Rechte -->
+    <div class="section">
+      <div class="section-header">
+        <h2 class="section-title"><i data-icon="lock"></i> Rollen &amp; Rechte</h2>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-secondary btn-sm" onclick="addRole()">+ Rolle</button>
+          <button class="btn btn-primary btn-sm" id="roles-save" onclick="saveRoles()">Speichern</button>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 12px">Pro Bereich: <b>keine</b> (unsichtbar, gesperrt) &lt; <b>lesen</b> &lt; <b>bearbeiten</b>. Hat ein Nutzer mehrere Rollen, gilt je Bereich die höchste Stufe. Admins haben immer alles. Neue Rollen starten ohne Rechte.</p>
+      <div id="roles-matrix" style="display:flex;flex-wrap:wrap;gap:14px"></div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- Categories -->
+    <div class="section">
+      <div class="section-header">
+        <h2 class="section-title">Kategorien</h2>
+        <button class="btn btn-primary btn-sm" onclick="openAddCategory()">+ Kategorie</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Kategorien (z. B. Drohne, Monitor) mit Icon und Farbe, um Equipment zu gruppieren.
+      </p>
+      <div id="categories-list" class="item-grid"></div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- Inventur -->
+    <div class="section">
+      <div class="section-header">
+        <h2 class="section-title">Inventur</h2>
+        <a class="btn btn-primary btn-sm" href="/inventory.html" id="inv-open">Inventur öffnen</a>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px" id="inv-state">
+        Bestand zählen: Voll-Inventur oder Lagerort-Rundgang, live per Scan oder mit gedruckter Zählliste. Am Ende gibt es ein Protokoll mit allen Abweichungen und Umbuchungen.
+      </p>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- Locations / Lagerorte -->
+    <div class="section">
+      <div class="section-header">
+        <h2 class="section-title">Lagerorte</h2>
+        <button class="btn btn-primary btn-sm" onclick="openAddLocation()">+ Lagerort</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Definiere Lagerorte (z. B. Hauptlager, Transporter, Außenlager), um Equipment zuzuordnen.
+      </p>
+      <div id="locations-list" class="item-grid"></div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- Kabel-Anschlüsse -->
+    <div class="section" id="conn-icons-section">
+      <div class="section-header">
+        <h2 class="section-title">Kabelarten und Anschlüsse</h2>
+        <button class="btn btn-primary btn-sm" id="conn-add">+ Anschluss</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Diese Liste gilt für Kabelarten (z. B. XLR, HDMI) und für Adapter. Eigene Anschlüsse hinzufügen, Symbole ändern oder Anschlüsse ausblenden, die du nicht brauchst. Ausgeblendete erscheinen nicht im Kabel-Menü, bestehende Adapter bleiben erhalten. Nur Admins können ändern.
+      </p>
+      <div id="conn-icons-list"></div>
+    </div>
+
+    <!-- Material-Arten -->
+    <div class="section" id="mat-kinds-section" style="margin-top:28px">
+      <div class="section-header">
+        <h2 class="section-title">Material-Arten</h2>
+        <button class="btn btn-primary btn-sm" id="mat-add">+ Material-Art</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Arten für Material in „Kabel &amp; Material“ (z. B. Tape, Batterien). Eigene hinzufügen, umbenennen, Symbol ändern oder ausblenden. Nur Admins können ändern.
+      </p>
+      <div id="mat-kinds-list"></div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- Produktdaten aus dem Netz -->
+    <div class="card" style="margin-top:24px;" id="specs-settings">
+      <div class="section-header" style="margin-bottom:6px">
+        <h2 class="section-title"><i data-icon="sparkles"></i> Produktdaten aus dem Netz</h2>
+        <span id="specs-key-badge" class="badge badge-subtle">…</span>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px">
+        Sucht zu jedem Artikel technische Daten und ein Produktbild. Zuerst in einer kostenlosen Produktdatenbank (ca. 100 Abfragen pro Tag),
+        bei Profi-Technik zusätzlich per Websuche mit Claude. Ergebnisse erscheinen immer erst als Vorschlag am Artikel.
+      </p>
+
+      <div class="switch-row">
+        <div class="switch-row-text">
+          <div class="switch-row-title">Bei neuen Artikeln automatisch suchen</div>
+          <div class="switch-row-sub">Läuft im Hintergrund, sobald ein Artikel angelegt wird</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="specs-auto" onchange="saveSpecsSettings()" /><span></span></label>
+      </div>
+      <div class="switch-row">
+        <div class="switch-row-text">
+          <div class="switch-row-title">Zuerst kostenlose Produktdatenbank</div>
+          <div class="switch-row-sub">Spart Kosten bei Geräten mit Barcode (Kameras, Zubehör)</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="specs-free" onchange="saveSpecsSettings()" /><span></span></label>
+      </div>
+
+      <div class="form-group" style="margin-top:12px">
+        <label class="form-label" for="specs-key">Claude-API-Schlüssel</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input type="password" class="form-input" id="specs-key" placeholder="sk-ant-…" autocomplete="off" style="flex:1;min-width:220px" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveApiKey()">Speichern</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="specs-key-remove" onclick="removeApiKey()" style="display:none">Entfernen</button>
+        </div>
+        <div class="form-hint">Erhältst du unter platform.claude.com → API Keys (Guthaben nötig). Der Schlüssel bleibt auf dem Server und wird nie im Browser angezeigt.</div>
+      </div>
+
+      <div class="form-group" style="margin-top:12px">
+        <label class="form-label" for="specs-model">Modell für die Websuche</label>
+        <select class="form-select" id="specs-model" onchange="saveSpecsSettings()">
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 – günstig, ca. 3–5 Cent pro Artikel</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 – gründlicher, ca. 10–20 Cent pro Artikel</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-top:14px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn btn-secondary btn-sm" id="specs-test-btn" onclick="testSpecsConnection()"><i data-icon="refresh"></i> Verbindung prüfen</button>
+          <label class="check-row" style="font-size:13px"><input type="checkbox" id="specs-test-search" /> inkl. Testsuche im Netz (ca. 1 Cent)</label>
+        </div>
+        <div class="form-hint">Prüft API-Schlüssel, Modell und Websuche sowie die kostenlose Produktdatenbank. Steht oben ein neuer, noch nicht gespeicherter Schlüssel, wird dieser getestet.</div>
+        <div id="specs-test-result" class="list-group" style="margin-top:10px;display:none"></div>
+      </div>
+
+      <details id="specs-prompt-box" style="margin-top:14px">
+        <summary class="form-label" style="cursor:pointer">Rechercheauftrag an die KI anpassen</summary>
+        <p class="form-hint" style="margin:8px 0">So weiß Claude, wonach es suchen soll – z. B. bevorzugte Shops, welche Daten euch wichtig sind oder in welcher Sprache die Beschreibung sein soll. Das Antwortformat hängt das System immer automatisch an, damit die Ergebnisse lesbar bleiben.</p>
+        <textarea class="form-textarea" id="specs-prompt" oninput="renderPromptState()" rows="9" style="font-size:13px;line-height:1.5" maxlength="6000"></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <span class="form-hint" id="specs-prompt-state"></span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="resetSpecsPrompt()">Standard wiederherstellen</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveSpecsPrompt()">Auftrag speichern</button>
+          </div>
+        </div>
+        <details style="margin-top:10px"><summary class="form-hint" style="cursor:pointer">Fest angehängtes Antwortformat ansehen</summary><pre id="specs-prompt-fixed" style="white-space:pre-wrap;font-size:11.5px;color:var(--text-muted);background:var(--surface2);padding:10px;border-radius:8px;margin-top:6px"></pre></details>
+      </details>
+
+      <div class="notice" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div id="specs-status-text" style="font-size:13px">Lade Status …</div>
+        <button type="button" class="btn btn-secondary btn-sm" id="specs-backfill-btn" onclick="backfillSpecs()"><i data-icon="sparkles"></i> Fehlende ergänzen</button>
+      </div>
+      <div class="notice" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div id="images-status-text" style="font-size:13px">Bilder: lade …</div>
+        <button type="button" class="btn btn-secondary btn-sm" id="images-compress-btn" onclick="compressImages()"><i data-icon="refresh"></i> Vorhandene Bilder verkleinern</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:24px;" id="security-settings">
+      <div class="section-header" style="margin-bottom:6px">
+        <h2 class="section-title"><i data-icon="lock"></i> Sicherheit</h2>
+        <span id="security-badge" class="badge badge-subtle">…</span>
+      </div>
+      <div class="form-group" style="margin-top:8px">
+        <label class="form-label" for="idle-minutes">Automatisch abmelden nach Inaktivität</label>
+        <select class="form-select" id="idle-minutes" onchange="saveIdleMinutes()" style="max-width:320px"></select>
+        <div class="form-hint">Gilt für alle Nutzer und Geräte. Eine Minute vorher erscheint eine Warnung mit „Angemeldet bleiben“. Wer gerade tippt oder scannt, wird nicht abgemeldet; ein offener Rechnungsentwurf wird vorher gespeichert.</div>
+      </div>
+      <div id="security-checks" class="list-group" style="margin-top:14px"><div class="list-row"><span class="loading-spinner"></span></div></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-secondary btn-sm" onclick="logoutOthers()"><i data-icon="logout"></i> Alle anderen Geräte abmelden</button></div>
+
+      <details id="oidc-box" style="margin-top:18px">
+        <summary class="form-label" style="cursor:pointer">Anmeldung mit Pocket ID (OIDC) – optional</summary>
+        <p class="form-hint" style="margin:8px 0 12px">Zusätzlich zur Passwort-Anmeldung. In Pocket ID einen OIDC-Client anlegen und dort als Callback-URL eintragen: <span class="mono" id="oidc-callback">…</span>. Zugeordnet wird über die bestätigte E-Mail-Adresse – sie muss beim Nutzer unten hinterlegt sein. Neue Nutzer werden über Pocket ID nie angelegt.</p>
+        <div class="switch-row" style="padding-top:0">
+          <div class="switch-row-text"><div class="switch-row-title">Pocket-ID-Anmeldung aktiv</div><div class="switch-row-sub">Zeigt den Button auf der Anmeldeseite</div></div>
+          <label class="switch"><input type="checkbox" id="oidc-enabled" /><span></span></label>
+        </div>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="form-group"><label class="form-label" for="oidc-issuer">Adresse von Pocket ID</label><input class="form-input" id="oidc-issuer" placeholder="https://id.example.de" /></div>
+          <div class="form-group"><label class="form-label" for="oidc-client">Client-ID</label><input class="form-input" id="oidc-client" autocomplete="off" /></div>
+          <div class="form-group"><label class="form-label" for="oidc-secret">Client-Secret</label><input class="form-input" type="password" id="oidc-secret" autocomplete="off" placeholder="leer lassen bei „Public Client“" /></div>
+          <div class="form-group"><label class="form-label" for="oidc-label-in">Text auf dem Button</label><input class="form-input" id="oidc-label-in" placeholder="Mit Pocket ID anmelden" /></div>
+          <div class="form-group" style="grid-column:1/-1"><label class="form-label" for="oidc-public">Öffentliche Adresse von TechWaWi (optional)</label><input class="form-input" id="oidc-public" placeholder="https://wawi.example.org" /><div class="form-hint">Nur nötig, wenn die Callback-URL oben falsch angezeigt wird (z. B. http statt https).</div></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px">
+          <span class="form-hint" id="oidc-test-result" style="margin-right:auto;align-self:center"></span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="testOidc()">Verbindung prüfen</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveOidc()">Speichern</button>
+        </div>
+      </details>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- Backup & CSV Export -->
+    <div class="card" style="margin-top:24px;">
+      <div class="section-header" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <h2 class="section-title">Sicherung & Export</h2>
+        <button type="button" class="btn btn-primary btn-sm" onclick="downloadFile('/api/system/export/csv', 'wawi-export.csv')"><i data-icon="download"></i> CSV-Export (Excel)</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">
+        Erstelle Datenbank-Sicherungen, lade den Bestand als Excel-kompatible CSV-Datei herunter oder stelle einen früheren Stand wieder her. Jede Nacht um 2 Uhr wird automatisch gesichert.
+      </p>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="createManualBackup()">Jetzt sichern</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('restore-file-input').click()">Sicherung hochladen & wiederherstellen</button>
+        <input type="file" id="restore-file-input" accept=".db,.sqlite,.zip" style="display:none" onchange="uploadRestoreFile(this)" />
+        <button type="button" class="btn btn-secondary btn-sm" onclick="createNetworkBackupNow()">Netzwerk-Backup jetzt</button>
+      </div>
+
+      <!-- Network Share Auto-Backup -->
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px">
+        <div style="font-weight:600;font-size:13px;margin-bottom:6px">Netzwerkpfad für die nächtliche Sicherung</div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Pfad auf dem Server zum Netzlaufwerk (z. B. /mnt/synology/wawi-backups). Ist ein Pfad hinterlegt, landet die nächtliche Sicherung zusätzlich dort.</p>
+        <div style="display:flex;gap:8px">
+          <input class="form-input" id="network-backup-path" placeholder="/mnt/synology/wawi-backups oder leer lassen" style="font-size:13px" />
+          <button type="button" class="btn btn-primary btn-sm" onclick="saveNetworkBackupPath()">Speichern</button>
+        </div>
+      </div>
+
+      <!-- Aufbewahrung -->
+      <div style="font-weight:600;font-size:13px;margin-bottom:6px">Aufbewahrung der automatischen Sicherungen</div>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Getrennt für den Server und den Netzwerkpfad. Ältere oder überzählige automatische Sicherungen werden nach jeder Sicherung gelöscht (überschrieben). Die neueste bleibt immer, manuelle Sicherungen werden nie gelöscht.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px">
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px">
+          <div style="font-weight:600;font-size:13px;margin-bottom:8px">Lokal auf dem Server</div>
+          <div class="form-group"><label class="form-label" for="keep-local-days">Behalten für</label><select class="form-select" id="keep-local-days" onchange="saveRetention()"></select></div>
+          <div class="form-group" style="margin-bottom:0"><label class="form-label" for="keep-local-max">Höchstens (älteste werden überschrieben)</label><select class="form-select" id="keep-local-max" onchange="saveRetention()"></select></div>
+        </div>
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px">
+          <div style="font-weight:600;font-size:13px;margin-bottom:8px">Netzwerkpfad</div>
+          <div class="form-group"><label class="form-label" for="keep-network-days">Behalten für</label><select class="form-select" id="keep-network-days" onchange="saveRetention()"></select></div>
+          <div class="form-group" style="margin-bottom:0"><label class="form-label" for="keep-network-max">Höchstens (älteste werden überschrieben)</label><select class="form-select" id="keep-network-max" onchange="saveRetention()"></select></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="pruneBackupsNow()">Jetzt aufräumen</button>
+        <span class="form-hint" id="prune-result"></span>
+      </div>
+
+      <div style="font-weight:600;font-size:13px;margin-bottom:8px;color:var(--text-muted)">Vorhandene Sicherungen auf dem Server</div>
+      <div id="backups-list" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;background:var(--surface2);padding:10px;border-radius:var(--radius-sm);border:1px solid var(--border)">
+        <div style="font-size:12px;color:var(--text-muted)">Lade Backups...</div>
+      </div>
+    </div>
+
+    <!-- System-Monitor -->
+    <div class="card" style="margin-top:24px;">
+      <div class="section-header" style="margin-bottom:12px"><h2 class="section-title">System-Monitor</h2></div>
+      <p style="font-size:13px;color:var(--text-muted);margin:0 0 14px">Auslastung, Antwortzeiten und Ereignisse des Servers im Verlauf, mit Auswertung, was womit zusammenhängt. Nur für Admins.</p>
+      <div id="sysmon"></div>
+    </div>
+
+    <!-- System & Update -->
+    <!-- E-Mail-Erinnerungen -->
+    <div class="card" style="margin-top:24px;" id="mail-card">
+      <div class="section-header" style="margin-bottom:6px"><h2 class="section-title">E-Mail-Erinnerungen</h2><label class="switch" aria-label="E-Mail-Erinnerungen"><input type="checkbox" id="mail-on" /><span></span></label></div>
+      <p class="form-hint" style="margin:0">Höchstens eine Mail am Tag und nur, wenn etwas Neues ansteht: überfällige Rückgaben, Projekte, die bald starten und nicht gepackt sind, fällige Prüfungen, Reparaturen und eigene Tickets. Montags kommt alles Offene noch einmal.</p>
+      <div id="mail-box" hidden style="margin-top:16px">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label" for="mail-host">Mailserver (SMTP)</label><input class="form-input" id="mail-host" autocomplete="off" autocapitalize="none" placeholder="smtp.example.de" /></div>
+          <div class="form-group"><label class="form-label" for="mail-security">Verschlüsselung</label><select class="form-select" id="mail-security"><option value="starttls">STARTTLS</option><option value="tls">SSL/TLS</option><option value="none">Keine (nur eigenes Netz)</option></select></div>
+          <div class="form-group"><label class="form-label" for="mail-port">Port</label><input class="form-input" id="mail-port" inputmode="numeric" /></div>
+          <div class="form-group"><label class="form-label" for="mail-from">Absenderadresse</label><input class="form-input" type="email" id="mail-from" autocomplete="off" placeholder="wawi@example.de" /></div>
+          <div class="form-group"><label class="form-label" for="mail-user">Benutzername</label><input class="form-input" id="mail-user" autocomplete="off" autocapitalize="none" /></div>
+          <div class="form-group"><label class="form-label" for="mail-pass">Passwort</label><input class="form-input" type="password" id="mail-pass" autocomplete="new-password" /></div>
+          <div class="form-group"><label class="form-label" for="mail-hour">Uhrzeit</label><select class="form-select" id="mail-hour"><option value="5">5:00 Uhr</option><option value="6">6:00 Uhr</option><option value="7">7:00 Uhr</option><option value="8">8:00 Uhr</option><option value="9">9:00 Uhr</option><option value="10">10:00 Uhr</option><option value="11">11:00 Uhr</option><option value="12">12:00 Uhr</option><option value="13">13:00 Uhr</option><option value="14">14:00 Uhr</option><option value="15">15:00 Uhr</option><option value="16">16:00 Uhr</option><option value="17">17:00 Uhr</option><option value="18">18:00 Uhr</option><option value="19">19:00 Uhr</option><option value="20">20:00 Uhr</option></select></div>
+        </div>
+        <div class="form-label" style="margin-top:4px">Wer bekommt Erinnerungen?</div>
+        <div id="mail-people"></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px"><button type="button" class="btn btn-secondary btn-sm" onclick="testMail(this)">Testmail an mich</button><button type="button" class="btn btn-primary btn-sm" onclick="saveMail()">Speichern</button></div>
+      </div>
+      <div class="form-hint" id="mail-last" role="status" style="overflow-wrap:anywhere"></div>
+    </div>
+
+    <div class="card" style="margin-top:24px;">
+      <div class="section-header" style="margin-bottom:12px">
+        <h2 class="section-title">System & Update</h2>
+        <span id="system-version-badge" class="badge badge-subtle">Version ...</span>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">
+        Zieh eine Update-ZIP in das Feld oder tippe es an, um TechWaWi direkt im Browser zu aktualisieren. Datenbank, Einstellungen und Profilbilder bleiben erhalten; vorher wird automatisch gesichert.
+      </p>
+
+      <form id="update-form" onsubmit="uploadUpdate(event)" style="display:flex;flex-direction:column;gap:12px">
+        <div class="dropzone" id="update-dropzone" tabindex="0" role="button" aria-label="Update-ZIP auswählen oder hierher ziehen" onclick="document.getElementById('update-file').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('update-file').click()}">
+          <i data-icon="upload"></i>
+          <div id="file-label" style="font-weight:600;font-size:14px">Update-ZIP hierher ziehen oder antippen</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px">z. B. wawi-update-3.384.0-delta-ab-3.383.0.zip</div>
+          <input type="file" id="update-file" accept=".zip,application/zip" style="display:none" onchange="onFileSelected(this)" />
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+          <div id="system-info-text" style="font-size:12px;color:var(--text-muted)">Node.js: ... · Uptime: ...</div>
+          <button type="submit" id="update-btn" class="btn btn-primary btn-sm" disabled>Update einspielen</button>
+        </div>
+
+        <div id="update-status" style="display:none;padding:12px;border-radius:var(--radius-sm);font-size:13px;margin-top:8px"></div>
+      </form>
+    </div>
+
+    <!-- Feedback & Wünsche / Tickets -->
+    <div class="section" id="feedback-settings">
+      <div class="section-header">
+        <h2 class="section-title">Feedback &amp; Roadmap</h2>
+      </div>
+      <div class="chip-row" id="fb-tabs" role="tablist" aria-label="Bereich" style="margin-bottom:12px">
+        <button type="button" class="chip active" role="tab" data-t="board" onclick="setFbTab('board')">Roadmap <span class="muted" id="fb-count-board"></span></button>
+        <button type="button" class="chip" role="tab" data-t="ideas" onclick="setFbTab('ideas')">Ideenwand <span class="muted" id="fb-count-ideas"></span></button>
+      </div>
+      <div id="fb-pane-board">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Wünsche, Fehler und Ideen als Tickets – mit Priorität, Zuständigem und Kommentaren. Status: Geplant, In Arbeit, Zu prüfen, Rücksprache, Erledigt.
+        </p>
+        <div class="rm-bar">
+          <div class="chip-row" id="fb-filter" role="group" aria-label="Filter">
+            <button type="button" class="chip active" data-f="all" onclick="setFbFilter('all')">Alle</button>
+            <button type="button" class="chip" data-f="mine" onclick="setFbFilter('mine')">Mir zugewiesen</button>
+          </div>
+          <input type="search" class="form-input rm-search" id="fb-q" placeholder="Tickets durchsuchen" aria-label="Tickets durchsuchen" oninput="fbQuery=this.value;renderFeedback()" />
+          <button type="button" class="btn btn-primary rm-new" id="fb-new" onclick="newTicket()">Neues Ticket</button>
+        </div>
+        <div id="fb-board" class="rm-board"></div>
+      </div>
+      <div id="fb-pane-ideas" hidden>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+          Zukunftsideen, die noch kein Ticket sind. Sammeln, mit Stimmen gewichten, kommentieren – und wenn sie reif sind, mit einem Klick zum Ticket machen.
+        </p>
+        <form class="card card-sm" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" onsubmit="addIdea(event)">
+          <input class="form-input" id="idea-text" maxlength="500" placeholder="Neue Idee: Was könnte TechWaWi irgendwann können?" style="flex:1;min-width:220px" aria-label="Idee" />
+          <button type="submit" class="btn btn-primary">Auf die Wand</button>
+        </form>
+        <div class="chip-row" id="idea-sort" role="group" aria-label="Sortierung">
+          <button type="button" class="chip active" data-s="votes" onclick="setIdeaSort('votes')">Beliebteste</button>
+          <button type="button" class="chip" data-s="new" onclick="setIdeaSort('new')">Neueste</button>
+        </div>
+        <div id="idea-wall" class="idea-wall"></div>
+      </div>
+    </div>
+
+    <!-- System Logs -->
+    <div class="card" style="margin-top:24px;">
+      <div class="section-header" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <h2 class="section-title">System-Logs</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="loadSystemLogs()">Aktualisieren</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="downloadFile('/api/system/logs/download', 'wawi-system.log')">Herunterladen</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="clearSystemLogs()">Leeren</button>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Diagnosedaten und Ereignisse für die Fehlersuche (die letzten 300 Zeilen).
+      </p>
+      <pre id="logs-container" class="log-view">Lade Logs …</pre>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:32px 0" />
+
+    <!-- About -->
+    <div class="card card-sm" style="text-align:center;background:var(--surface2);margin-top:24px">
+      <img class="logo-icon logo-icon-lg" src="/icons/logo.svg" alt="" style="margin:0 auto 10px">
+      <div class="wordmark" style="font-size:20px"><i>Tech</i><b>WaWi</b></div>
+      <div id="about-version" style="font-size:12px;color:var(--text-muted);margin-top:4px">Weiß, wo dein Equipment steckt.</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Ausleihe per QR-Code, Cases, Projekte und Updates per ZIP</div>
+    </div>
+  </main>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay" id="user-modal" onclick="if(event.target===this)closeUser()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="user-modal-title">Nutzer hinzufügen</div>
+      <button class="modal-close" onclick="closeUser()">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveUser(event)">
+      <div class="form-group">
+        <label class="form-label">Vorname *</label>
+        <input class="form-input" id="user-name" placeholder="z. B. Lena" required />
+        <div class="form-hint">Damit meldet man sich an.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nachname</label>
+        <input class="form-input" id="user-last" placeholder="z. B. Müller" />
+        <div class="form-hint">Erscheint auf Plänen und Ausdrucken, z. B. unter „Erstellt von“.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Farbe</label>
+        <input type="color" class="form-input" id="user-color" value="#6366f1" style="padding:6px;height:42px;cursor:pointer" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="user-email">E-Mail (für die Anmeldung mit Pocket ID)</label>
+        <input type="email" class="form-input" id="user-email" placeholder="optional – muss der E-Mail in Pocket ID entsprechen" autocomplete="off" />
+      </div>
+      <div class="form-group" id="user-roles-group">
+        <label class="form-label">Rollen <span style="color:var(--text-muted);font-weight:400">(bei mehreren gilt je Bereich die höchste Stufe)</span></label>
+        <div id="user-roles" style="display:flex;flex-wrap:wrap;gap:6px 16px"></div>
+      </div>
+      <div class="form-group" id="user-password-group">
+        <label class="form-label">Startpasswort</label>
+        <input type="password" class="form-input" id="user-password" placeholder="mindestens 8 Zeichen" autocomplete="new-password" minlength="8" />
+      </div>
+      <div class="form-group">
+        <label class="check-row" style="font-size:14px;align-items:flex-start">
+          <input type="checkbox" id="user-onboarding" style="margin-top:2px" />
+          <span><strong>Einführung verpflichtend</strong><br><span style="font-size:12.5px;color:var(--text-muted)" id="user-onboarding-hint">Beim nächsten Öffnen startet der Rundgang und muss einmal komplett durchgeklickt werden.</span></span>
+        </label>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Profilbild (optional)</label>
+        <input type="file" id="user-profile-pic" class="form-input" accept="image/*" />
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="user-delete-btn" class="btn btn-danger btn-sm" style="display:none;margin-right:auto" onclick="deleteUser()">Löschen</button>
+        <button type="button" class="btn btn-secondary" onclick="closeUser()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Location Modal -->
+<div class="modal-overlay" id="loc-modal" onclick="if(event.target===this)closeLoc()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="loc-modal-title">Lagerort hinzufügen</div>
+      <button class="modal-close" onclick="closeLoc()">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveLoc(event)">
+      <div class="form-group">
+        <label class="form-label">Name *</label>
+        <input class="form-input" id="loc-name" placeholder="z. B. Hauptlager, Transporter" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Zugewiesene Person</label>
+        <select class="form-input" id="loc-owner"><option value="">Niemand</option></select>
+        <div class="form-hint" style="font-size:12px;color:var(--text-muted);margin-top:4px">Wer sich um diesen Lagerort kümmert bzw. wo die Geräte physisch bei ihm liegen.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeLoc()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Category Modal -->
+<div class="modal-overlay" id="cat-modal" onclick="if(event.target===this)closeCat()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="cat-modal-title">Kategorie hinzufügen</div>
+      <button class="modal-close" onclick="closeCat()">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveCat(event)">
+      <div class="form-group">
+        <label class="form-label">Name *</label>
+        <input class="form-input" id="cat-name" placeholder="z. B. Drohne, Monitor" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Oberkategorie</label>
+        <select class="form-select" id="cat-parent" onchange="syncCatColor()"><option value="">Keine – ist selbst eine Hauptkategorie</option></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Symbol</label>
+        <input type="hidden" id="cat-icon" value="box" />
+        <input type="search" class="form-input" id="cat-icon-search" placeholder="Symbol suchen (z. B. HDMI, Licht, Lautsprecher)" autocomplete="off" oninput="renderCatIconGrid()" style="margin-bottom:8px" />
+        <div class="cat-icon-scroll" id="cat-icon-grid" role="radiogroup" aria-label="Symbol"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group" id="cat-color-group">
+          <label class="form-label">Farbe</label>
+          <input type="color" class="form-input" id="cat-color" value="#6366f1" style="padding:6px;height:42px;cursor:pointer" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeCat()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<script src="/js/app.js"></script>
+<script src="/js/labelprinter.js"></script>
+<script src="/js/sys-monitor.js" defer></script>
+<script>
+  initSidebar('settings');
+
+  // ─── Reiter: jede Gruppe zeigt nur ihre Bereiche (Übersicht statt endloser Seite) ───
+  const SET_GROUPS = [
+    ['users', 'Nutzer & Rechte', /^(Nutzer|Rollen|Dateien)/],
+    ['data', 'Stammdaten', /^(Kategorien|Lagerorte|Kabelarten|Material-Arten|Inventur)/],
+    ['security', 'Sicherheit', /^Sicherheit/],
+    ['ai', 'Produktdaten', /^Produktdaten/],
+    ['backup', 'Sicherung', /^Sicherung/],
+    ['feedback', 'Feedback', /^Feedback/],
+    ['monitor', 'Monitor', /^System-Monitor/],
+    ['system', 'System', /^(System|E-Mail)/]
+  ];
+  function initSettingsTabs() {
+    const main = document.querySelector('main');
+    const topbar = main.querySelector('.topbar');
+    const parts = [...main.children].filter(el => el !== topbar && el.id !== 'settings-tabs');
+    parts.forEach(el => {
+      if (el.tagName === 'HR') { el.style.display = 'none'; return; }
+      const t = (el.querySelector('.section-title') || {}).textContent;
+      const g = t && SET_GROUPS.find(([, , re]) => re.test(t.trim()));
+      if (g) el.dataset.sgroup = g[0];
+    });
+    const bar = document.createElement('div');
+    bar.id = 'settings-tabs';
+    bar.className = 'segmented';
+    bar.style.cssText = 'margin:0 0 22px;display:flex;width:100%';
+    bar.setAttribute('role', 'tablist');
+    bar.innerHTML = SET_GROUPS.map(([id, label]) => `<button type="button" class="segmented-item" role="tab" data-sg="${id}">${label}</button>`).join('');
+    topbar.insertAdjacentElement('afterend', bar);
+    const show = (id, store) => {
+      if (!SET_GROUPS.some(g => g[0] === id)) id = 'users';
+      main.querySelectorAll('[data-sgroup]').forEach(el => { el.style.display = el.dataset.sgroup === id ? '' : 'none'; });
+      bar.querySelectorAll('[data-sg]').forEach(b => { const on = b.dataset.sg === id; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+      if (store) { try { history.replaceState(null, '', '#' + id); localStorage.setItem('wawi_settings_tab', id); } catch (e) {} }
+    };
+    bar.addEventListener('click', (e) => { const b = e.target.closest('[data-sg]'); if (b) show(b.dataset.sg, true); });
+    let start = location.hash.slice(1);
+    if (!start) { try { start = localStorage.getItem('wawi_settings_tab') || ''; } catch (e) {} }
+    const about = main.querySelector('.card.card-sm[style*="text-align:center"]');
+    if (about) about.dataset.sgroup = 'system';
+    show(start);
+  }
+  // ─── E-Mail-Erinnerungen (seit 3.411.13) ───
+  const mailVal = id => document.getElementById('mail-' + id);
+  function drawMail(c) {
+    ['host', 'port', 'security', 'user', 'from', 'hour'].forEach(k => { mailVal(k).value = c[k]; }); mailVal('on').checked = c.enabled; mailVal('pass').value = ''; mailVal('pass').placeholder = c.has_pass ? 'gespeichert, leer lassen = unverändert' : '';
+    mailVal('box').hidden = !c.enabled; mailVal('people').innerHTML = c.people.map(u => `<label class="check-row" style="font-size:15px"><input type="checkbox" data-mu="${esc(u.id)}" ${c.users.includes(u.id) ? 'checked' : ''} ${u.valid ? '' : 'disabled'}> <span style="overflow-wrap:anywhere">${esc(u.name)} <span class="muted" style="font-size:13px">${u.valid ? esc(u.email) : 'keine E-Mail-Adresse hinterlegt'}</span></span></label>`).join('');
+    mailVal('last').textContent = c.last && c.enabled ? (c.last.ok ? 'Letzter Lauf: ' + c.last.day.split('-').reverse().join('.') : 'Letzter Versand fehlgeschlagen: ' + (c.last.error || '')) : '';
+  }
+  const mailBody = () => ({ enabled: mailVal('on').checked, origin: location.origin, ...Object.fromEntries(['host', 'port', 'security', 'user', 'pass', 'from', 'hour'].map(k => [k, mailVal(k).value])), users: [...document.querySelectorAll('[data-mu]:checked')].map(x => x.dataset.mu) });
+  async function loadMail() { try { drawMail(await api.get('/api/system/mail')); } catch (e) { /* nur Admin */ } }
+  async function saveMail() { try { drawMail(await api.put('/api/system/mail', mailBody())); showToast('Gespeichert', 'success'); } catch (e) { showToast(e.message, 'error'); } }
+  async function testMail(b) { b.disabled = true; mailVal('last').textContent = 'Wird gesendet …'; try { const r = await api.post('/api/system/mail/test', mailBody()); mailVal('last').textContent = 'Testmail verschickt an ' + r.to; } catch (e) { mailVal('last').textContent = e.message; } b.disabled = false; }
+  mailVal('on').addEventListener('change', e => { mailVal('box').hidden = !e.target.checked; if (!e.target.checked) saveMail(); });
+  mailVal('security').addEventListener('change', e => { mailVal('port').value = { tls: 465, starttls: 587, none: 25 }[e.target.value]; });
+  loadMail();
+
+  try { initSettingsTabs(); } finally { window.twBootArmed = true; window.twBootReady && window.twBootReady(); }
+
+  api.get('/api/inventory').then(l => { const r = (l || []).find(x => x.status === 'open'), el = document.getElementById('inv-state'); if (r && el) { const c = r.counts; el.innerHTML = `<b>Läuft gerade:</b> ${r.name.replace(/[<>&]/g, '')} – ${c.total - c.open} von ${c.total} gezählt.`; document.getElementById('inv-open').textContent = 'Weiterzählen'; } }).catch(() => {});
+
+  // ─── Kabel-Anschlüsse: anlegen, Symbol wählen, ausblenden ───
+  let connList = [];
+  const CONN_ORDER = ['Audio', 'Video', 'Daten', 'Strom', 'Glasfaser', 'Sonstige', 'Eigene'];
+  async function loadConnIcons() {
+    const box = document.getElementById('conn-icons-list');
+    if (!box) return;
+    try { connList = await api.get('/api/cables/connectors'); renderConnIcons(); }
+    catch (e) { box.innerHTML = '<div style="color:var(--text-muted);font-size:13px">Anschlüsse konnten nicht geladen werden.</div>'; }
+  }
+  function renderConnIcons() {
+    const box = document.getElementById('conn-icons-list');
+    const hid = connList.filter(c => c.hidden).length;
+    const row = c => `
+      <div class="conn-icon-row${c.hidden ? ' is-hidden' : ''}">
+        <button type="button" class="conn-icon-btn" data-conn="${esc(c.key)}" title="Symbol ändern">${catIcon(ICONS[c.icon] ? c.icon : c.key)}</button>
+        <span class="conn-icon-name">${esc(c.label)}${c.hidden ? '<small class="conn-tag">ausgeblendet</small>' : ''}</span>
+        ${c.icon !== c.default_icon && !c.custom ? `<button type="button" class="btn btn-secondary btn-sm" data-conn-reset="${esc(c.key)}" title="Standard-Symbol">Standard</button>` : ''}
+        ${c.custom ? `<button type="button" class="conn-act" data-conn-edit="${esc(c.key)}" title="Umbenennen" aria-label="Umbenennen">${icon('edit')}</button>` : ''}
+        <button type="button" class="conn-act" data-conn-vis="${esc(c.key)}" title="${c.hidden ? 'Wieder einblenden' : 'Im Kabel-Menü ausblenden'}" aria-label="${c.hidden ? 'Einblenden' : 'Ausblenden'}">${icon(c.hidden ? 'eyeoff' : 'eye')}</button>
+      </div>`;
+    box.innerHTML = CONN_ORDER.map(g => {
+      const items = connList.filter(c => c.group === g);
+      if (!items.length && g !== 'Eigene') return '';
+      return `<div class="conn-group"><div class="cat-icon-group">${esc(g)}</div>${items.length ? `<div class="conn-icons-list">${items.map(row).join('')}</div>` : '<div style="font-size:13px;color:var(--text-muted)">Noch keine eigenen Anschlüsse. Mit „+ Anschluss“ anlegen.</div>'}</div>`;
+    }).join('') + (hid ? `<div style="font-size:12px;color:var(--text-muted);margin-top:10px">${hid} ausgeblendet</div>` : '');
+  }
+  async function connCall(method, url, body, okMsg) {
+    try {
+      const d = await api[method](url, body);
+      connList = d.connectors || connList; renderConnIcons();
+      if (okMsg) showToast(okMsg, 'success');
+      return d;
+    } catch (e) { showToast(e.message || 'Speichern fehlgeschlagen.', 'error'); return null; }
+  }
+  // Dialog: Symbol wählen (und bei eigenen Anschlüssen den Namen). key leer = neuer Anschluss.
+  function connDialog(key) {
+    const c = key ? connList.find(x => x.key === key) : null;
+    const withName = !c || c.custom;
+    let sel = c ? c.icon : 'plug';
+    const { m, close } = overlayModal(`
+      <div class="modal-title">${!c ? 'Neuer Anschluss' : withName ? 'Anschluss bearbeiten' : 'Symbol für ' + esc(c.label)}</div>
+      ${withName ? '<div class="form-group"><label class="form-label">Name</label><input class="form-input" id="cd-name" maxlength="30" placeholder="z. B. Kleinklinke 2,5 oder Neutrik opticalCON" autocomplete="off" /></div>' : ''}
+      <label class="form-label">Symbol</label>
+      <input type="search" class="form-input" id="cd-q" placeholder="Symbol suchen (z. B. HDMI, Klinke, Glasfaser)" autocomplete="off" style="margin-bottom:10px" />
+      <div class="cat-icon-scroll" id="cd-grid"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">${c ? '<button type="button" class="btn btn-ghost" id="cd-del" style="margin-right:auto;color:var(--red-text, #dc2626)">Löschen</button>' : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button>${withName ? '<button type="button" class="btn btn-primary" id="cd-ok">Speichern</button>' : ''}</div>`);
+    m.querySelector('.modal').style.maxWidth = '560px';
+    if (withName && c) m.querySelector('#cd-name').value = c.label;
+    const grid = m.querySelector('#cd-grid');
+    const draw = () => {
+      const q = m.querySelector('#cd-q').value.trim().toLowerCase();
+      grid.innerHTML = CAT_ICON_GROUPS.map(g => {
+        const keys = g.keys.filter(k => ICONS[k] && (!q || (k + ' ' + (CAT_ICON_LABELS[k] || '') + ' ' + g.label).toLowerCase().includes(q)));
+        return keys.length ? `<div class="cat-icon-group">${esc(g.label)}</div><div class="cat-icon-grid">${keys.map(k => `<button type="button" class="cat-icon-opt${k === sel ? ' active' : ''}" data-pick="${esc(k)}" title="${esc(CAT_ICON_LABELS[k] || k)}" aria-label="${esc(CAT_ICON_LABELS[k] || k)}">${icon(k)}</button>`).join('')}</div>` : '';
+      }).join('') || '<div style="color:var(--text-muted);font-size:13px;padding:8px 0">Kein Symbol gefunden.</div>';
+    };
+    draw();
+    m.querySelector('#cd-q').addEventListener('input', draw);
+    const save = async () => {
+      if (!withName) { close(); await connCall('put', '/api/cables/connectors/' + encodeURIComponent(key), { icon: sel }, 'Symbol gespeichert'); return; }
+      const label = m.querySelector('#cd-name').value.trim();
+      if (!label) { showToast('Bitte einen Namen eingeben.', 'error'); return; }
+      const d = !c ? await connCall('post', '/api/cables/connectors', { label, icon: sel }, 'Anschluss angelegt')
+        : await connCall('put', '/api/cables/connectors/' + encodeURIComponent(key), { label, icon: sel }, 'Gespeichert');
+      if (d) close();
+    };
+    m.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pick]');
+      if (!b) return;
+      sel = b.dataset.pick;
+      if (withName) draw(); else save();
+    });
+    const ok = m.querySelector('#cd-ok'); if (ok) ok.addEventListener('click', save);
+    const dl = m.querySelector('#cd-del'); if (dl) dl.addEventListener('click', async () => { if (await delConn(c)) close(); });
+    const nm = m.querySelector('#cd-name'); if (nm) { nm.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } }); setTimeout(() => nm.focus(), 120); }
+  }
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-conn],[data-conn-reset],[data-conn-edit],[data-conn-vis],#conn-add');
+    if (!t) return;
+    if (t.id === 'conn-add') return connDialog('');
+    if (t.dataset.conn) return connDialog(t.dataset.conn);
+    if (t.dataset.connEdit) return connDialog(t.dataset.connEdit);
+    if (t.dataset.connReset) return connCall('put', '/api/cables/connectors/' + encodeURIComponent(t.dataset.connReset), { icon: '' }, 'Standard-Symbol');
+    if (t.dataset.connVis) { const c = connList.find(x => x.key === t.dataset.connVis); return connCall('put', '/api/cables/connectors/' + encodeURIComponent(t.dataset.connVis), { hidden: !c.hidden }, c.hidden ? 'Eingeblendet' : 'Ausgeblendet'); }
+  });
+  async function delConn(c) {
+    if (!c) return false;
+    if (c.used) { showToast(`„${c.label}“ wird noch ${c.used}× verwendet (Kabel oder Adapter). Entferne diese zuerst oder blende den Anschluss aus.`, 'error'); return false; }
+    if (!await askConfirm(`„${c.label}“ wirklich löschen?${c.custom ? '' : '\n\nStandard-Anschlüsse lassen sich nicht zurückholen. Zum Aufräumen reicht auch Ausblenden.'}`)) return false;
+    return !!(await connCall('del', '/api/cables/connectors/' + encodeURIComponent(c.key), undefined, 'Gelöscht'));
+  }
+  loadConnIcons();
+  // ─── Material-Arten: wie die Anschlüsse verwaltbar ───
+  let matList = [];
+  async function loadMat() {
+    const box = document.getElementById('mat-kinds-list'); if (!box) return;
+    try { matList = await api.get('/api/cables/matkinds'); renderMat(); } catch (e) { box.innerHTML = '<div style="color:var(--text-muted);font-size:13px">Material-Arten konnten nicht geladen werden.</div>'; }
+  }
+  function renderMat() {
+    const box = document.getElementById('mat-kinds-list');
+    box.innerHTML = `<div class="conn-icons-list">${matList.map(c => `<div class="conn-icon-row${c.hidden ? ' is-hidden' : ''}">
+        <button type="button" class="conn-icon-btn" data-mat="${esc(c.key)}" title="Symbol und Name ändern">${catIcon(ICONS[c.icon] ? c.icon : 'box')}</button>
+        <span class="conn-icon-name">${esc(c.label)}${c.hidden ? '<small class="conn-tag">ausgeblendet</small>' : ''}${c.used ? `<small class="conn-tag">${c.used}× verwendet</small>` : ''}</span>
+        <button type="button" class="conn-act" data-mat-vis="${esc(c.key)}" title="${c.hidden ? 'Wieder einblenden' : 'Ausblenden'}" aria-label="${c.hidden ? 'Einblenden' : 'Ausblenden'}">${icon(c.hidden ? 'eyeoff' : 'eye')}</button></div>`).join('')}</div>`;
+  }
+  async function matCall(method, url, body, okMsg) {
+    try { const d = await api[method](url, body); matList = d.matkinds || matList; renderMat(); if (okMsg) showToast(okMsg, 'success'); return d; }
+    catch (e) { showToast(e.message || 'Speichern fehlgeschlagen.', 'error'); return null; }
+  }
+  function matDialog(key) {
+    const c = key ? matList.find(x => x.key === key) : null; let sel = c ? c.icon : 'box';
+    const { m, close } = overlayModal(`
+      <div class="modal-title">${c ? 'Material-Art bearbeiten' : 'Neue Material-Art'}</div>
+      <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="md-name" maxlength="30" placeholder="z. B. Gaffer-Tape oder Batterien" autocomplete="off" /></div>
+      <label class="form-label">Symbol</label>
+      <input type="search" class="form-input" id="md-q" placeholder="Symbol suchen" autocomplete="off" style="margin-bottom:10px" />
+      <div class="cat-icon-scroll" id="md-grid"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">${c ? '<button type="button" class="btn btn-ghost" id="md-del" style="margin-right:auto;color:var(--red-text, #dc2626)">Löschen</button>' : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="md-ok">Speichern</button></div>`);
+    m.querySelector('.modal').style.maxWidth = '560px';
+    if (c) m.querySelector('#md-name').value = c.label;
+    const grid = m.querySelector('#md-grid');
+    const draw = () => {
+      const q = m.querySelector('#md-q').value.trim().toLowerCase();
+      grid.innerHTML = CAT_ICON_GROUPS.map(g => {
+        const keys = g.keys.filter(k => ICONS[k] && (!q || (k + ' ' + (CAT_ICON_LABELS[k] || '') + ' ' + g.label).toLowerCase().includes(q)));
+        return keys.length ? `<div class="cat-icon-group">${esc(g.label)}</div><div class="cat-icon-grid">${keys.map(k => `<button type="button" class="cat-icon-opt${k === sel ? ' active' : ''}" data-pick="${esc(k)}" title="${esc(CAT_ICON_LABELS[k] || k)}" aria-label="${esc(CAT_ICON_LABELS[k] || k)}">${icon(k)}</button>`).join('')}</div>` : '';
+      }).join('') || '<div style="color:var(--text-muted);font-size:13px;padding:8px 0">Kein Symbol gefunden.</div>';
+    };
+    draw(); m.querySelector('#md-q').addEventListener('input', draw);
+    m.addEventListener('click', (e) => { const b = e.target.closest('[data-pick]'); if (b) { sel = b.dataset.pick; draw(); } });
+    const save = async () => {
+      const label = m.querySelector('#md-name').value.trim(); if (!label) return showToast('Bitte einen Namen eingeben.', 'error');
+      const d = c ? await matCall('put', '/api/cables/matkinds/' + encodeURIComponent(c.key), { label, icon: sel }, 'Gespeichert') : await matCall('post', '/api/cables/matkinds', { label, icon: sel }, 'Material-Art angelegt');
+      if (d) close();
+    };
+    m.querySelector('#md-ok').addEventListener('click', save);
+    const dl = m.querySelector('#md-del'); if (dl) dl.addEventListener('click', async () => { if (await delMat(c)) close(); });
+    const nm = m.querySelector('#md-name'); nm.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(); } }); setTimeout(() => nm.focus(), 120);
+  }
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-mat],[data-mat-vis],#mat-add'); if (!t) return;
+    if (t.id === 'mat-add') return matDialog('');
+    if (t.dataset.mat) return matDialog(t.dataset.mat);
+    if (t.dataset.matVis) { const c = matList.find(x => x.key === t.dataset.matVis); return matCall('put', '/api/cables/matkinds/' + encodeURIComponent(c.key), { hidden: !c.hidden }, c.hidden ? 'Eingeblendet' : 'Ausgeblendet'); }
+  });
+  async function delMat(c) {
+    if (!c) return false;
+    if (c.used) { showToast(`„${c.label}“ wird noch von ${c.used} Material${c.used === 1 ? '' : 'einträgen'} verwendet. Blende sie lieber aus.`, 'error'); return false; }
+    if (!await askConfirm(`Material-Art „${c.label}“ wirklich löschen?`)) return false;
+    return !!(await matCall('del', '/api/cables/matkinds/' + encodeURIComponent(c.key), undefined, 'Gelöscht'));
+  }
+  loadMat();
+  // ─── Dateien: privater Speicher je Nutzer ───
+  (async function loadQuotas() {
+    const sec = document.getElementById('fq-section'); if (!sec) return;
+    const gb = (b) => (b / 1073741824).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    try {
+      const d = await api.get('/api/files/quotas'); sec.hidden = false; document.getElementById('fq-def').textContent = gb(d.default_bytes) + ' GB';
+      document.getElementById('fq-list').innerHTML = d.users.map(u => `<div class="fl-qrow"><span class="q-n">${esc(u.name)}</span><span class="q-u">${u.used >= 1073741824 ? gb(u.used) + ' GB' : u.used >= 1048576 ? Math.round(u.used / 1048576) + ' MB' : Math.round(u.used / 1024) + ' KB'} belegt</span><label style="display:flex;align-items:center;gap:6px;font-size:13px">Limit <input class="form-input" data-q="${esc(u.id)}" inputmode="decimal" placeholder="${gb(d.default_bytes)}" value="${u.custom ? gb(u.limit).replace(/\./g, '') : ''}" aria-label="Limit in GB für ${esc(u.name)}" /> GB</label></div>`).join('');
+      document.getElementById('fq-list').addEventListener('change', async (e) => { const i = e.target.closest('[data-q]'); if (!i) return; try { await api.put('/api/files/quotas/' + encodeURIComponent(i.dataset.q), { gb: i.value.trim() === '' ? null : i.value.trim() }); showToast('Gespeichert', 'success'); } catch (er) { showToast(er.message, 'error'); } });
+    } catch (e) { /* kein Admin */ }
+  })();
+  let editingUserId = null;
+
+  async function loadAll() {
+    try {
+      const [users, cats, rl] = await Promise.all([api.get('/api/users'), api.get('/api/categories'), api.get('/api/roles')]);
+      allRoles = rl.roles; roleTabs = rl.tabs; renderRoles();
+      renderUsers(users);
+      renderCats(cats);
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  let allUsers = [];
+  let allRoles = [], roleTabs = [];
+
+  function renderUserRoles(selected, isAdmin) {
+    const adminBox = `<label class="check-row" style="font-size:14px;flex-basis:100%"><input type="checkbox" id="user-admin" ${isAdmin ? 'checked' : ''} onchange="syncAdminBox()" /><span><b>Admin</b> – voller Zugriff auf alles, inkl. Einstellungen</span></label>`;
+    document.getElementById('user-roles').innerHTML = adminBox + (allRoles.length ? allRoles.map(r =>
+      `<label class="check-row" style="font-size:14px"><input type="checkbox" value="${esc(r.id)}" ${selected.includes(r.id) ? 'checked' : ''} /><span>${esc(r.name)}</span></label>`).join('')
+      : '<span style="color:var(--text-muted);font-size:13px">Noch keine Rollen angelegt.</span>');
+    syncAdminBox();
+  }
+  // Admin hat ohnehin alles: die übrigen Rollen sind dann ausgegraut
+  function syncAdminBox() {
+    const a = document.getElementById('user-admin').checked;
+    document.querySelectorAll('#user-roles input[type=checkbox]:not(#user-admin)').forEach(i => { i.disabled = a; });
+  }
+
+  // ─── Rollen & Rechte (Matrix) ───
+  function renderRoles() {
+    const opt = (v, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${['keine', 'lesen', 'bearbeiten'][v]}</option>`;
+    document.getElementById('roles-matrix').innerHTML = allRoles.length ? allRoles.map((r, i) => `
+      <div class="card card-sm" style="flex:1 1 300px;max-width:100%">
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input class="form-input" data-rname="${i}" value="${esc(r.name)}" placeholder="Name der Rolle" aria-label="Rollenname" style="flex:1;min-width:0;font-weight:600" />
+          <button class="btn btn-ghost btn-sm" onclick="removeRole(${i})" title="Rolle löschen" aria-label="Rolle löschen">${icon('trash')}</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center">
+          ${roleTabs.map(t => `<span style="font-size:13.5px">${esc(t.label)}</span><select class="form-select" data-rperm="${i}:${esc(t.id)}" aria-label="${esc(t.label)}" style="min-width:128px">${[0, 1, 2].map(v => opt(v, r.perms[t.id] || 0)).join('')}</select>`).join('')}
+        </div>
+      </div>`).join('') : '<div style="font-size:13px;color:var(--text-muted)">Noch keine Rollen angelegt.</div>';
+  }
+  function collectRoles() {
+    document.querySelectorAll('[data-rname]').forEach(el => { allRoles[+el.dataset.rname].name = el.value.trim(); });
+    document.querySelectorAll('[data-rperm]').forEach(el => { const [i, t] = el.dataset.rperm.split(':'); allRoles[+i].perms[t] = +el.value; });
+  }
+  function addRole() {
+    collectRoles();
+    const perms = {}; roleTabs.forEach(t => { perms[t.id] = 0; });
+    allRoles.push({ id: null, name: '', perms });
+    renderRoles();
+    const last = document.querySelector(`[data-rname="${allRoles.length - 1}"]`); if (last) last.focus();
+  }
+  async function removeRole(i) {
+    collectRoles();
+    if (!await askConfirm(`Rolle „${allRoles[i].name || 'neu'}“ löschen? Nutzer verlieren die damit vergebenen Rechte.`)) return;
+    allRoles.splice(i, 1); renderRoles();
+  }
+  async function loadRoles() {
+    const d = await api.get('/api/roles');
+    allRoles = d.roles; roleTabs = d.tabs; renderRoles();
+  }
+  async function saveRoles() {
+    collectRoles();
+    try {
+      const d = await api.put('/api/roles', { roles: allRoles });
+      allRoles = d.roles; roleTabs = d.tabs; renderRoles();
+      showToast('Rollen & Rechte gespeichert', 'success');
+      loadAll();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  function renderUsers(users) {
+    allUsers = users;
+    document.getElementById('users-list').innerHTML = users.map(u => `
+      <div class="card card-sm user-card uc" style="--user-color:${esc(u.color)}">
+        <div class="uc-head">
+          ${renderAvatar(u, 44)}
+          <div class="uc-id">
+            <div class="uc-name">${esc(u.name)}</div>
+            <div class="uc-meta">${u.role === 'admin' ? 'Admin' : 'Nutzer'}${u.role !== 'admin' ? ' · ' + (((u.role_ids || []).map(id => (allRoles.find(r => r.id === id) || {}).name).filter(Boolean).join(', ')) || 'keine Rolle') : ''}${u.email ? ' · ' + esc(u.email) : ''}</div>
+          </div>
+        </div>
+        <div class="uc-status ${u.onboarding_state === 'done' && !u.onboarding_required ? 'ok' : 'todo'}"><span class="uc-dot"></span>${u.onboarding_required ? 'Einführung steht aus (Pflicht)' : u.onboarding_state === 'done' ? 'Einführung abgeschlossen' + (u.onboarding_done_at ? ' am ' + esc(formatDate(u.onboarding_done_at)) : '') : 'Einführung noch nicht gemacht'}</div>
+        <div class="uc-actions">
+          <button class="btn btn-secondary btn-sm" onclick="resetOnboarding(${jsStr(u.id)}, ${jsStr(u.name)})" title="Der Rundgang startet beim nächsten Öffnen erneut">${icon('refresh')} Einführung zurücksetzen</button>
+          <button class="btn btn-secondary btn-sm" onclick="changeUserPassword(${jsStr(u.id)}, ${jsStr(u.name)})">${icon('key')} Passwort</button>
+          <button class="btn btn-secondary btn-sm" onclick="openEditUser(${jsStr(u.id)})">${icon('edit')} Bearbeiten</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function resetOnboarding(id, name) {
+    if (!await askConfirm(`Einführung für ${name} zurücksetzen? Der Rundgang startet beim nächsten Öffnen erneut und muss komplett durchgeklickt werden.`)) return;
+    try { await api.post('/api/users/' + encodeURIComponent(id) + '/onboarding-reset', {}); showToast(`Einführung für ${name} zurückgesetzt`, 'success'); loadAll(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function saveUser(e) {
+    e.preventDefault();
+    try {
+      let savedUser;
+      const name = document.getElementById('user-name').value.trim();
+      const role = document.getElementById('user-admin').checked ? 'admin' : 'user';
+      const color = document.getElementById('user-color').value;
+      const password = document.getElementById('user-password').value;
+      const role_ids = [...document.querySelectorAll('#user-roles input:checked')].map(i => i.value);
+      const email = document.getElementById('user-email').value.trim(), last_name = document.getElementById('user-last').value.trim();
+
+      if (editingUserId) {
+        savedUser = await api.put('/api/users/' + editingUserId, {
+          name, last_name, role, color, role_ids, email, onboarding_required: document.getElementById('user-onboarding').checked
+        });
+      } else {
+        savedUser = await api.post('/api/users', {
+          name, last_name, role, color, role_ids, email, password: password || undefined, onboarding_required: document.getElementById('user-onboarding').checked
+        });
+      }
+
+      // Handle profile picture upload
+      const fileInput = document.getElementById('user-profile-pic');
+      if (fileInput.files && fileInput.files.length > 0) {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        const targetId = savedUser && savedUser.id ? savedUser.id : editingUserId;
+        try {
+          await api.upload('/api/users/' + targetId + '/avatar', formData);
+        } catch (upErr) {
+          showToast('Profilbild: ' + upErr.message, 'error');
+        }
+      }
+
+      closeUser();
+      showToast('Nutzer gespeichert', 'success');
+      loadAll();
+    } catch(err) { showToast(err.message, 'error'); }
+  }
+
+  async function changeUserPassword(userId, userName) {
+    const me = getCurrentUser() || {};
+    if (userId === me.userId) { openPasswordDialog(); return; }
+    const newPass = await askPrompt(`Neues Passwort für „${userName}“ (mindestens 8 Zeichen):`, '', { type: 'password' });
+    if (!newPass) return;
+    try {
+      await api.put(`/api/users/${userId}/password`, { password: newPass });
+      showToast(`Neues Passwort für ${userName} gespeichert`, 'success');
+    } catch(e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  // Locations / Lagerorte
+  async function loadLocations() {
+    try {
+      const locs = await api.get('/api/locations');
+      locCache = locs;
+      document.getElementById('locations-list').innerHTML = locs.length === 0
+        ? '<div style="font-size:13px;color:var(--text-muted)">Noch keine Lagerorte angelegt.</div>'
+        : locs.map(l => `
+          <div class="card card-sm user-card" style="--user-color:var(--accent)">
+            <div style="display:flex;align-items:center;gap:12px">
+              <span class="avatar-emoji" style="width:44px;height:44px;flex:none;background:var(--accent-soft, var(--fill));color:var(--accent)">${icon('pin')}</span>
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:600;font-size:15px;overflow-wrap:anywhere">${esc(l.name)}</div>
+                <div style="font-size:12px;color:var(--text-muted)">${l.item_count} Artikel${l.owner_name ? ' · ' + esc(l.owner_name) : ''}</div>
+              </div>
+              <button class="btn btn-secondary btn-sm btn-icon" onclick="locQr(${jsStr(l.id)}, ${jsStr(l.name)})" title="QR-Code für die Lager-Station" aria-label="QR-Code für die Lager-Station">${icon('scan')}</button>
+              <button class="btn btn-secondary btn-sm btn-icon" onclick="editLocation(${jsStr(l.id)})" title="Bearbeiten" aria-label="Bearbeiten">${icon('edit')}</button>
+              <button class="btn btn-secondary btn-sm btn-icon" style="color:var(--red-text)" onclick="deleteLocation(${jsStr(l.id)}, ${jsStr(l.name)}, ${Number(l.item_count) || 0})" title="Löschen" aria-label="Löschen">${icon('trash')}</button>
+            </div>
+          </div>
+        `).join('');
+    } catch(e) {
+      document.getElementById('locations-list').innerHTML = '<div style="font-size:12px;color:var(--text-muted)">Fehler beim Laden der Lagerorte</div>';
+    }
+  }
+
+  // QR-Code eines Lagers: öffnet beim Scannen die Lager-Station (Schnell-Ein-/Ausbuchen)
+  function locQr(id, name) {
+    const code = 'LOCATION-' + id;
+    const { m } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${esc(name)}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form" style="text-align:center">
+        <div class="qr-container" style="margin:0 auto"><img src="/api/qr/${encodeURIComponent(code)}" alt="QR-Code ${esc(name)}" /></div>
+        <p class="form-hint" style="margin:10px 0">Scannen öffnet die Lager-Station: anmelden, Ausbuchen oder Einbuchen wählen und Artikel hintereinander scannen.</p>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button class="btn btn-secondary btn-sm" data-print>${icon('printer')} Etikett drucken</button>
+          <a class="btn btn-secondary btn-sm" href="/station.html?loc=${encodeURIComponent(id)}">${icon('external')} Station öffnen</a>
+        </div>
+      </div>`);
+    m.querySelector('[data-print]').addEventListener('click', () => LabelPrinter.open([{ code, title: name, nr: '', sub: 'Lager-Station' }], { legacy: legacyLoc }));
+    function legacyLoc() {
+      const w = window.open('', '_blank'); if (!w) return;
+      w.document.write(`<html><head><title>Lager-QR – ${esc(name)}</title><style>body{font-family:sans-serif;text-align:center;padding:24px}.l{display:inline-block;border:3px solid #222;border-radius:16px;padding:20px 28px}img{width:260px;height:260px}h1{font-size:28px;margin:10px 0 2px}p{margin:0;color:#555;font-size:14px}</style></head><body><div class="l"><img src="/api/qr/${encodeURIComponent(code)}/png" /><h1>${esc(name)}</h1><p>Lager · Scannen zum Ein-/Ausbuchen</p></div><script>window.onload=()=>window.print()<\/script></body></html>`);
+    }
+  }
+
+  async function deleteLocation(id, name, itemCount) {
+    if (itemCount > 0) {
+      showToast(`Lagerort „${name}“ wird noch von ${itemCount} Artikel(n) verwendet und kann nicht gelöscht werden.`, 'error', 6000);
+      return;
+    }
+    if (!await askConfirm(`Lagerort „${name}“ wirklich löschen?`)) return;
+    try {
+      await api.del('/api/locations/' + id);
+      showToast(`Lagerort „${name}“ gelöscht`, 'success');
+      loadLocations();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  let editingLocId = null, locCache = [], locUsers = null;
+  async function fillLocOwners(current) {
+    const sel = document.getElementById('loc-owner');
+    try { locUsers = await api.get('/api/users'); } catch (e) { locUsers = locUsers || []; } // immer frisch laden, damit neu angelegte Benutzer auswählbar sind
+    sel.innerHTML = '<option value="">Niemand</option>' + locUsers.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+    sel.value = current || '';
+  }
+  async function openLocModal(title, name, owner) {
+    document.getElementById('loc-modal-title').textContent = title;
+    document.getElementById('loc-name').value = name;
+    await fillLocOwners(owner);
+    document.getElementById('loc-modal').classList.add('open');
+    document.getElementById('loc-name').focus();
+  }
+  function openAddLocation() { editingLocId = null; openLocModal('Lagerort hinzufügen', '', ''); }
+  function editLocation(id) {
+    const l = locCache.find(x => x.id === id); if (!l) return;
+    editingLocId = id; openLocModal('Lagerort bearbeiten', l.name, l.owner_user_id);
+  }
+  function closeLoc() { document.getElementById('loc-modal').classList.remove('open'); }
+  async function saveLoc(e) {
+    e.preventDefault();
+    const name = document.getElementById('loc-name').value.trim();
+    if (!name) return;
+    const owner_user_id = document.getElementById('loc-owner').value || null;
+    try {
+      if (editingLocId) await api.put('/api/locations/' + editingLocId, { name, owner_user_id });
+      else await api.post('/api/locations', { name, owner_user_id });
+      closeLoc();
+      showToast(editingLocId ? 'Lagerort gespeichert' : `Lagerort „${name}“ angelegt`, 'success');
+      loadLocations();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function renderCats(cats) {
+    catCache = cats;
+    const tops = catTops(cats);
+    const act = (c) => `<button class="btn btn-secondary btn-sm btn-icon" onclick="editCategory(${jsStr(c.id)})" title="Bearbeiten" aria-label="Bearbeiten">${icon('edit')}</button>
+      <button class="btn btn-secondary btn-sm btn-icon" style="color:var(--red-text)" onclick="deleteCategory(${jsStr(c.id)}, ${jsStr(c.name)})" title="Löschen" aria-label="Löschen">${icon('trash')}</button>`;
+    document.getElementById('categories-list').innerHTML = tops.length === 0
+      ? '<div style="font-size:13px;color:var(--text-muted)">Noch keine Kategorien angelegt.</div>'
+      : tops.map(c => { const kids = catKids(cats, c.id); return `
+        <div class="card card-sm user-card cat-tree" style="--user-color:${esc(c.color)}">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="avatar-emoji" style="width:44px;height:44px;flex:none;font-size:22px;color:${esc(c.color)};background:${esc(c.color)}26">${catIcon(c.icon)}</span>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:600;font-size:15px;overflow-wrap:anywhere">${esc(c.name)}</div>
+              <div style="font-size:12px;color:var(--text-muted)">${c.item_count} Artikel${kids.length ? ' · ' + kids.length + ' Unterkategorien' : ''}</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" onclick="openAddCategory(${jsStr(c.id)})">+ Unterkategorie</button>
+            ${act(c)}
+          </div>
+          ${kids.length ? `<div class="cat-subs">${kids.map(k => `
+            <div class="cat-sub-row">
+              <span class="cat-sub-ic" style="color:${esc(k.color || c.color)}">${catIcon(k.icon)}</span>
+              <span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(k.name)}</span>
+              <span style="font-size:12px;color:var(--text-muted)">${k.item_count}</span>
+              ${act(k)}
+            </div>`).join('')}</div>` : ''}
+        </div>`; }).join('');
+  }
+
+  async function deleteCategory(id, name) {
+    const kids = catKids(catCache, id).length;
+    if (!await askConfirm(kids ? `Kategorie „${name}“ mit allen ${kids} Unterkategorien wirklich löschen?` : `Kategorie „${name}“ wirklich löschen?`)) return;
+    try {
+      await api.del('/api/categories/' + id);
+      showToast(`Kategorie „${name}“ gelöscht`, 'success');
+      loadAll();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  // User modal
+  function openAddUser() {
+    editingUserId = null;
+    document.getElementById('user-modal-title').textContent = 'Nutzer hinzufügen';
+    document.getElementById('user-name').value = ''; document.getElementById('user-last').value = '';
+    renderUserRoles(allRoles.filter(r => r.name === 'Standard').map(r => r.id), false);
+    document.getElementById('user-email').value = '';
+    document.getElementById('user-color').value = '#6366f1';
+    document.getElementById('user-password-group').style.display = 'block';
+    document.getElementById('user-password').value = '';
+    document.getElementById('user-profile-pic').value = '';
+    document.getElementById('user-onboarding').checked = true;
+    document.getElementById('user-onboarding-hint').textContent = 'Beim ersten Öffnen startet der Rundgang und muss einmal komplett durchgeklickt werden.';
+    document.getElementById('user-delete-btn').style.display = 'none';
+    document.getElementById('user-modal').classList.add('open');
+  }
+
+  function openEditUser(id) {
+    const u = allUsers.find(x => x.id === id);
+    if (!u) return;
+    editingUserId = id;
+    document.getElementById('user-modal-title').textContent = 'Nutzer bearbeiten';
+    document.getElementById('user-name').value = u.name; document.getElementById('user-last').value = u.last_name || '';
+    renderUserRoles(u.role_ids || [], u.role === 'admin');
+    document.getElementById('user-email').value = u.email || '';
+    document.getElementById('user-color').value = u.color || '#6366f1';
+    document.getElementById('user-password-group').style.display = 'none';
+    document.getElementById('user-password').value = '';
+    document.getElementById('user-profile-pic').value = '';
+    document.getElementById('user-onboarding').checked = !!u.onboarding_required;
+    document.getElementById('user-onboarding-hint').textContent = (u.onboarding_state === 'done' ? `Abgeschlossen am ${formatDate(u.onboarding_done_at)}. ` : u.onboarding_state === 'skipped' ? 'Wurde bisher übersprungen. ' : 'Noch nicht gemacht. ') + 'Anhaken, damit der Rundgang beim nächsten Öffnen (erneut) verpflichtend startet.';
+    document.getElementById('user-delete-btn').style.display = 'inline-flex';
+    document.getElementById('user-modal').classList.add('open');
+  }
+
+  function closeUser() { document.getElementById('user-modal').classList.remove('open'); }
+
+  async function deleteUser() {
+    if (!editingUserId) return;
+    const u = allUsers.find(x => x.id === editingUserId);
+    const userName = u ? u.name : 'diesen Nutzer';
+    if (!await askConfirm(`Nutzer „${userName}“ wirklich löschen?\n\nSeine Ausleih-Historie und Vormerkungen werden ebenfalls entfernt.`)) return;
+    try {
+      await api.del('/api/users/' + editingUserId);
+      closeUser();
+      showToast('Nutzer gelöscht', 'success');
+      loadAll();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  // Category modal
+  let editingCatId = null, catCache = [];
+  function renderCatIconGrid() {
+    const cur = document.getElementById('cat-icon').value;
+    const q = (document.getElementById('cat-icon-search')?.value || '').trim().toLowerCase();
+    const btn = k => `<button type="button" class="cat-icon-opt ${k === cur ? 'active' : ''}" role="radio" aria-checked="${k === cur}" title="${esc(CAT_ICON_LABELS[k] || k)}" aria-label="${esc(CAT_ICON_LABELS[k] || k)}" onclick="pickCatIcon('${k}')">${icon(k)}</button>`;
+    const html = CAT_ICON_GROUPS.map(g => {
+      const keys = q ? g.keys.filter(k => ((CAT_ICON_LABELS[k] || '') + ' ' + k + ' ' + g.label).toLowerCase().includes(q)) : g.keys;
+      return keys.length ? `<div class="cat-icon-group">${esc(g.label)}</div><div class="cat-icon-grid">${keys.map(btn).join('')}</div>` : '';
+    }).join('');
+    document.getElementById('cat-icon-grid').innerHTML = html || '<div style="color:var(--text-muted);font-size:13px;padding:8px 0">Kein Symbol gefunden.</div>';
+  }
+  function pickCatIcon(k) { document.getElementById('cat-icon').value = k; renderCatIconGrid(); }
+  function fillCatParent(selfId, current) {
+    const sel = document.getElementById('cat-parent');
+    const hasKids = selfId && catKids(catCache, selfId).length > 0;
+    sel.innerHTML = '<option value="">Keine – ist selbst eine Hauptkategorie</option>' + catTops(catCache).filter(t => t.id !== selfId).map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+    sel.value = current || '';
+    sel.disabled = !!hasKids; // eine Kategorie mit Unterkategorien bleibt Hauptkategorie
+    sel.title = hasKids ? 'Hat selbst Unterkategorien' : '';
+    syncCatColor();
+  }
+  // Unterkategorien übernehmen die Farbe der Hauptkategorie – das Farbfeld entfällt dann
+  function syncCatColor() {
+    const p = catCache.find(c => c.id === document.getElementById('cat-parent').value);
+    document.getElementById('cat-color-group').style.display = p ? 'none' : '';
+    if (p && /^#[0-9a-f]{6}$/i.test(p.color)) document.getElementById('cat-color').value = p.color;
+  }
+  function openAddCategory(parentId) {
+    editingCatId = null;
+    const parent = parentId ? catCache.find(c => c.id === parentId) : null;
+    document.getElementById('cat-modal-title').textContent = parent ? `Unterkategorie zu „${parent.name}“` : 'Kategorie hinzufügen';
+    document.getElementById('cat-name').value = '';
+    document.getElementById('cat-icon').value = parent ? catIconKey(parent.icon) : 'box';
+    document.getElementById('cat-color').value = parent && /^#[0-9a-f]{6}$/i.test(parent.color) ? parent.color : '#6366f1';
+    fillCatParent(null, parentId || '');
+    document.getElementById('cat-icon-search').value = '';
+    renderCatIconGrid();
+    document.getElementById('cat-modal').classList.add('open');
+  }
+  function editCategory(id) {
+    const c = catCache.find(x => x.id === id); if (!c) return;
+    editingCatId = id;
+    document.getElementById('cat-modal-title').textContent = 'Kategorie bearbeiten';
+    fillCatParent(id, c.parent_id);
+    document.getElementById('cat-name').value = c.name;
+    document.getElementById('cat-icon').value = catIconKey(c.icon);
+    document.getElementById('cat-color').value = /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#6366f1';
+    document.getElementById('cat-icon-search').value = '';
+    renderCatIconGrid();
+    document.getElementById('cat-modal').classList.add('open');
+  }
+
+  function closeCat() { document.getElementById('cat-modal').classList.remove('open'); }
+
+  async function saveCat(e) {
+    e.preventDefault();
+    try {
+      const body = {
+        name: document.getElementById('cat-name').value,
+        icon: document.getElementById('cat-icon').value || 'box',
+        color: document.getElementById('cat-color').value,
+        parent_id: document.getElementById('cat-parent').value || null,
+      };
+      if (editingCatId) await api.put('/api/categories/' + editingCatId, body);
+      else await api.post('/api/categories', body);
+      closeCat();
+      showToast(editingCatId ? 'Kategorie gespeichert' : 'Kategorie angelegt', 'success');
+      loadAll();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  // System & Updates
+  async function loadSystemInfo() {
+    try {
+      const sys = await api.get('/api/system/info');
+      document.getElementById('system-version-badge').textContent = `v${sys.version}`;
+      document.getElementById('about-version').textContent = `Weiß, wo dein Equipment steckt. · Version ${sys.version}`;
+      const uptimeMin = Math.floor(sys.uptime / 60);
+      const uptime = uptimeMin >= 1440 ? `${Math.floor(uptimeMin / 1440)} Tage` : uptimeMin >= 60 ? `${Math.floor(uptimeMin / 60)} Std.` : `${uptimeMin} Min.`;
+      document.getElementById('system-info-text').textContent = `Node.js ${sys.nodeVersion} · ${sys.platform} · läuft seit ${uptime}`;
+    } catch(e) {
+      console.error('System Info Fehler:', e);
+    }
+  }
+
+  let selectedUpdateFile = null;
+
+  function setUpdateFile(file) {
+    const btn = document.getElementById('update-btn');
+    const label = document.getElementById('file-label');
+    if (file && !/\.zip$/i.test(file.name)) {
+      showToast('Bitte eine .zip-Datei auswählen.', 'error');
+      file = null;
+    }
+    selectedUpdateFile = file || null;
+    if (selectedUpdateFile) {
+      label.textContent = `${selectedUpdateFile.name} (${(selectedUpdateFile.size / 1024 / 1024).toFixed(2)} MB)`;
+      btn.disabled = false;
+    } else {
+      label.textContent = 'Update-ZIP hierher ziehen oder antippen';
+      btn.disabled = true;
+    }
+  }
+
+  function onFileSelected(input) {
+    setUpdateFile(input.files && input.files[0]);
+  }
+
+  // Echtes Drag & Drop für das Update-Feld
+  (function initDropzone() {
+    const zone = document.getElementById('update-dropzone');
+    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => {
+      e.preventDefault();
+      zone.classList.add('dragover');
+    }));
+    ['dragleave', 'dragend'].forEach(ev => zone.addEventListener(ev, () => zone.classList.remove('dragover')));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('dragover');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) setUpdateFile(file);
+    });
+    // Verhindert, dass der Browser eine danebengefallene Datei einfach öffnet
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => e.preventDefault());
+  })();
+
+  function setUpdateStatus(kind, text) {
+    const status = document.getElementById('update-status');
+    status.style.display = 'block';
+    status.className = 'notice ' + ({ info: 'notice-info', success: 'notice-success', error: 'notice-danger' }[kind] || 'notice-info');
+    status.textContent = text;
+  }
+
+  async function uploadUpdate(e) {
+    e.preventDefault();
+    const file = selectedUpdateFile;
+    if (!file) return;
+
+    const confirmed = await askConfirm(`Update einspielen?\n\nDatei: ${file.name}\nGröße: ${(file.size / 1024 / 1024).toFixed(2)} MB\n\nVorher wird automatisch eine Sicherung der Datenbank erstellt. Der Server startet danach kurz neu.`);
+    if (!confirmed) return;
+
+    const btn = document.getElementById('update-btn');
+    btn.disabled = true;
+    btn.textContent = 'Wird hochgeladen …';
+    setUpdateStatus('info', 'Update wird hochgeladen und geprüft …');
+
+    const formData = new FormData();
+    formData.append('updateFile', file);
+
+    try {
+      const data = await api.upload('/api/system/update', formData);
+      setUpdateStatus('success', `${data.message} Die Seite lädt automatisch neu.`);
+      setTimeout(waitForRestartAndReload, 1200);
+    } catch (err) {
+      setUpdateStatus('error', `Fehler: ${err.message}`);
+      btn.disabled = false;
+      btn.textContent = 'Update einspielen';
+    }
+  }
+
+  function waitForRestartAndReload() {
+    let attempts = 0;
+    const interval = setInterval(async () => {
+      attempts++;
+      try {
+        const res = await fetch('/api/system/ping', { cache: 'no-store' });
+        if (res.ok) {
+          clearInterval(interval);
+          setUpdateStatus('success', 'Server ist wieder online – Seite wird neu geladen …');
+          setTimeout(() => location.reload(), 800);
+          return;
+        }
+      } catch (e) { /* Server startet noch */ }
+      setUpdateStatus('info', `Warte auf den Neustart des Servers … (${attempts})`);
+      if (attempts > 180) {
+        clearInterval(interval);
+        setUpdateStatus('error', 'Der Server meldet sich nicht zurück. Bitte die Seite in einer Minute manuell neu laden.');
+      }
+    }, 1000);
+  }
+
+  async function loadSystemLogs() {
+    const container = document.getElementById('logs-container');
+    try {
+      const data = await api.get('/api/system/logs');
+      container.textContent = data.logs || 'Noch keine Log-Einträge vorhanden.';
+      container.scrollTop = container.scrollHeight;
+    } catch(e) {
+      container.textContent = 'Fehler beim Laden der Logs: ' + e.message;
+    }
+  }
+
+  async function clearSystemLogs() {
+    if (!await askConfirm('System-Logs wirklich leeren?')) return;
+    try {
+      await api.del('/api/system/logs');
+      showToast('Logs geleert', 'success');
+      loadSystemLogs();
+    } catch(e) {
+      showToast('Fehler beim Löschen', 'error');
+    }
+  }
+
+  // Backup & Restore
+  async function loadBackups() {
+    const list = document.getElementById('backups-list');
+    try {
+      const data = await api.get('/api/system/backups');
+      if (!data.backups || data.backups.length === 0) {
+        list.innerHTML = '<div style="font-size:12px;color:var(--text-muted)">Noch keine Sicherungen vorhanden.</div>';
+        return;
+      }
+      const kindOf = (f) => f.includes('auto-pre-update') ? 'vor Update' : f.includes('nightly') || f.includes('autonet') ? 'nächtlich' : f.includes('safety') ? 'vor Wiederherstellung' : f.includes('manual') ? 'manuell' : '';
+      list.innerHTML = data.backups.map(b => `
+        <div class="backup-row">
+          <div style="min-width:0">
+            <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${formatDateTime(b.mtime)}${kindOf(b.filename) ? ` <span class="badge badge-subtle">${kindOf(b.filename)}</span>` : ''}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(b.filename)} · ${(b.size / 1024).toFixed(1)} KB</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="downloadFile('/api/system/backup/download/' + encodeURIComponent(${jsStr(b.filename)}), ${jsStr(b.filename)})">Download</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="restoreNamedBackup(${jsStr(b.filename)})">Wiederherstellen</button>
+          </div>
+        </div>
+      `).join('');
+    } catch(e) {
+      list.innerHTML = '<div style="font-size:12px;color:var(--danger)">Fehler beim Laden der Backups</div>';
+    }
+  }
+
+  async function createManualBackup() {
+    try {
+      showToast('Sicherung wird erstellt …', 'info');
+      await api.post('/api/system/backup', {});
+      showToast('Sicherung erstellt', 'success');
+      loadBackups();
+    } catch(e) {
+      showToast('Backup fehlgeschlagen: ' + e.message, 'error');
+    }
+  }
+
+  async function restoreNamedBackup(filename) {
+    if (!await askConfirm(`Datenbank wirklich auf den Stand von „${filename}“ zurücksetzen?\n\nDer aktuelle Stand wird vorher automatisch gesichert.`)) return;
+    try {
+      showToast('Datenbank wird wiederhergestellt …', 'info');
+      const res = await api.post('/api/system/backup/restore', { filename });
+      showToast(res.message, 'success');
+      setTimeout(() => location.reload(), 1500);
+    } catch(e) {
+      showToast('Restore fehlgeschlagen: ' + e.message, 'error');
+    }
+  }
+
+  async function uploadRestoreFile(input) {
+    if (!input.files || input.files.length === 0) return;
+    const file = input.files[0];
+    if (!await askConfirm(`„${file.name}“ hochladen und als Datenbank wiederherstellen?\n\nDer aktuelle Stand wird vorher automatisch gesichert.`)) {
+      input.value = '';
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('backupFile', file);
+
+    try {
+      showToast('Sicherung wird hochgeladen und wiederhergestellt …', 'info');
+      const data = await api.upload('/api/system/backup/restore', formData);
+      showToast(data.message, 'success');
+      setTimeout(() => location.reload(), 1500);
+    } catch(e) {
+      showToast('Fehler: ' + e.message, 'error');
+      input.value = '';
+    }
+  }
+
+  async function loadNetworkSettings() {
+    try {
+      const s = await api.get('/api/system/settings');
+      document.getElementById('network-backup-path').value = s.network_backup_path || '';
+      fillRetention(s);
+      document.getElementById('specs-auto').checked = s.specs_auto_lookup !== false;
+      document.getElementById('specs-free').checked = s.specs_free_source !== false;
+      document.getElementById('specs-model').value = s.specs_model || 'claude-haiku-5-5';
+      const badge = document.getElementById('specs-key-badge');
+      badge.textContent = s.has_api_key ? `Websuche aktiv · Schlüssel ${s.api_key_hint}` : 'Nur kostenlose Datenbank';
+      badge.className = 'badge ' + (s.has_api_key ? 'badge-success' : 'badge-subtle');
+      document.getElementById('specs-key').placeholder = s.has_api_key ? `Gespeichert (${s.api_key_hint}) – neuen Schlüssel eingeben zum Ersetzen` : 'sk-ant-…';
+      document.getElementById('specs-key-remove').style.display = s.has_api_key ? 'inline-flex' : 'none';
+      promptDefault = s.specs_prompt_default || '';
+      document.getElementById('specs-prompt').value = s.specs_prompt || promptDefault;
+      document.getElementById('specs-prompt-fixed').textContent = s.specs_prompt_fixed || '';
+      renderPromptState();
+      fillOidc(s);
+      const sel = document.getElementById('idle-minutes');
+      sel.innerHTML = (s.idle_options || [0, 15, 30, 60]).map(n => `<option value="${n}">${n === 0 ? 'Nie (nicht empfohlen)' : n < 60 ? n + ' Minuten' : (n / 60) + (n === 60 ? ' Stunde' : ' Stunden')}</option>`).join('');
+      sel.value = String(s.security_idle_minutes);
+    } catch(e) {}
+  }
+
+  async function saveSpecsSettings() {
+    try {
+      await api.put('/api/system/settings', {
+        specs_auto_lookup: document.getElementById('specs-auto').checked,
+        specs_free_source: document.getElementById('specs-free').checked,
+        specs_model: document.getElementById('specs-model').value
+      });
+      showToast('Gespeichert', 'success');
+      loadSpecsStatus();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function saveApiKey() {
+    const input = document.getElementById('specs-key');
+    const key = input.value.trim();
+    if (!key) { showToast('Bitte einen Schlüssel eingeben.', 'error'); return; }
+    try {
+      await api.put('/api/system/settings', { anthropic_api_key: key });
+      input.value = '';
+      showToast('API-Schlüssel gespeichert', 'success');
+      loadNetworkSettings();
+      loadSpecsStatus();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function removeApiKey() {
+    if (!await askConfirm('API-Schlüssel entfernen? Danach wird nur noch die kostenlose Datenbank genutzt.')) return;
+    try {
+      await api.put('/api/system/settings', { anthropic_api_key: '' });
+      showToast('API-Schlüssel entfernt', 'success');
+      loadNetworkSettings();
+      loadSpecsStatus();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  let specsStatusTimer = null;
+  async function loadSpecsStatus() {
+    clearTimeout(specsStatusTimer);
+    try {
+      const st = await api.get('/api/specs/status');
+      const parts = [];
+      if (st.running || st.queued) parts.push(`<span class="loading-spinner" style="width:14px;height:14px;vertical-align:-2px"></span> Suche läuft – noch ${st.queued + (st.running ? 1 : 0)} in der Warteschlange`);
+      parts.push(`<strong>${st.missing}</strong> Artikel ohne Produktdaten`);
+      if (st.pending.length) parts.push(`<a class="link" href="/item-detail.html?id=${esc(st.pending[0].id)}#specs">${st.pending.length} Vorschläge warten auf Prüfung</a>`);
+      if (st.spentCents) parts.push(`bisher ca. ${(st.spentCents / 100).toFixed(2).replace('.', ',')} $ für die Websuche`);
+      document.getElementById('specs-status-text').innerHTML = parts.join(' · ');
+      const im = st.images || {};
+      const mb = (b) => (b / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 });
+      document.getElementById('images-status-text').innerHTML = im.compression
+        ? `Bilder: <strong>${im.files}</strong> Dateien, ${mb(im.bytes || 0)} MB · neue Bilder werden automatisch auf ${im.max_edge} px verkleinert (WebP)`
+        : `Bilder: ${im.files || 0} Dateien, ${mb(im.bytes || 0)} MB · <strong>Komprimierung nicht verfügbar</strong> (Paket „sharp“ fehlt – beim nächsten Update bzw. npm install wird es installiert)`;
+      document.getElementById('images-compress-btn').disabled = !im.compression;
+      const btn = document.getElementById('specs-backfill-btn');
+      btn.disabled = !st.missing || st.running;
+      const perItem = document.getElementById('specs-model').value === 'claude-sonnet-5-5' ? 0.15 : 0.04;
+      btn.dataset.estimate = st.hasApiKey ? (st.missing * perItem).toFixed(2).replace('.', ',') : '0';
+      btn.dataset.missing = st.missing;
+      btn.dataset.hasKey = st.hasApiKey ? '1' : '';
+      if (st.running || st.queued) specsStatusTimer = setTimeout(loadSpecsStatus, 4000);
+    } catch (e) {
+      document.getElementById('specs-status-text').textContent = 'Status nicht verfügbar';
+    }
+  }
+
+  async function compressImages() {
+    const btn = document.getElementById('images-compress-btn');
+    if (!await askConfirm('Alle vorhandenen Produktbilder auf höchstens 1600 px verkleinern?\n\nDas Format bleibt, nur zu große Bilder werden kleiner gespeichert. Das lässt sich nicht rückgängig machen (eine Sicherung davor ist sinnvoll).')) return;
+    btn.disabled = true;
+    try {
+      const r = await api.post('/api/specs/compress-images', {});
+      showToast(r.changed ? `${r.changed} Bilder verkleinert, ${(r.saved_bytes / 1048576).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB gespart` : 'Alle Bilder sind bereits klein genug', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+    loadSpecsStatus();
+  }
+
+  async function backfillSpecs() {
+    const btn = document.getElementById('specs-backfill-btn');
+    const msg = btn.dataset.hasKey
+      ? `Für ${btn.dataset.missing} Artikel Produktdaten suchen?\n\nKosten für die Websuche: höchstens ca. ${btn.dataset.estimate} $ (Artikel, die die kostenlose Datenbank findet, kosten nichts). Die Ergebnisse erscheinen als Vorschläge.`
+      : `Für ${btn.dataset.missing} Artikel in der kostenlosen Produktdatenbank suchen?\n\nOhne API-Schlüssel werden vor allem Geräte mit Barcode gefunden. Pro Tag sind etwa 100 Abfragen möglich.`;
+    if (!await askConfirm(msg)) return;
+    try {
+      const r = await api.post('/api/specs/backfill', {});
+      showToast(`${r.count} Artikel zur Suche eingereiht`, 'success');
+      loadSpecsStatus();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // Aufbewahrung der automatischen Sicherungen (lokal / Netzwerk)
+  function fillRetention(s) {
+    const days = (v) => (v === 0 ? 'unbegrenzt' : v >= 365 ? '1 Jahr' : v >= 60 ? `${Math.round(v / 30)} Monate` : v === 30 ? '1 Monat' : `${v} Tage`);
+    const fill = (id, opts, cur, fmt) => { document.getElementById(id).innerHTML = opts.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${fmt(v)}</option>`).join(''); };
+    fill('keep-local-days', s.keep_days_options, s.backup_local_days, days);
+    fill('keep-network-days', s.keep_days_options, s.backup_network_days, days);
+    fill('keep-local-max', s.keep_max_options, s.backup_local_max, v => (v === 0 ? 'unbegrenzt' : `${v} Sicherungen`));
+    fill('keep-network-max', s.keep_max_options, s.backup_network_max, v => (v === 0 ? 'unbegrenzt' : `${v} Sicherungen`));
+  }
+  async function saveRetention() {
+    try {
+      await api.put('/api/system/settings', {
+        backup_local_days: +document.getElementById('keep-local-days').value, backup_local_max: +document.getElementById('keep-local-max').value,
+        backup_network_days: +document.getElementById('keep-network-days').value, backup_network_max: +document.getElementById('keep-network-max').value
+      });
+      showToast('Aufbewahrung gespeichert', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function pruneBackupsNow() {
+    if (!await askConfirm('Alte automatische Sicherungen jetzt nach den eingestellten Regeln löschen?')) return;
+    try {
+      const r = await api.post('/api/system/backup/prune', {});
+      document.getElementById('prune-result').textContent = `Gelöscht: ${r.local} lokal, ${r.network} im Netzwerk · vorhanden: ${r.local_count} lokal, ${r.network_count} im Netzwerk`;
+      loadBackups && loadBackups();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function saveNetworkBackupPath() {
+    const val = document.getElementById('network-backup-path').value.trim();
+    try {
+      await api.put('/api/system/settings', { network_backup_path: val || null });
+      showToast('Netzwerkpfad gespeichert', 'success');
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function createNetworkBackupNow() {
+    try {
+      showToast('Netzwerk-Backup wird erstellt …', 'info');
+      const res = await api.post('/api/system/backup/network', {});
+      showToast(res.message, 'success');
+    } catch(e) { showToast('Fehler: ' + e.message, 'error'); }
+  }
+
+  // ─── KI: Verbindung prüfen & Rechercheauftrag ─────────────────────────────
+  let promptDefault = '';
+  async function testSpecsConnection() {
+    const btn = document.getElementById('specs-test-btn');
+    const box = document.getElementById('specs-test-result');
+    btn.disabled = true;
+    box.style.display = 'flex';
+    box.innerHTML = '<div class="list-row"><span class="loading-spinner" style="width:14px;height:14px"></span><span style="font-size:13px">Teste Verbindung …</span></div>';
+    try {
+      const r = await api.post('/api/specs/test', {
+        api_key: document.getElementById('specs-key').value.trim() || undefined,
+        model: document.getElementById('specs-model').value,
+        with_search: document.getElementById('specs-test-search').checked
+      });
+      box.innerHTML = r.steps.map(st => `
+        <div class="list-row">
+          <span class="list-row-icon" style="color:${st.ok === true ? 'var(--green-text)' : st.ok === false ? 'var(--red-text)' : 'var(--text-muted)'}">${icon(st.ok === true ? 'check' : st.ok === false ? 'x' : 'info')}</span>
+          <div class="list-row-main"><div class="list-row-title">${esc(st.label)}</div><div class="list-row-sub" style="white-space:normal">${esc(st.detail || '')}</div></div>
+        </div>`).join('');
+      showToast(r.ok ? 'Verbindung in Ordnung' : 'Bei der Verbindung gibt es ein Problem', r.ok ? 'success' : 'error');
+    } catch (e) {
+      box.innerHTML = `<div class="list-row"><span class="list-row-icon" style="color:var(--red-text)">${icon('x')}</span><div class="list-row-main"><div class="list-row-sub" style="white-space:normal">${esc(e.message)}</div></div></div>`;
+    }
+    btn.disabled = false;
+  }
+
+  function renderPromptState() {
+    const v = document.getElementById('specs-prompt').value.trim();
+    document.getElementById('specs-prompt-state').textContent = v === promptDefault.trim() ? 'Standard-Auftrag aktiv' : 'Eigener Auftrag';
+  }
+  async function saveSpecsPrompt() {
+    try {
+      const r = await api.put('/api/system/settings', { specs_prompt: document.getElementById('specs-prompt').value });
+      document.getElementById('specs-prompt').value = r.settings.specs_prompt || r.settings.specs_prompt_default;
+      renderPromptState();
+      showToast('Rechercheauftrag gespeichert – gilt ab der nächsten Suche', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function resetSpecsPrompt() {
+    if (!await askConfirm('Den Rechercheauftrag auf den Standard zurücksetzen?')) return;
+    document.getElementById('specs-prompt').value = promptDefault;
+    await saveSpecsPrompt();
+  }
+
+  // ─── Sicherheit ────────────────────────────────────────────────────────────
+  async function saveIdleMinutes() {
+    const v = Number(document.getElementById('idle-minutes').value);
+    try {
+      await api.put('/api/system/settings', { security_idle_minutes: v });
+      setIdleMinutes(v);
+      showToast(v ? `Automatische Abmeldung nach ${v} Minuten` : 'Automatische Abmeldung ausgeschaltet', v ? 'success' : 'warning');
+      loadSecurityChecks();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function loadSecurityChecks() {
+    const box = document.getElementById('security-checks');
+    try {
+      const r = await api.get('/api/system/security');
+      const bad = r.checks.filter(c => c.level === 'warn' || c.level === 'error').length;
+      const badge = document.getElementById('security-badge');
+      badge.textContent = bad ? `${bad} ${bad === 1 ? 'Hinweis' : 'Hinweise'}` : 'Alles in Ordnung';
+      badge.className = 'badge ' + (bad ? 'badge-warning' : 'badge-success');
+      box.innerHTML = r.checks.map(c => `
+        <div class="list-row">
+          <span class="list-row-icon" style="color:${c.level === 'ok' ? 'var(--green-text)' : c.level === 'info' ? 'var(--text-muted)' : c.level === 'error' ? 'var(--red-text)' : 'var(--orange-text)'}">${icon(c.level === 'ok' ? 'check' : c.level === 'info' ? 'info' : 'alert')}</span>
+          <div class="list-row-main"><div class="list-row-title" style="white-space:normal">${esc(c.title)}</div>${c.detail ? `<div class="list-row-sub" style="white-space:normal">${esc(c.detail)}</div>` : ''}</div>
+        </div>`).join('');
+    } catch (e) { box.innerHTML = `<div class="list-row"><div class="list-row-sub">${esc(e.message)}</div></div>`; }
+  }
+
+  // ─── Pocket ID ─────────────────────────────────────────────────────────────
+  function fillOidc(s) {
+    document.getElementById('oidc-enabled').checked = !!s.oidc_enabled;
+    document.getElementById('oidc-issuer').value = s.oidc_issuer || '';
+    document.getElementById('oidc-client').value = s.oidc_client_id || '';
+    document.getElementById('oidc-secret').value = '';
+    document.getElementById('oidc-secret').placeholder = s.has_oidc_secret ? 'gespeichert – leer lassen = unverändert' : 'leer lassen bei „Public Client“';
+    document.getElementById('oidc-label-in').value = s.oidc_label || '';
+    document.getElementById('oidc-public').value = s.oidc_public_url || '';
+    document.getElementById('oidc-callback').textContent = `${(s.oidc_public_url || location.origin).replace(/\/+$/, '')}/api/auth/oidc/callback`;
+  }
+  async function saveOidc() {
+    const v = (id) => document.getElementById(id).value.trim();
+    try {
+      const r = await api.put('/api/system/settings', { oidc_enabled: document.getElementById('oidc-enabled').checked, oidc_issuer: v('oidc-issuer'), oidc_client_id: v('oidc-client'), oidc_client_secret: v('oidc-secret'), oidc_label: v('oidc-label-in'), oidc_public_url: v('oidc-public') });
+      fillOidc(r.settings);
+      showToast('Pocket-ID-Einstellungen gespeichert', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function testOidc() {
+    const out = document.getElementById('oidc-test-result');
+    out.textContent = 'Prüfe …';
+    try {
+      const r = await api.post('/api/auth/oidc/test', { issuer: document.getElementById('oidc-issuer').value.trim() || undefined });
+      out.innerHTML = r.ok ? `<span style="color:var(--green-text)">✓ ${esc(r.issuer)} erreichbar · ${r.keys} Schlüssel${r.pkce ? ' · PKCE' : ''}</span>` : `<span style="color:var(--red-text)">${esc(r.error)}</span>`;
+    } catch (e) { out.textContent = e.message; }
+  }
+
+
+  async function logoutOthers() {
+    if (!await askConfirm('Alle anderen angemeldeten Geräte (auch die der anderen Nutzer) abmelden? Du selbst bleibst angemeldet.')) return;
+    try { const r = await api.post('/api/system/security/logout-others', {}); showToast(`${r.ended} ${r.ended === 1 ? 'Sitzung' : 'Sitzungen'} beendet`, 'success'); loadSecurityChecks(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  async function loadAllWithSys() {
+    await Promise.all([loadAll(), loadLocations(), loadSystemInfo(), loadBackups(), loadNetworkSettings()]);
+    loadSecurityChecks();
+    loadSpecsStatus();
+    loadSystemLogs();
+  }
+
+  // ─── Feedback & Roadmap (Tickets) ───
+  let fbItems = [], fbUsers = [], fbFilter = 'all';
+  const FB_PRIO = [[2, 'Hoch', '#ff453a'], [1, 'Mittel', '#ff9f0a'], [0, 'Niedrig', '#8e8e93']];
+  const FB_COLS = [['open', 'Geplant', 'clock', '#8e8e93'], ['progress', 'In Arbeit', 'wrench', '#0a84ff'], ['review', 'Zu prüfen', 'file', '#bf5af2'], ['talk', 'Rücksprache', 'user', '#ff9f0a'], ['done', 'Erledigt', 'check', '#30d158']];
+  const fbMe = () => { const u = getCurrentUser() || {}; return u.userId || u.id; };
+  const fbUser = id => fbUsers.find(u => u.id === id);
+  const fbPrio = p => FB_PRIO.find(x => x[0] === (p ?? 1)) || FB_PRIO[1];
+  const fbUserOpts = sel => '<option value="">Niemand</option>' + fbUsers.filter(u => u.role === 'admin' || u.id === sel).map(u => `<option value="${esc(u.id)}" ${u.id === sel ? 'selected' : ''}>${esc(u.name)}</option>`).join('');
+  function setFbFilter(f) { fbFilter = f; document.querySelectorAll('#fb-filter .chip').forEach(b => b.classList.toggle('active', b.dataset.f === f)); renderFeedback(); }
+  let fbQuery = '';
+  function fbCard(i) {
+    const [pv, plabel, pcolor] = fbPrio(i.priority), u = fbUser(i.assigned_to), n = (i.notes || []).length, im = (i.files || []).length;
+    return `<div class="rm-card${pv === 2 ? ' rm-hi' : ''}" role="button" tabindex="0" draggable="true" data-id="${esc(i.id)}" onclick="openFeedback(${jsStr(i.id)})" onkeydown="if(event.key==='Enter')openFeedback(${jsStr(i.id)})">
+      <div class="rm-top"><span class="rm-no">#${i.number || '–'}</span>${pv !== 1 ? `<span class="rm-prio" style="--pc:${pcolor}">${plabel}</span>` : ''}</div>
+      <div class="rm-title">${esc(i.text)}</div>
+      ${n || im || u ? `<div class="rm-foot">${n ? `<span class="rm-n" title="Kommentare">${icon('file')}${n}</span>` : ''}${im ? `<span class="rm-n" title="Bilder">${icon('image')}${im}</span>` : ''}<span class="rm-sp"></span>${u ? `<span class="rm-who" title="${esc(u.name)}"><span class="rm-av">${renderAvatar(u, 20)}</span>${esc(String(u.name || '').split(' ')[0])}</span>` : ''}</div>` : ''}
+    </div>`;
+  }
+  function renderFeedback() {
+    const q = fbQuery.trim().toLowerCase().replace(/^#/, '');
+    const vis = i => (fbFilter !== 'mine' || i.assigned_to === fbMe()) && (!q || String(i.text).toLowerCase().includes(q) || String(i.number || '') === q);
+    document.getElementById('fb-board').innerHTML = FB_COLS.map(([st, label, ic, color]) => {
+      const list = fbItems.filter(i => i.status === st && vis(i)).sort((a, b) => (b.priority ?? 1) - (a.priority ?? 1) || (b.number || 0) - (a.number || 0));
+      return `<div class="rm-col" data-st="${st}" style="--cc:${color}"><div class="rm-col-head"><span class="rm-col-ic">${icon(ic)}</span>${label}<span class="rm-col-n">${list.length}</span></div>
+        <div class="rm-col-body">${(st === 'done' && !fbAllDone ? list.slice(0, 4) : list).map(fbCard).join('') || '<div class="rm-empty">Nichts hier</div>'}${st === 'done' && list.length > 4 ? `<button type="button" class="btn btn-ghost btn-sm" onclick="fbAllDone=!fbAllDone;renderFeedback()">${fbAllDone ? 'Weniger anzeigen' : 'Alle ' + list.length + ' anzeigen'}</button>` : ''}</div></div>`;
+    }).join('');
+  }
+  // ─── Ideenwand ───
+  let ideaSort = 'votes';
+  const UP_ARROW = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  function setFbTab(t) {
+    document.querySelectorAll('#fb-tabs .chip').forEach(b => { const on = b.dataset.t === t; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+    document.getElementById('fb-pane-board').hidden = t !== 'board';
+    document.getElementById('fb-pane-ideas').hidden = t !== 'ideas';
+  }
+  function setIdeaSort(s) { ideaSort = s; document.querySelectorAll('#idea-sort .chip').forEach(b => b.classList.toggle('active', b.dataset.s === s)); renderIdeas(); }
+  function ideaCard(i) {
+    const voted = (i.votes || []).includes(fbMe()), n = (i.notes || []).length;
+    let h = 0; for (const ch of i.id) h = (h * 31 + ch.charCodeAt(0)) % 360; // feste Zettelfarbe je Idee
+    return `<div class="idea-card" style="--ih:${h}" role="button" tabindex="0" onclick="openFeedback(${jsStr(i.id)})" onkeydown="if(event.key==='Enter')openFeedback(${jsStr(i.id)})">
+      <div class="idea-title">${esc(i.text)}</div>
+      ${i.details ? `<div class="idea-details">${esc(i.details)}</div>` : ''}
+      <div class="idea-foot">
+        <button type="button" class="idea-vote ${voted ? 'on' : ''}" onclick="event.stopPropagation();voteIdea(${jsStr(i.id)})" aria-pressed="${voted}" aria-label="Stimme geben">${UP_ARROW}<b>${(i.votes || []).length}</b></button>
+        ${n ? `<span class="rm-n">${icon('file')}${n}</span>` : ''}
+        <span class="rm-sp"></span><span class="idea-by">${esc(i.created_by_name || '')}</span>
+      </div></div>`;
+  }
+  function renderIdeas() {
+    const list = fbItems.filter(i => i.status === 'idea').sort((a, b) => ideaSort === 'votes' ? (b.votes || []).length - (a.votes || []).length || String(b.created_at).localeCompare(String(a.created_at)) : String(b.created_at).localeCompare(String(a.created_at)));
+    document.getElementById('idea-wall').innerHTML = list.map(ideaCard).join('') || '<div class="empty-inline">Noch keine Ideen. Was soll TechWaWi irgendwann können?</div>';
+    document.getElementById('fb-count-ideas').textContent = list.length || '';
+    document.getElementById('fb-count-board').textContent = fbItems.filter(i => i.status !== 'idea' && i.status !== 'done').length || '';
+  }
+  async function addIdea(e) {
+    e.preventDefault();
+    const inp = document.getElementById('idea-text'); const text = inp.value.trim(); if (!text) return;
+    try { await api.post('/api/feedback', { text, idea: true }); inp.value = ''; showToast('Idee hängt an der Wand', 'success'); loadFeedback(); }
+    catch (err) { showToast(err.message, 'error'); }
+  }
+  async function voteIdea(id) {
+    const i = fbItems.find(x => x.id === id), me = fbMe(); if (!i) return;
+    const had = (i.votes || []).includes(me);
+    i.votes = had ? i.votes.filter(v => v !== me) : [...(i.votes || []), me]; renderIdeas(); // sofort sichtbar
+    try { await api.post('/api/feedback/' + encodeURIComponent(id) + '/vote', {}); }
+    catch (err) { showToast(err.message, 'error'); loadFeedback(); }
+  }
+  let fbAllDone = false, fbDragId = null;
+  (function fbDnd() {
+    const board = document.getElementById('fb-board');
+    board.addEventListener('dragstart', e => { const c = e.target.closest('.rm-card'); if (!c) return; fbDragId = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', fbDragId); });
+    board.addEventListener('dragend', () => { fbDragId = null; board.querySelectorAll('.dragging,.drop').forEach(x => x.classList.remove('dragging', 'drop')); });
+    board.addEventListener('dragover', e => { const col = e.target.closest('.rm-col'); if (!col || !fbDragId) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; board.querySelectorAll('.drop').forEach(x => x !== col && x.classList.remove('drop')); col.classList.add('drop'); });
+    board.addEventListener('drop', async e => {
+      const col = e.target.closest('.rm-col'); if (!col || !fbDragId) return; e.preventDefault();
+      const it = fbItems.find(x => x.id === fbDragId), st = col.dataset.st; fbDragId = null;
+      if (!it || it.status === st) { renderFeedback(); return; }
+      const old = it.status; it.status = st; renderFeedback();
+      try { await api.put('/api/feedback/' + encodeURIComponent(it.id), { status: st }); showToast('Verschoben nach „' + FB_COLS.find(c => c[0] === st)[1] + '“', 'success'); loadFeedback(); }
+      catch (err) { it.status = old; renderFeedback(); showToast(err.message, 'error'); }
+    });
+  })();
+  async function loadFeedback() {
+    try {
+      if (!fbUsers.length) { fbUsers = await api.get('/api/users'); }
+      fbItems = await api.get('/api/feedback'); renderFeedback(); renderIdeas();
+    } catch (e) { document.getElementById('fb-board').innerHTML = `<div class="empty-inline">${esc(e.message)}</div>`; }
+  }
+  function newTicket() {
+    fbStage = [];
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Neues Ticket</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form" id="fb-form">
+        <div class="form-group"><label class="form-label" for="fb-text">Titel</label><input class="form-input" id="fb-text" maxlength="500" placeholder="Was soll besser werden?" autocomplete="off" /></div>
+        <div class="form-group"><label class="form-label" for="fb-details">Beschreibung <span class="muted">(optional)</span></label><textarea class="form-textarea" id="fb-details" rows="3" placeholder="Details, Ablauf, Wunsch …"></textarea></div>
+        <div class="form-group"><span class="form-label" id="fb-prio-l">Priorität</span>
+          <div class="rm-seg" role="radiogroup" aria-labelledby="fb-prio-l" id="fb-prio">${FB_PRIO.slice().reverse().map(([v, l]) => `<button type="button" role="radio" data-v="${v}" aria-checked="${v === 1}" class="${v === 1 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="form-group"><label class="form-label" for="fb-assignee">Zuständig</label><select class="form-select" id="fb-assignee">${fbUserOpts('')}</select></div>
+        <div class="form-group"><span class="form-label">Bilder</span>
+          <div class="fb-attbar"><button type="button" class="btn btn-secondary btn-sm" id="fb-pic">Bild hinzufügen</button>
+          <span class="fb-shot"><button type="button" class="btn btn-secondary btn-sm" id="fb-shot">Screenshot</button><select class="form-select fb-delay" id="fb-delay" aria-label="Screenshot nach"></select></span>
+          <input type="file" id="fb-file" accept="image/*" multiple hidden /></div>
+          <div class="fb-stage" id="fb-stage" style="margin-top:8px"></div></div>
+        <div class="modal-footer"><button type="button" class="btn btn-ghost" data-close>Abbrechen</button><button type="submit" class="btn btn-primary" id="fb-go">Anlegen</button></div>
+      </form>`);
+    m.querySelector('.modal').style.maxWidth = '520px';
+    initStage(m, close);
+    setTimeout(() => { const t = m.querySelector('#fb-text'); t && t.focus(); }, 60);
+  }
+  // Bilder, die schon vor dem Anlegen gewählt wurden
+  let fbStage = [];
+  function paintStage() {
+    const el = document.getElementById('fb-stage'); if (!el) return;
+    el.innerHTML = fbStage.map((b, k) => `<span class="fb-th fb-th-s"><img src="${b._u || (b._u = URL.createObjectURL(b))}" alt="${esc(fbName(b))}" /><button type="button" class="fb-thx" data-fbs="${k}" aria-label="Bild entfernen" title="Entfernen">×</button></span>`).join('');
+  }
+  function initStage(m, close) {
+    const f = m.querySelector('#fb-form');
+    fbDelayOpts(m.querySelector('#fb-delay'));
+    const add = (l) => { fbImgs(l).forEach(b => fbStage.push(b)); paintStage(); };
+    m.querySelector('#fb-pic').addEventListener('click', () => m.querySelector('#fb-file').click());
+    m.querySelector('#fb-file').addEventListener('change', e => { add(e.target.files); e.target.value = ''; });
+    m.querySelector('#fb-shot').addEventListener('click', async () => { const b = await fbShot(+m.querySelector('#fb-delay').value); if (b) add([b]); });
+    m.querySelector('#fb-stage').addEventListener('click', e => { const x = e.target.closest('[data-fbs]'); if (x) { fbStage.splice(+x.dataset.fbs, 1); paintStage(); } });
+    m.querySelector('#fb-prio').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; m.querySelectorAll('#fb-prio button').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); });
+    m.addEventListener('paste', e => { const l = fbImgs(e.clipboardData && e.clipboardData.files); if (l.length) { e.preventDefault(); add(l); } });
+    f.addEventListener('submit', e => addFeedback(e, m, close));
+  }
+  async function addFeedback(e, m, close) {
+    e.preventDefault();
+    const inp = m.querySelector('#fb-text'); const text = inp.value.trim();
+    if (!text) { showToast('Bitte einen Titel eintragen.', 'error'); inp.focus(); return; }
+    const go = m.querySelector('#fb-go'); go.disabled = true;
+    try {
+      const on = m.querySelector('#fb-prio .on');
+      const r = await api.post('/api/feedback', { text, details: m.querySelector('#fb-details').value.trim(), priority: on ? +on.dataset.v : 1, assigned_to: m.querySelector('#fb-assignee').value || null });
+      let msg = 'Ticket angelegt'; const imgs = fbStage; fbStage = [];
+      if (imgs.length) { try { await fbSend(r.id, imgs); msg += ' mit ' + imgs.length + (imgs.length === 1 ? ' Bild' : ' Bildern'); } catch (err2) { showToast('Ticket angelegt, aber die Bilder konnten nicht angehängt werden: ' + err2.message + ' Du kannst sie im Ticket nachreichen.', 'error'); } }
+      close(); showToast(msg, 'success'); loadFeedback();
+    }
+    catch (err) { go.disabled = false; showToast(err.message, 'error'); }
+  }
+  // ─── Bilder und Screenshots an Tickets ───
+  const fbBlobs = new Map();
+  async function fbBlob(fid, thumb) {
+    const k = fid + (thumb ? 't' : '');
+    if (!fbBlobs.has(k)) fbBlobs.set(k, fetch('/api/feedback/files/' + encodeURIComponent(fid) + (thumb ? '?t=1' : ''), { headers: getAuthHeader() }).then(async r => { if (!r.ok) throw new Error('Bild nicht ladbar'); return URL.createObjectURL(await r.blob()); }).catch(e => { fbBlobs.delete(k); throw e; }));
+    return fbBlobs.get(k);
+  }
+  function fbHydrate(root) { root.querySelectorAll('img[data-fbf]:not([src])').forEach(im => fbBlob(im.dataset.fbf, im.dataset.t === '1').then(u => { im.src = u; }).catch(() => { im.alt = 'nicht ladbar'; })); }
+  async function fbSend(id, files) {
+    const fd = new FormData(); [...files].forEach((f, k) => fd.append('files', f, f.name || ('Bild-' + Date.now() + '-' + k + '.png')));
+    const r = await fetch('/api/feedback/' + encodeURIComponent(id) + '/files', { method: 'POST', headers: getAuthHeader(), body: fd });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Hochladen fehlgeschlagen'); return j;
+  }
+  const fbImgs = (list) => [...(list || [])].filter(f => f && /^image\//.test(f.type || ''));
+  const FB_DELAYS = [0, 3, 5, 10, 20];
+  function fbDelayOpts(sel) { let cur = 5; try { cur = +localStorage.getItem('fb_shot_delay'); if (!FB_DELAYS.includes(cur)) cur = 5; } catch (e) { } sel.innerHTML = FB_DELAYS.map(d => `<option value="${d}" ${d === cur ? 'selected' : ''}>${d ? 'nach ' + d + ' s' : 'sofort'}</option>`).join(''); sel.addEventListener('change', () => { try { localStorage.setItem('fb_shot_delay', sel.value); } catch (e) { } }); }
+  async function fbLightbox(fid, name) {
+    const o = document.createElement('div'); o.className = 'fb-lb'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Bild');
+    o.innerHTML = `<div class="fb-lb-bar"><a class="btn btn-secondary btn-sm" id="fb-lb-dl" download="${esc(name || 'Bild')}.png">Herunterladen</a><button type="button" class="btn btn-secondary btn-sm" id="fb-lb-x">Schließen</button></div><img alt="${esc(name || '')}" />`;
+    document.body.appendChild(o);
+    const kd = (e) => { if (e.key === 'Escape') { e.stopPropagation(); x(); } }, x = () => { document.removeEventListener('keydown', kd, true); o.remove(); };
+    document.addEventListener('keydown', kd, true); o.addEventListener('click', e => { if (e.target === o || e.target.id === 'fb-lb-x') x(); });
+    try { const u = await fbBlob(fid, false); o.querySelector('img').src = u; o.querySelector('#fb-lb-dl').href = u; } catch (e) { showToast(e.message, 'error'); x(); }
+  }
+  // Screenshot nach Wartezeit: Der Browser fragt einmal, was geteilt werden soll (Tab, Fenster oder Bildschirm). In der Wartezeit kannst du Dialoge öffnen oder wechseln.
+  async function fbShot(sec) {
+    const md = navigator.mediaDevices;
+    if (!window.isSecureContext || !md || !md.getDisplayMedia) {
+      const tls = await fetch('/api/tls/info').then(r => r.json()).catch(() => ({}));
+      if (!window.isSecureContext && tls.https_port) { if (await askConfirm('Screenshots gehen nur über die gesicherte Adresse (https). Jetzt dorthin wechseln? Die Zertifikatswarnung bestätigst du einmal.')) location.href = 'https://' + location.hostname + ':' + tls.https_port + location.pathname + location.hash; }
+      else showToast('Dieser Browser kann hier keinen Screenshot auslösen. Mach ihn am Gerät und füge ihn mit „Bild hinzufügen“ oder Strg+V ein.', 'error');
+      return null;
+    }
+    let stream; try { stream = await md.getDisplayMedia({ video: true, audio: false }); } catch (e) { if (e && e.name !== 'NotAllowedError' && e.name !== 'AbortError') showToast('Screenshot nicht möglich: ' + e.message, 'error'); return null; }
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream; await v.play().catch(() => { });
+    const hide = [...document.querySelectorAll('.modal-overlay')]; hide.forEach(o => { o.style.visibility = 'hidden'; });
+    let cancel = false; stream.getTracks().forEach(t => t.addEventListener('ended', () => { cancel = true; }));
+    const pill = document.createElement('div'); pill.className = 'fb-pill'; pill.innerHTML = '<span>Screenshot in <b id="fb-pill-n"></b> s</span><button type="button" class="btn btn-secondary btn-sm" id="fb-pill-x">Abbrechen</button>';
+    if (sec > 0) { document.body.appendChild(pill); pill.querySelector('#fb-pill-x').addEventListener('click', () => { cancel = true; }); }
+    for (let n = sec; n > 0 && !cancel; n--) { const el = pill.querySelector('#fb-pill-n'); if (el) el.textContent = n; await new Promise(r => setTimeout(r, 1000)); }
+    pill.remove(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 150))));
+    let blob = null;
+    if (!cancel) { const w = v.videoWidth, h = v.videoHeight; if (w && h) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(v, 0, 0, w, h); blob = await new Promise(r => c.toBlob(r, 'image/png')); if (blob) blob.name = 'Screenshot-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png'; } }
+    stream.getTracks().forEach(t => t.stop()); hide.forEach(o => { o.style.visibility = ''; });
+    if (!cancel && !blob) showToast('Kein Bild empfangen. Bitte noch einmal versuchen.', 'error');
+    return blob;
+  }
+  const fbName = (b) => b.name || 'Screenshot.png';
+  function openFeedback(id) {
+    const i = fbItems.find(x => x.id === id); if (!i) return;
+    const isAdmin = (getCurrentUser() || {}).role === 'admin';
+    const idea = i.status === 'idea';
+    const stCol = (FB_COLS.find(c => c[0] === i.status) || FB_COLS[0]);
+    const notes = i.notes || [];
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${idea ? 'Idee' : 'Ticket #' + (i.number || '–')}${idea ? '' : `<span class="tk-st" id="tk-st" style="--cc:${stCol[3]}">${esc(stCol[1])}</span>`}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="tk">
+        <div class="tk-main">
+          <form id="fbm-form" onsubmit="return false">
+            <input class="tk-title fbm-sv" id="fbm-title" maxlength="500" value="${esc(i.text)}" aria-label="Titel" placeholder="Titel" />
+            <textarea class="tk-desc fbm-sv" id="fbm-details" rows="4" aria-label="Beschreibung" placeholder="Beschreibung, Ablauf, Wunsch …">${esc(i.details || '')}</textarea>
+            <input type="hidden" class="fbm-sv" id="fbm-status" value="${esc(i.status)}" /><input type="hidden" class="fbm-sv" id="fbm-prio" value="${i.priority ?? 1}" />
+          </form>
+          <div class="tk-sec" id="fbm-att">
+            <div class="tk-h">Bilder <span class="muted" id="fbm-attn"></span></div>
+            <div class="fb-thumbs" id="fbm-thumbs"></div>
+            <div class="fb-attbar"><button type="button" class="btn btn-secondary btn-sm" id="fbm-add">Bild hinzufügen</button><span class="fb-shot"><button type="button" class="btn btn-secondary btn-sm" id="fbm-shot">Screenshot</button><select class="form-select fb-delay" id="fbm-delay" aria-label="Screenshot nach"></select></span><input type="file" id="fbm-file" accept="image/*" multiple hidden /></div>
+            <div class="tk-hint">Auch mit Strg+V einfügen oder hierher ziehen.</div>
+          </div>
+          <div class="tk-sec fbm-notes">
+            <div class="tk-h">Kommentare <span class="muted">${notes.length ? '(' + notes.length + ')' : ''}</span></div>
+            ${notes.map(n => `<div class="tk-note"><span class="tk-nav">${esc(String(n.author_name || '?').trim().charAt(0).toUpperCase())}</span><div class="tk-nb"><div class="tk-nh"><b>${esc(n.author_name || '–')}</b><span>${esc(formatDate(n.created_at))}</span>${isAdmin ? `<a href="#" class="link" data-delnote="${esc(n.id)}">löschen</a>` : ''}</div><div class="tk-nt">${esc(n.text)}</div></div></div>`).join('')}
+            <div class="tk-compose"><input class="form-input" id="fbm-note" maxlength="2000" placeholder="Kommentar schreiben …" /><button type="button" class="btn btn-primary" id="fbm-addnote">Senden</button></div>
+          </div>
+        </div>
+        <aside class="tk-side">
+          ${idea ? '' : `
+          <div class="tk-f"><div class="tk-h">Status</div><div class="tk-pills" id="tk-status">${FB_COLS.map(([s, l, ic, c]) => `<button type="button" class="${s === i.status ? 'on' : ''}" data-v="${s}" style="--cc:${c}"><i></i>${esc(l)}</button>`).join('')}</div></div>
+          <div class="tk-f"><div class="tk-h">Priorität</div><div class="rm-seg" id="tk-prio">${FB_PRIO.slice().reverse().map(([v, l]) => `<button type="button" class="${v === (i.priority ?? 1) ? 'on' : ''}" data-v="${v}">${esc(l)}</button>`).join('')}</div></div>
+          <div class="tk-f"><label class="tk-h" for="fbm-user">Zugewiesen an</label><select class="form-select fbm-sv" id="fbm-user">${fbUserOpts(i.assigned_to)}</select></div>`}
+          <div class="tk-meta">Angelegt von ${esc(i.created_by_name || '–')}<br>${esc(formatDate(i.created_at))}${i.done_at ? `<br>Erledigt von ${esc(i.done_by_name || '–')}<br>${esc(formatDate(i.done_at))}` : ''}</div>
+          <div class="tk-acts">${idea ? '<button type="button" class="btn btn-primary" id="fbm-promote">Zum Ticket machen</button>' : ''}${isAdmin ? '<button type="button" class="btn btn-ghost" style="color:var(--red-text)" id="fbm-del">Löschen</button>' : ''}</div>
+        </aside>
+      </div>`);
+    m.querySelector('.modal').style.maxWidth = '880px';
+    const saveFb = async (quiet) => {
+      const title = m.querySelector('#fbm-title').value.trim(); if (!title) { if (!quiet) showToast('Bitte einen Titel eintragen.', 'error'); return false; }
+      try {
+        await api.put('/api/feedback/' + encodeURIComponent(id), { text: title, details: m.querySelector('#fbm-details').value, ...(idea ? {} : { status: m.querySelector('#fbm-status').value, priority: +m.querySelector('#fbm-prio').value, assigned_to: m.querySelector('#fbm-user').value || null }) });
+        loadFeedback(); return true;
+      } catch (err) { showToast(err.message, 'error'); return false; }
+    };
+    m.querySelectorAll('.fbm-sv').forEach(el => el.addEventListener('change', () => saveFb(true)));
+    const pick = (box, hid, cb) => { const b = m.querySelector(box); if (!b) return; b.addEventListener('click', e => { const o = e.target.closest('button[data-v]'); if (!o) return; b.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === o)); m.querySelector(hid).value = o.dataset.v; if (cb) cb(o); saveFb(true); }); };
+    pick('#tk-status', '#fbm-status', o => { const c = FB_COLS.find(x => x[0] === o.dataset.v), t = m.querySelector('#tk-st'); if (t && c) { t.textContent = c[1]; t.style.setProperty('--cc', c[3]); } });
+    pick('#tk-prio', '#fbm-prio');
+    m.querySelector('#fbm-title').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+    const addNote = async () => {
+      const inp = m.querySelector('#fbm-note'); const text = inp.value.trim(); if (!text) return;
+      try { await saveFb(true); await api.post('/api/feedback/' + encodeURIComponent(id) + '/notes', { text }); close(); await loadFeedback(); openFeedback(id); }
+      catch (err) { showToast(err.message, 'error'); }
+    };
+    m.querySelector('#fbm-addnote').addEventListener('click', addNote);
+    m.querySelector('#fbm-note').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addNote(); } });
+    m.querySelectorAll('[data-delnote]').forEach(a => a.addEventListener('click', async e => { e.preventDefault(); try { await api.del('/api/feedback/' + encodeURIComponent(id) + '/notes/' + encodeURIComponent(a.dataset.delnote)); close(); await loadFeedback(); openFeedback(id); } catch (err) { showToast(err.message, 'error'); } }));
+    // Bilder
+    const cur = () => fbItems.find(x => x.id === id) || i;
+    const paintAtt = () => {
+      const fl = cur().files || [], me = (getCurrentUser() || {});
+      m.querySelector('#fbm-attn').textContent = fl.length ? '(' + fl.length + ')' : '';
+      m.querySelector('#fbm-thumbs').innerHTML = fl.map(f => `<div class="fb-th"><button type="button" class="fb-thb" data-fbo="${esc(f.id)}" title="${esc(f.name || 'Bild')} · ${esc(f.created_by_name || '')}"><img data-fbf="${esc(f.id)}" data-t="1" alt="${esc(f.name || 'Bild')}" /></button><button type="button" class="fb-thx" data-fbd="${esc(f.id)}" aria-label="Bild löschen" title="Löschen">×</button></div>`).join('');
+      fbHydrate(m);
+    };
+    const attUp = async (files) => {
+      const list = fbImgs(files); if (!list.length) { if (files && files.length) showToast('Das ist kein Bild.', 'error'); return; }
+      try { const r = await fbSend(id, list); await loadFeedback(); paintAtt(); showToast(r.added.length + (r.added.length === 1 ? ' Bild angehängt' : ' Bilder angehängt'), 'success'); }
+      catch (err) { showToast(err.message, 'error'); }
+    };
+    paintAtt(); fbDelayOpts(m.querySelector('#fbm-delay'));
+    m.querySelector('#fbm-add').addEventListener('click', () => m.querySelector('#fbm-file').click());
+    m.querySelector('#fbm-file').addEventListener('change', e => { attUp(e.target.files); e.target.value = ''; });
+    m.querySelector('#fbm-shot').addEventListener('click', async () => { const b = await fbShot(+m.querySelector('#fbm-delay').value); if (b) attUp([b]); });
+    m.querySelector('#fbm-thumbs').addEventListener('click', async e => {
+      const o = e.target.closest('[data-fbo]'), d = e.target.closest('[data-fbd]');
+      if (o) { const f = (cur().files || []).find(x => x.id === o.dataset.fbo); fbLightbox(o.dataset.fbo, f && f.name); }
+      else if (d) { if (!await askConfirm('Bild wirklich löschen?')) return; try { await api.del('/api/feedback/files/' + encodeURIComponent(d.dataset.fbd)); await loadFeedback(); paintAtt(); } catch (err) { showToast(err.message, 'error'); } }
+    });
+    m.addEventListener('paste', e => { const l = fbImgs(e.clipboardData && e.clipboardData.files); if (l.length) { e.preventDefault(); attUp(l); } });
+    m.addEventListener('dragover', e => { if ([...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files')) e.preventDefault(); });
+    m.addEventListener('drop', e => { const l = fbImgs(e.dataTransfer && e.dataTransfer.files); if (l.length) { e.preventDefault(); attUp(l); } });
+    const promo = m.querySelector('#fbm-promote');
+    if (promo) promo.addEventListener('click', async () => {
+      try { await api.put('/api/feedback/' + encodeURIComponent(id), { text: m.querySelector('#fbm-title').value.trim() || i.text, details: m.querySelector('#fbm-details').value, status: 'open' }); close(); showToast('Als Ticket in „Geplant“ angelegt', 'success'); await loadFeedback(); setFbTab('board'); }
+      catch (err) { showToast(err.message, 'error'); }
+    });
+    const del = m.querySelector('#fbm-del');
+    if (del) del.addEventListener('click', async () => { if (!await askConfirm(idea ? 'Idee wirklich löschen?' : 'Ticket wirklich löschen?')) return; try { await api.del('/api/feedback/' + encodeURIComponent(id)); close(); loadFeedback(); } catch (err) { showToast(err.message, 'error'); } });
+  }
+  loadFeedback();
+
+  loadAllWithSys();
+</script>
+</body>
+</html>

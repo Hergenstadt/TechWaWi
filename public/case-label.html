@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Tour-Label – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  [hidden] { display:none !important; }
+  .tl-wrap { display:grid; grid-template-columns:minmax(300px,380px) 1fr; gap:20px; align-items:start; }
+  .tl-ctl .form-group { margin-bottom:12px; } .tl-ctl h3 { margin:18px 0 8px; font-size:15px; } .tl-ctl h3:first-child { margin-top:0; }
+  .tl-seg { display:flex; gap:4px; background:var(--fill); padding:3px; border-radius:10px; }
+  .tl-seg button { flex:1; border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:13px; padding:7px 6px; border-radius:8px; cursor:pointer; white-space:nowrap; }
+  .tl-seg button.on { background:var(--surface); color:var(--text); font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.15); }
+  .tl-row { display:flex; gap:8px; align-items:center; } .tl-row > * { flex:1; min-width:0; }
+  .tl-prev { position:sticky; top:12px; background:repeating-conic-gradient(color-mix(in srgb, var(--fill) 55%, transparent) 0 25%, transparent 0 50%) 0 0/16px 16px; border-radius:14px; padding:22px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .tl-prev svg { max-width:100%; height:auto; box-shadow:0 4px 18px rgba(0,0,0,.25); }
+  .tl-act { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  @media (max-width:860px) { .tl-wrap { grid-template-columns:1fr; } .tl-prev { position:static; } }
+</style>
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="breadcrumb">
+      <a href="/cases.html" id="bc-back" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/cases.html" data-up>Cases</a>
+      <span class="breadcrumb-sep">›</span>
+      <a href="/cases.html" id="bc-case" data-up>Case</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current">Tour-Label</span>
+    </div>
+    <div class="topbar"><div><h1 class="page-title">Tour-Label</h1><p class="page-subtitle">Dauerhafte Beschriftung für das Case – Inhalt kommt aus dem Case. Für Stickerfolie und Schneidplotter.</p></div></div>
+    <div class="tl-wrap" id="root"><div class="loading-overlay"><div class="loading-spinner"></div></div></div>
+  </main>
+</div>
+<script src="/js/brand.js"></script>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('cases');
+  const cid = new URLSearchParams(location.search).get('id'), $ = id => document.getElementById(id);
+  const SIZES = { s: [120, 86], m: [177, 127], l: [250, 180] };
+  const DEF = { size: 'm', w: 177, h: 127, orient: 'land', title: '', sub: '', linesMode: 'auto', lines: '', cols: 0, footer: '', bg: '', fg: '', bar: 'left', accent: '', radius: 4, border: 0.6, qr: true, codeText: false, logo: true };
+  let LOGO = null, C = null, cfg = { ...DEF }, autoLines = '', saveT = null;
+  const x = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const f = n => +n.toFixed(2);
+  const FONT = 'Arial, Helvetica, sans-serif';
+  const cv = document.createElement('canvas').getContext('2d');
+  const tw = (t, bold) => { cv.font = `${bold ? 700 : 400} 100px ${FONT}`; return cv.measureText(t).width / 100; }; // Breite bei Schriftgröße 1
+
+  const dims = () => { let w, h; if (cfg.size === 'c') { w = cfg.w; h = cfg.h; } else { [w, h] = SIZES[cfg.size]; if (cfg.orient === 'port') [w, h] = [h, w]; } return [Math.min(500, Math.max(30, +w || 177)), Math.min(500, Math.max(30, +h || 127))]; };
+  function buildAuto() {
+    const m = new Map(), add = (n, q) => { n = String(n || '').trim(); if (n) m.set(n, (m.get(n) || 0) + (q || 1)); };
+    (C.items || []).forEach(i => add(i.name, 1)); (C.parts || []).forEach(p => add(p.name, p.qty || 1));
+    return [...m].sort((a, b) => a[0].localeCompare(b[0], 'de')).map(([n, q]) => (q > 1 ? q + '× ' : '') + n).join('\n');
+  }
+  const wrap2 = (t, bold) => { const w = t.split(/\s+/); if (w.length < 2) return [t]; let best = null; for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(tw(a, bold), tw(b, bold)); if (!best || m < best.m) best = { m, l: [a, b] }; } return best.l; };
+
+  const rgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&'); const n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+  const lum = h => { const [r, g, b] = rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+  const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v * (1 - t) + B[i] * t).toString(16).padStart(2, '0')).join(''); };
+  function layout() {
+    const [W, H] = dims(), bg = cfg.bg || '#ffffff', fg = cfg.fg || '#111111', mu = mix(fg, bg, 0.35), dark = lum(bg) < 0.45;
+    const acc = cfg.accent || C.color || '#6366f1', r = Math.min(Math.max(0, +cfg.radius || 0), W / 2, H / 2), bd = Math.max(0, +cfg.border || 0);
+    const p = Math.max(3, Math.min(W, H) * 0.05), barW = cfg.bar === 'none' ? 0 : Math.max(2, Math.min(8, Math.min(W, H) * 0.045));
+    const x0 = p + (cfg.bar === 'left' ? barW : 0), y0 = p + (cfg.bar === 'top' ? barW : 0), x1 = W - p, y1 = H - p;
+    let o = `<rect x="${f(bd / 2)}" y="${f(bd / 2)}" width="${f(W - bd)}" height="${f(H - bd)}" rx="${f(r)}" fill="${bg}"${bd ? ` stroke="${fg}" stroke-width="${f(bd)}"` : ''}/>`;
+    // Farbbalken (innerhalb der Rundung abgeschnitten)
+    if (barW) { o = `<defs><clipPath id="cl"><rect width="${W}" height="${H}" rx="${f(r)}"/></clipPath></defs>` + o + `<g clip-path="url(#cl)"><rect x="0" y="0" width="${cfg.bar === 'left' ? f(barW) : W}" height="${cfg.bar === 'top' ? f(barW) : H}" fill="${x(acc)}"/></g>`; }
+    const T = (s, px, py, fs, o2 = {}) => `<text x="${f(px)}" y="${f(py)}" font-family="${FONT}" font-size="${f(fs)}" font-weight="${o2.b ? 700 : 400}" fill="${o2.c || fg}"${o2.a ? ` text-anchor="${o2.a}"` : ''}>${x(s)}</text>`;
+    const AW = x1 - x0, AH = y1 - y0;
+    const qrS = cfg.qr ? Math.min(AH * 0.34, AW * 0.3) : 0, ct = cfg.qr && cfg.codeText ? qrS * 0.13 : 0, gap = p * 0.6;
+    const hw = AW - (qrS ? qrS + gap : 0), title = (cfg.title || C.name || '').trim() || 'Case', sub = (cfg.sub != null && cfg.sub !== '' ? cfg.sub : (C.description || '')).trim();
+    // Titel
+    const maxFs = Math.min(qrS ? qrS * 0.5 : AH * 0.2, 30);
+    let fs1 = Math.min(maxFs, hw / tw(title, true)), tl = [title], tfs = fs1;
+    if (fs1 < maxFs * 0.62) { const l2 = wrap2(title, true), fs2 = Math.min(maxFs * 0.8, hw / Math.max(...l2.map(s => tw(s, true)))); if (l2.length === 2 && fs2 > fs1) { tl = l2; tfs = fs2; } }
+    let y = y0; const tBlock = tl.length * tfs * 1.12;
+    tl.forEach((s, i) => { o += T(s, x0, y + tfs * (0.85 + i * 1.12), tfs, { b: 1 }); });
+    y += tBlock;
+    let sfs = 0;
+    if (sub) { sfs = Math.min(tfs * 0.42, 6, hw / tw(sub)); sfs = Math.max(sfs, 1.8); y += sfs * 0.25; o += T(sub, x0, y + sfs * 0.85, sfs, { c: mu }); y += sfs * 1.2; }
+    const headH = Math.max(y - y0, qrS + ct);
+    if (qrS) {
+      const qx = x1 - qrS, m = C._qr, mod = qrS / (m.size + 4);
+      o += `<rect x="${f(qx)}" y="${f(y0)}" width="${f(qrS)}" height="${f(qrS)}" rx="${f(qrS * 0.03)}" fill="${cfg.qrInv ? bg : '#fff'}"/>`;
+      let d = ''; for (let ry = 0; ry < m.size; ry++) { let rx = 0; while (rx < m.size) { if (m.data[ry * m.size + rx] === '1') { let e = rx; while (e < m.size && m.data[ry * m.size + e] === '1') e++; d += `M${f(qx + (rx + 2) * mod)} ${f(y0 + (ry + 2) * mod)}h${f((e - rx) * mod)}v${f(mod)}h${f(-(e - rx) * mod)}z`; rx = e; } else rx++; } }
+      o += `<path d="${d}" fill="${cfg.qrInv ? '#fff' : '#111'}"/>`;
+      if (ct) { const cfs = Math.min(ct * 0.85, qrS / tw(C.qr_code, true) , 4); o += T(C.qr_code, qx + qrS / 2, y0 + qrS + ct * 0.85, cfs, { a: 'middle', c: mu, b: 1 }); }
+    }
+    // Trennlinie
+    const dy = y0 + headH + gap * 0.7; o += `<rect x="${f(x0)}" y="${f(dy)}" width="${f(AW)}" height="${f(Math.max(0.4, Math.min(W, H) * 0.004))}" fill="${x(acc)}"/>`;
+    // Fußzeile
+    let fh = 0, lw = 0; const foot = (cfg.footer || '').trim();
+    if (cfg.logo && LOGO) { const lh = Math.min(AH * 0.13, 18), pad = dark ? lh * 0.08 : 0; lw = Math.min(lh * LOGO.r, AW * 0.4); const lh2 = lw / LOGO.r; fh = lh2 + pad * 2;
+      if (dark) o += `<rect x="${f(x1 - lw - pad * 2)}" y="${f(y1 - fh)}" width="${f(lw + pad * 2)}" height="${f(fh)}" rx="${f(fh * 0.12)}" fill="#fff"/>`;
+      o += `<image x="${f(x1 - lw - pad)}" y="${f(y1 - fh + pad)}" width="${f(lw)}" height="${f(lh2)}" href="${LOGO.url}" preserveAspectRatio="xMidYMid meet"/>`; lw += pad * 2 + gap; }
+    // Marke einfarbig klein in der Ecke unten links (Branding-Guide: Etiketten tragen die einfarbige Marke)
+    let bw = 0; const bh = Math.max(2.2, Math.min(3.4, AH * 0.07));
+    if (window.TWBrand && cfg.brand !== false) { bw = TWBrand.width(bh) + gap; fh = Math.max(fh, bh); o += TWBrand.svg(x0, y1 - bh, bh, { mono: true, color: fg }); }
+    if (foot) { const ffs = Math.max(1.8, Math.min(4.2, (AW - lw - bw) / tw(foot))); fh = Math.max(fh, ffs * 1.3); o += T(foot, x0 + bw, y1 - (fh > ffs * 1.3 ? (fh - ffs * 1.3) / 2 : 0) - ffs * 0.25, ffs, { c: mu }); }
+    // Inhalt
+    const lines = (cfg.linesMode === 'custom' ? cfg.lines : autoLines).split('\n').map(s => s.trim()).filter(Boolean);
+    const top = dy + gap, ah = y1 - (fh ? fh + gap * 0.6 : 0) - top, LH = 1.28, cg = p;
+    const w1 = lines.map(s => tw(s)), opts = cfg.cols ? [cfg.cols] : [1, 2, 3, 4];
+    let pick = null;
+    for (let fs = Math.min(16, ah); fs >= 2.2 && !pick; fs -= 0.25) for (const n of opts) {
+      const cw = (AW - (n - 1) * cg) / n, rows = Math.ceil(lines.length / n);
+      if (rows * fs * LH <= ah && w1.every(w => w * fs <= cw)) { pick = { fs, n, cw }; break; }
+    }
+    let shown = lines, extra = 0;
+    if (!pick) { // passt nicht: kleinste Schrift, Rest abschneiden
+      const fs = 2.2, n = cfg.cols || Math.min(4, Math.max(1, Math.ceil(lines.length * fs * LH / Math.max(ah, 1)))), cw = (AW - (n - 1) * cg) / n, cap = Math.max(1, Math.floor(ah / (fs * LH))) * n;
+      pick = { fs, n, cw };
+      if (lines.length > cap) { extra = lines.length - cap + 1; shown = lines.slice(0, cap - 1); }
+      shown = shown.map(s => { let t = s; while (t.length > 1 && tw(t) * fs > cw) t = t.slice(0, -1); return t === s ? s : t.trim() + '…'; });
+      if (extra) shown.push('… +' + extra + ' weitere');
+    }
+    const rows = Math.ceil(shown.length / pick.n);
+    shown.forEach((s, i) => { const col = Math.floor(i / rows), row = i % rows; o += T(s, x0 + col * (pick.cw + cg), top + row * pick.fs * LH + pick.fs * 0.9, pick.fs); });
+    const info = lines.length ? `${lines.length} Zeilen · Schrift ${f(pick.fs)} mm · ${pick.n} Spalte${pick.n > 1 ? 'n' : ''}${extra ? ' · ⚠ nicht alles passt – größer wählen' : ''}` : 'Keine Inhaltszeilen';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${o}</svg>`;
+    return { svg, W, H, r, info };
+  }
+  const cutSvg = () => { const [W, H] = dims(), r = Math.min(Math.max(0, +cfg.radius || 0), W / 2, H / 2);
+    const d = r <= 0 ? `M0 0H${W}V${H}H0Z` : `M${f(r)} 0H${f(W - r)}A${f(r)} ${f(r)} 0 0 1 ${W} ${f(r)}V${f(H - r)}A${f(r)} ${f(r)} 0 0 1 ${f(W - r)} ${H}H${f(r)}A${f(r)} ${f(r)} 0 0 1 0 ${f(H - r)}V${f(r)}A${f(r)} ${f(r)} 0 0 1 ${f(r)} 0Z`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}"><path d="${d}" fill="none" stroke="#ff0000" stroke-width="0.1"/></svg>`; };
+
+  function draw() { const L = layout(); $('pv').innerHTML = L.svg; $('pinfo').textContent = `${L.W} × ${L.H} mm · ${L.info}`; }
+  function save() { clearTimeout(saveT); $('st').textContent = ''; saveT = setTimeout(async () => { try { await api.put(`/api/cases/${encodeURIComponent(cid)}/label`, { cfg }); $('st').textContent = 'Gespeichert'; } catch (e) { $('st').textContent = 'Nicht gespeichert'; } }, 600); }
+  const set = (k, v, rerender) => { cfg[k] = v; if (rerender) ui(); draw(); save(); };
+  const seg = (k, opts) => `<div class="tl-seg">${opts.map(([v, t]) => `<button type="button" class="${cfg[k] === v ? 'on' : ''}" onclick="set('${k}', ${typeof v === 'string' ? `'${v}'` : v}, true)">${t}</button>`).join('')}</div>`;
+  const dl = async (art, ext, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = await exportName({ scope: 'case:' + cid, ctx: 'Case ' + (C.name || ''), art, ext }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  function exportPng() { const L = layout(), px = n => Math.round(n / 25.4 * 300), img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = px(L.W); c.height = px(L.H); const g = c.getContext('2d'); g.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => dl('Tour-Label', 'png', b), 'image/png'); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(L.svg); }
+  const exportSvg = () => dl('Tour-Label', 'svg', new Blob(['<?xml version="1.0" encoding="UTF-8"?>\n' + layout().svg], { type: 'image/svg+xml' }));
+  function printIt() { const L = layout(), w = window.open('', '_blank'); if (!w) return showToast('Pop-up blockiert', 'error');
+    w.document.write(`<!doctype html><title>${x(C.name)} – Tour-Label</title><style>@page{size:${L.W}mm ${L.H}mm;margin:0}html,body{margin:0}svg{display:block}</style>${L.svg}<script>onload=()=>setTimeout(()=>print(),200)<\/script>`); w.document.close(); }
+
+  function ui() {
+    $('ctl').innerHTML = `
+      <h3>Größe</h3>
+      <div class="form-group">${seg('size', [['s', 'Klein'], ['m', 'Standard'], ['l', 'Groß'], ['c', 'Eigene']])}</div>
+      ${cfg.size === 'c' ? `<div class="form-group tl-row"><input class="form-input" type="number" min="30" max="500" value="${cfg.w}" onchange="set('w', +this.value)"><span style="flex:none">×</span><input class="form-input" type="number" min="30" max="500" value="${cfg.h}" onchange="set('h', +this.value)"><span style="flex:none;color:var(--text-muted)">mm</span></div>` : `<div class="form-group">${seg('orient', [['land', 'Quer'], ['port', 'Hoch']])}<div class="form-hint">Standard = 177 × 127 mm (wie das Adam-Hall-Tour-Label).</div></div>`}
+      <h3>Texte</h3>
+      <div class="form-group"><label class="form-label">Titel</label><input class="form-input" value="${x(cfg.title)}" placeholder="${x(C.name)}" oninput="set('title', this.value)"></div>
+      <div class="form-group"><label class="form-label">Untertitel</label><input class="form-input" value="${x(cfg.sub)}" placeholder="${x(C.description || '')}" oninput="set('sub', this.value)"></div>
+      <div class="form-group"><label class="form-label">Inhalt <span style="font-weight:400;color:var(--text-muted)">– eine Zeile pro Eintrag</span></label>
+        <textarea class="form-input" id="lines" rows="9" oninput="cfg.linesMode='custom'; cfg.lines=this.value; draw(); save(); $('reset').hidden=false">${x(cfg.linesMode === 'custom' ? cfg.lines : autoLines)}</textarea>
+        <button class="btn btn-ghost btn-sm" id="reset" ${cfg.linesMode === 'custom' ? '' : 'hidden'} onclick="cfg.linesMode='auto'; cfg.lines=''; ui(); draw(); save()">Neu aus dem Case übernehmen</button></div>
+      <div class="form-group"><label class="form-label">Spalten</label>${seg('cols', [[0, 'Auto'], [1, '1'], [2, '2'], [3, '3']])}</div>
+      <div class="form-group"><label class="form-label">Fußzeile</label><input class="form-input" value="${x(cfg.footer)}" placeholder="z. B. Eigentum Firma XY · Tel. 0123 456" oninput="set('footer', this.value)"></div>
+      <h3>Aussehen</h3>
+      <div class="form-group tl-row"><button type="button" class="btn btn-secondary btn-sm" onclick="cfg.bg='#ffffff'; cfg.fg='#111111'; ui(); draw(); save()">Hell</button><button type="button" class="btn btn-secondary btn-sm" onclick="cfg.bg='#111111'; cfg.fg='#ffffff'; ui(); draw(); save()">Dunkel</button>
+        <label class="form-hint" style="margin:0;flex:none">Hintergrund</label><input type="color" style="flex:none;width:46px;height:34px" value="${x(cfg.bg || '#ffffff')}" oninput="set('bg', this.value)">
+        <label class="form-hint" style="margin:0;flex:none">Text</label><input type="color" style="flex:none;width:46px;height:34px" value="${x(cfg.fg || '#111111')}" oninput="set('fg', this.value)"></div>
+      <div class="form-group tl-row"><div>${seg('bar', [['left', 'Balken links'], ['top', 'oben'], ['none', 'kein']])}</div><input type="color" style="flex:none;width:46px;height:36px" value="${x(cfg.accent || C.color || '#6366f1')}" oninput="set('accent', this.value)" title="Farbe von Balken und Trennlinie"></div>
+      <div class="form-group tl-row"><label class="form-label" style="flex:none;margin:0">Ecken</label><input type="range" min="0" max="12" step="0.5" value="${cfg.radius}" oninput="set('radius', +this.value)"><label class="form-label" style="flex:none;margin:0">Rahmen</label><input type="range" min="0" max="2" step="0.1" value="${cfg.border}" oninput="set('border', +this.value)"></div>
+      ${LOGO ? `<label class="check-row"><input type="checkbox" ${cfg.logo ? 'checked' : ''} onchange="set('logo', this.checked)"> Firmenlogo unten rechts</label>` : ''}
+      <label class="check-row"><input type="checkbox" ${cfg.qr ? 'checked' : ''} onchange="set('qr', this.checked, true)"> QR-Code (zum Scannen des Cases)</label>
+      ${cfg.qr ? `<label class="check-row"><input type="checkbox" ${cfg.codeText ? 'checked' : ''} onchange="set('codeText', this.checked)"> Code darunter als Text</label>` : ''}
+      ${cfg.qr ? `<label class="check-row" title="Helle Punkte auf dunklem Grund, ohne weiße Kachel. Handy-Kameras lesen das meist, ältere Handscanner oft nicht. Vor dem Druck testen."><input type="checkbox" ${cfg.qrInv ? 'checked' : ''} onchange="set('qrInv', this.checked)"> QR-Code invertiert (hell auf dunkel)</label>` : ''}`;
+  }
+  async function init() {
+    try {
+      const [c, l, q] = await Promise.all([api.get('/api/cases/' + encodeURIComponent(cid)), api.get(`/api/cases/${encodeURIComponent(cid)}/label`), null]);
+      C = c; C._qr = await api.get('/api/qr/' + encodeURIComponent(c.qr_code) + '/matrix'); cfg = { ...DEF, ...(l.cfg || {}) }; if (cfg.theme === 'dark' && !cfg.bg) { cfg.bg = '#111111'; cfg.fg = '#ffffff'; } autoLines = buildAuto();
+      const u = '/case-detail.html?id=' + encodeURIComponent(cid); $('bc-back').href = u; $('bc-case').href = u; $('bc-case').textContent = c.name;
+      $('root').innerHTML = `<div class="card tl-ctl" id="ctl"></div>
+        <div class="tl-prev"><div id="pv"></div><div class="form-hint" id="pinfo" style="margin:0"></div>
+          <div class="tl-act"><button class="btn btn-primary" onclick="exportPng()">PNG (300 dpi)</button><button class="btn btn-secondary" onclick="exportSvg()">SVG (Druck)</button><button class="btn btn-secondary" onclick="printIt()">Drucken / PDF</button><button class="btn btn-secondary" onclick="dl('Tour-Label Schnittkontur', 'svg', new Blob([cutSvg()], { type: 'image/svg+xml' }))">Schnittkontur (SVG)</button></div>
+          <div class="form-hint" style="margin:0;text-align:center">Druck: Stickerfolie bedrucken, Schnittkontur im Plotter-Programm (Rot = Schnitt) darüberlegen oder Passmarken dort setzen. <span id="st"></span></div></div>`;
+      try { const br = await api.get('/api/studio/maps/brand'); if (br.logo) { const r = await fetch(br.logo, { headers: getAuthHeader() }); if (r.ok) { const blob = await r.blob(), url = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
+        const im = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; }); if (im && im.width) LOGO = { url, r: im.width / im.height }; } } } catch (e) { /* ohne Logo */ }
+      ui(); draw();
+    } catch (e) { $('root').innerHTML = `<div class="card">${x(e.message)}</div>`; }
+  }
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Artikel hinzufügen – TechWaWi</title>
+  <meta name="description" content="Neuen Tech-Artikel anlegen und QR-Code generieren." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:720px">
+    <div class="breadcrumb">
+      <a href="/items.html">Artikel</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current">Neuer Artikel</span>
+    </div>
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Neuer Artikel</h1>
+        <p class="page-subtitle">QR-Code wird automatisch generiert</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <form id="add-form" onsubmit="saveItem(event)" style="display:flex;flex-direction:column;gap:16px">
+        <div class="form-group">
+          <label class="form-label">Name *</label>
+          <input class="form-input" id="item-name" placeholder="z. B. GoPro Hero 11, HDMI-Kabel 2 m" required autofocus />
+          <div id="dup-box" hidden></div>
+        </div>
+
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="form-label">Hersteller</label>
+            <input class="form-input" id="item-manufacturer" placeholder="optional" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Modell</label>
+            <input class="form-input" id="item-model" placeholder="optional" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">EAN / Barcode</label>
+            <input class="form-input" id="item-ean" inputmode="numeric" placeholder="optional" />
+          </div>
+        </div>
+        <div class="af-opt af-plain" style="margin-top:-6px">
+          <label class="check-row"><input type="checkbox" id="item-lookup" checked /><span>Daten und Bild im Netz suchen</span></label>
+          <span class="af-tip" tabindex="0" aria-label="Erklärung">i<span class="af-pop" role="tooltip">Technische Daten und Bild werden automatisch gesucht und dir als Vorschlag zum Bestätigen angezeigt.</span></span>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Kategorie</label>
+            <select class="form-select" id="item-category">
+              <option value="">Keine Kategorie</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Zustand</label>
+            <select class="form-select" id="item-condition">
+              <option value="neu">Neu</option>
+              <option value="gut" selected>Gut</option>
+              <option value="okay">Okay</option>
+              <option value="defekt">Defekt</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" data-cl-tpl="{s} (optional)">Case (optional)</label>
+            <select class="form-select" id="item-case">
+              <option value="" data-cl-tpl="Kein {s}">Kein Case</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lagerort (Standort)</label>
+            <select class="form-select" id="item-location">
+              <option value="">Kein spezifischer Lagerort</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="af-opts">
+          <div class="af-opt">
+            <label class="check-row"><input type="checkbox" id="item-rentable" checked /><span>Vermietbar</span></label>
+            <span class="af-tip" tabindex="0" aria-label="Erklärung">i<span class="af-pop" role="tooltip">Nur vermietbare Artikel erscheinen in Angeboten und Rechnungen. Lässt sich jederzeit ändern.</span></span>
+          </div>
+          <div class="af-opt">
+            <label class="check-row"><input type="checkbox" id="item-external" onchange="document.getElementById('item-ext-box').style.display=this.checked?'':'none';if(this.checked){document.getElementById('item-rentable').checked=false}document.getElementById('item-rentable').disabled=this.checked" /><span>Fremdbestand</span></label>
+            <span class="af-tip" tabindex="0" aria-label="Erklärung">i<span class="af-pop" role="tooltip">Gehört nicht uns (z. B. externes Lager). Kann ein- und ausgebucht und ins Projekt gepackt werden, wird aber nie berechnet.</span></span>
+          </div>
+          <div class="af-opt">
+            <label class="check-row"><input type="checkbox" id="item-fixed" onchange="toggleFixedLocation(this.checked)" /><span>Verbaut / Privat</span></label>
+            <span class="af-tip" tabindex="0" aria-label="Erklärung">i<span class="af-pop" role="tooltip">Fest verbaut (z. B. im Studio) oder ein privates Gerät (z. B. iPhone, MacBook), das für Projekte genutzt werden kann. Entnahme nur nach Rücksprache mit dem Ansprechpartner.</span></span>
+          </div>
+        </div>
+        <div id="item-ext-box" class="form-group" style="display:none"><label class="form-label" for="item-ext-owner">Eigentümer</label><input class="form-input" id="item-ext-owner" maxlength="120" placeholder="z. B. Firma X" /></div>
+        <div id="fixed-location-wrap" style="display:none">
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label" for="item-contact">Ansprechpartner *</label><select class="form-select" id="item-contact"></select></div>
+            <div class="form-group"><label class="form-label" for="item-installed-location">Genauer Einbauort (optional)</label><input class="form-input" id="item-installed-location" placeholder="z.B. Rack 2, Regie-Tisch" /></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Seriennummer / Bezeichnung (optional)</label>
+          <input class="form-input" id="item-serial" placeholder="z.B. GoPro-H11-001, HDMI-01..." />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Beschreibung (optional)</label>
+          <textarea class="form-textarea" id="item-desc" rows="2" placeholder="z. B. i7 · 16 GB RAM · 512 GB SSD, Ladekabel liegt im Schrank"></textarea>
+        </div>
+
+        <!-- Zubehör -->
+        <details class="af-acc" id="af-acc">
+          <summary>Zubehör <span>optional</span></summary>
+          <div class="af-acc-b">
+            <div class="form-hint">Ohne eigenen QR-Code, z. B. Tasche oder Klemme. Gilt für alle Artikel, die du hier anlegst.</div>
+            <div id="new-parts" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <input class="form-input" id="part-name" maxlength="120" placeholder="z. B. Tasche, Klemme" style="flex:1 1 160px;min-width:0;width:auto" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewPart();}" />
+              <input class="form-input" id="part-qty" type="number" min="1" max="999" value="1" aria-label="Anzahl" style="width:76px" onkeydown="if(event.key==='Enter'){event.preventDefault();addNewPart();}" />
+              <button type="button" class="btn btn-secondary" onclick="addNewPart()">+ Hinzufügen</button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Menge -->
+        <div class="form-group">
+          <span class="form-label">Stückzahl</span>
+          <div class="af-qty">
+            <div class="segmented" role="group" aria-label="Stückzahl">
+              <button type="button" class="segmented-item active" id="mode-single" onclick="setMode(false)" title="Mehrere gleiche Artikel, jeder mit eigenem QR-Code">Je Stück eigener QR</button>
+              <button type="button" class="segmented-item" id="mode-bulk" onclick="setMode(true)" title="Z. B. Mikrofonstative: ein QR-Code für alle, gezählt statt einzeln verfolgt">Als Menge, ein QR</button>
+            </div>
+            <div id="single-box" style="display:flex;align-items:center;gap:8px">
+              <button type="button" class="btn btn-secondary af-step" onclick="changeCount(-1)" aria-label="Weniger">−</button>
+              <span id="count-display" style="font-weight:700;font-size:17px;min-width:28px;text-align:center">1</span>
+              <button type="button" class="btn btn-secondary af-step" onclick="changeCount(1)" aria-label="Mehr">+</button>
+            </div>
+            <div id="bulk-box" style="display:none">
+              <input class="form-input" id="bulk-qty" type="number" inputmode="numeric" min="1" max="99999" value="10" aria-label="Bestand" style="width:96px;text-align:center;font-weight:700">
+            </div>
+          </div>
+          <details id="bulk-dist" style="display:none"><summary style="cursor:pointer;font-size:13px">Auf mehrere Lager verteilen</summary>
+            <div id="bulk-dist-rows" style="margin-top:6px"></div><div class="form-hint">Wenn du hier etwas einträgst, gilt die Summe als Bestand.</div></details>
+          <div id="count-hint" class="form-hint" style="margin:0"></div>
+        </div>
+
+        <div style="display:flex;gap:12px">
+          <a href="/items.html" class="btn btn-secondary">Abbrechen</a>
+          <button type="submit" class="btn btn-primary" style="flex:1;min-width:0;white-space:normal" id="submit-btn">
+            Artikel anlegen
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Success area -->
+    <div id="success-area" style="display:none;margin-top:24px">
+      <div class="card" style="text-align:center">
+        <div class="success-check" aria-hidden="true">✓</div>
+        <div style="font-size:20px;font-weight:700;margin-bottom:8px" id="success-title">Artikel angelegt!</div>
+        <div style="font-size:14px;color:var(--text-muted);margin-bottom:20px" id="success-sub"></div>
+        <div id="qr-area" style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap"></div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:20px">
+          <button class="btn btn-secondary" onclick="resetForm()">+ Weiteren Artikel anlegen</button>
+          <a href="/items.html" class="btn btn-secondary" id="to-list">Zur Artikel-Liste</a>
+          <a href="/items.html" class="btn btn-primary" id="to-item">Zum Artikel</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+  let itemCount = 1, bulkMode = false;
+  function setMode(b) {
+    bulkMode = b;
+    document.getElementById('mode-single').classList.toggle('active', !b);
+    document.getElementById('mode-bulk').classList.toggle('active', b);
+    document.getElementById('single-box').style.display = b ? 'none' : 'flex';
+    document.getElementById('bulk-box').style.display = b ? 'flex' : 'none';
+    ['item-serial', 'item-condition'].forEach(id => { const g = document.getElementById(id).closest('.form-group'); if (g) g.style.display = b ? 'none' : ''; });
+    document.getElementById('bulk-dist').style.display = b ? '' : 'none';
+    if (b) { const rows = [...document.getElementById('item-location').options].filter(o => o.value).map(o => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0"><span>${esc(o.textContent)}</span><input class="form-input bulk-st" data-loc="${esc(o.value)}" type="number" inputmode="numeric" min="0" value="" placeholder="0" style="width:84px;text-align:center"></div>`).join(''); document.getElementById('bulk-dist-rows').innerHTML = rows || '<div class="form-hint">Noch keine Lagerorte angelegt.</div>'; }
+    if (b) itemCount = 1; changeCount(0);
+  }
+
+  // Zubehör, das mit angelegt wird
+  let newParts = [];
+  function renderNewParts() {
+    document.getElementById('new-parts').innerHTML = newParts.map((p, i) => `<span class="chip">${esc(p.name)}${p.qty > 1 ? ' ×' + p.qty : ''} <button type="button" class="btn btn-ghost btn-sm btn-icon" style="padding:0 4px;min-height:0" aria-label="${esc(p.name)} entfernen" onclick="newParts.splice(${i},1);renderNewParts()">×</button></span>`).join('');
+  }
+  function addNewPart() {
+    const n = document.getElementById('part-name'), q = document.getElementById('part-qty');
+    const name = n.value.trim();
+    if (!name) { n.focus(); return; }
+    newParts.push({ name, qty: Math.max(1, parseInt(q.value, 10) || 1) });
+    n.value = ''; q.value = 1; renderNewParts(); n.focus();
+  }
+
+  function toggleFixedLocation(checked) {
+    document.getElementById('fixed-location-wrap').style.display = checked ? 'block' : 'none';
+  }
+
+  async function loadContacts() {
+    try {
+      const users = await api.get('/api/users');
+      document.getElementById('item-contact').innerHTML = '<option value="">– bitte wählen –</option>' + users.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('');
+    } catch (e) {}
+  }
+
+  async function init() {
+    loadContacts();
+    const [cats, cases, locs] = await Promise.all([
+      api.get('/api/categories'), 
+      api.get('/api/cases'),
+      api.get('/api/locations')
+    ]);
+
+    const catSel = document.getElementById('item-category');
+    catSel.insertAdjacentHTML('beforeend', categoryOptionsHtml(cats, null));
+    enhanceCategorySelect(catSel, cats);
+    enhanceConditionSelect(document.getElementById('item-condition'));
+
+    const caseSel = document.getElementById('item-case');
+    cases.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.icon ? c.icon + ' ' : ''}${c.name}`;
+      caseSel.appendChild(opt);
+    });
+
+    const locSel0 = document.getElementById('item-location');
+    const syncLoc = () => { const c = cases.find(x => x.id === caseSel.value); if (c && c.location_id) { locSel0.value = c.location_id; locSel0.disabled = true; } else locSel0.disabled = false; };
+    caseSel.addEventListener('change', syncLoc);
+    const locSel = document.getElementById('item-location');
+    locs.forEach(l => {
+      const opt = document.createElement('option');
+      opt.value = l.id;
+      opt.textContent = `${l.name}${l.owner_name ? ` (${l.owner_name})` : ''}`;
+      locSel.appendChild(opt);
+    });
+
+    // Pre-select case from URL
+    const urlCase = new URLSearchParams(window.location.search).get('case');
+    if (urlCase) { caseSel.value = urlCase; syncLoc(); }
+  }
+
+  function changeCount(delta) {
+    itemCount = Math.max(1, Math.min(50, itemCount + delta));
+    document.getElementById('count-display').textContent = itemCount;
+    if (bulkMode) { document.getElementById('count-hint').textContent = ''; return; }
+    document.getElementById('count-hint').textContent = itemCount > 1
+      ? `Es werden ${itemCount} Exemplare von „${document.getElementById('item-name').value || 'Name'}“ angelegt – gleicher Name, jeweils eigener QR-Code und eigene Seriennummer.`
+      : '';
+  }
+
+  document.getElementById('item-name').addEventListener('input', () => changeCount(0));
+
+  // ── Dubletten-Hinweis: gleiche oder ähnliche Artikel gibt es schon ──
+  let joinPid = null, joinName = '', dupSeen = [], dupTimer = null;
+  const dupEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function dupRender(list) {
+    const box = document.getElementById('dup-box');
+    if (joinPid) { box.hidden = false; box.className = 'dup-box dup-join'; box.innerHTML = `<div>Wird als weiteres Exemplar von <b>${dupEsc(joinName)}</b> angelegt.</div><button type="button" class="btn btn-ghost btn-sm" onclick="dupUnjoin()">Stattdessen neu anlegen</button>`; return; }
+    if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false; box.className = 'dup-box';
+    box.innerHTML = `<div class="dup-t">Gibt es schon – ${list.length === 1 ? 'dieser Artikel' : 'diese Artikel'} ${list.length === 1 ? 'passt' : 'passen'}:</div>` + list.map((g, i) => `
+      <div class="dup-row"><div style="min-width:0;flex:1"><b>${dupEsc(g.name)}</b>${g.model ? ' · ' + dupEsc(g.model) : ''}<div class="form-hint" style="margin:0">${dupEsc(g.why)} · ${g.count} ${g.count === 1 ? 'Exemplar' : 'Exemplare'}</div></div>
+        <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="${g.count > 1 && g.product_id ? '/product.html?key=' + encodeURIComponent('p:' + g.product_id) : '/item-detail.html?id=' + encodeURIComponent(g.id)}">Ansehen</a>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="dupJoin(${i})">Als Exemplar hinzufügen</button></div>`).join('');
+  }
+  function dupJoin(i) { const g = dupSeen[i]; if (!g || !g.product_id) return; joinPid = g.product_id; joinName = g.name; dupRender([]); }
+  function dupUnjoin() { joinPid = null; dupRender(dupSeen); }
+  function dupCheck() {
+    clearTimeout(dupTimer);
+    dupTimer = setTimeout(async () => {
+      const v = id => document.getElementById(id).value.trim();
+      const qs = new URLSearchParams({ name: v('item-name'), manufacturer: v('item-manufacturer'), model: v('item-model'), ean: v('item-ean') });
+      try { dupSeen = await api.get('/api/items/similar?' + qs); } catch (e) { dupSeen = []; }
+      dupRender(dupSeen);
+    }, 350);
+  }
+  ['item-name', 'item-manufacturer', 'item-model', 'item-ean'].forEach(id => document.getElementById(id).addEventListener('input', () => { if (id === 'item-name' && joinPid && document.getElementById('item-name').value.trim() !== joinName) joinPid = null; dupCheck(); }));
+
+  // Server meldet Dubletten: Abbrechen (Standard), als Exemplar hinzufügen oder bewusst neu anlegen
+  function dupAsk(list) {
+    return new Promise(resolve => {
+      const el = document.createElement('div'); el.className = 'modal-overlay';
+      el.innerHTML = `<div class="modal" role="alertdialog" aria-modal="true" style="max-width:480px"><p style="font-size:16px;font-weight:600;margin:0 0 8px">Diesen Artikel gibt es schon</p>
+        <div style="margin-bottom:16px">${list.map(g => `<div style="padding:8px 0;border-bottom:1px solid var(--border)"><b>${dupEsc(g.name)}</b>${g.model ? ' · ' + dupEsc(g.model) : ''}<div class="form-hint" style="margin:0">${dupEsc(g.why)} · ${g.count} ${g.count === 1 ? 'Exemplar' : 'Exemplare'}</div>${g.product_id ? `<button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px" data-join="${dupEsc(g.product_id)}">Als weiteres Exemplar hinzufügen</button>` : ''}</div>`).join('')}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn btn-primary" data-x="cancel">Abbrechen</button><button type="button" class="btn btn-ghost" data-x="new">Trotzdem neu anlegen</button></div></div>`;
+      document.body.appendChild(el); requestAnimationFrame(() => { el.classList.add('open'); el.querySelector('[data-x=cancel]').focus(); });
+      el.addEventListener('click', ev => { const t = ev.target.closest('[data-x],[data-join]'); if (!t && ev.target !== el) return; el.classList.remove('open'); setTimeout(() => el.remove(), 260); resolve(t ? (t.dataset.join || t.dataset.x) : 'cancel'); });
+    });
+  }
+  async function saveItem(e) {
+    e.preventDefault();
+    const btn = document.getElementById('submit-btn'), btnHtml = btn.innerHTML; let allowDup = false;
+    btn.disabled = true;
+    btn.innerHTML = '<div class="loading-spinner"></div> Wird angelegt...';
+
+    const base = {
+      name: document.getElementById('item-name').value,
+      manufacturer: document.getElementById('item-manufacturer').value,
+      model: document.getElementById('item-model').value,
+      ean: document.getElementById('item-ean').value,
+      lookup_specs: document.getElementById('item-lookup').checked,
+      category_id: document.getElementById('item-category').value || null,
+      case_id: document.getElementById('item-case').value || null,
+      location_id: document.getElementById('item-location').value || null,
+      condition: document.getElementById('item-condition').value,
+      serial_number: document.getElementById('item-serial').value,
+      description: document.getElementById('item-desc').value,
+      rentable: document.getElementById('item-rentable').checked ? 1 : 0,
+      is_external: document.getElementById('item-external').checked ? 1 : 0,
+      external_owner: document.getElementById('item-ext-owner').value.trim(),
+      is_fixed_installed: document.getElementById('item-fixed').checked ? 1 : 0,
+      installed_location: document.getElementById('item-installed-location').value || '',
+      installed_contact_id: document.getElementById('item-contact').value || null
+    };
+    if (base.is_fixed_installed && !base.installed_contact_id) { showToast('Fest verbaut / Privatgerät: Bitte einen Ansprechpartner wählen.', 'error'); return; }
+
+    if (document.getElementById('part-name').value.trim()) addNewPart(); // noch nicht „hinzugefügtes“ Zubehör nicht verlieren
+    base.parts = newParts;
+    if (bulkMode) {
+      const q = parseInt(document.getElementById('bulk-qty').value, 10);
+      if (!(q >= 1) && !document.querySelector('.bulk-st[value], .bulk-st')?.value && ![...document.querySelectorAll('.bulk-st')].some(i => parseInt(i.value, 10) > 0)) { showToast('Bitte einen Bestand ab 1 eingeben.', 'error'); btn.disabled = false; btn.innerHTML = btnHtml; return; }
+      const stock = [...document.querySelectorAll('.bulk-st')].map(i => ({ location_id: i.dataset.loc, qty: parseInt(i.value, 10) || 0 })).filter(x => x.qty > 0);
+      Object.assign(base, { bulk: true, qty: stock.length ? stock.reduce((n, x) => n + x.qty, 0) : q, stock: stock.length ? stock : undefined, serial_number: '', condition: 'gut', is_fixed_installed: 0 });
+    }
+    const created = [];
+    try {
+      for (let i = 0; i < itemCount; i++) {
+        // Bei Serien nur einmal suchen – das Ergebnis lässt sich auf die anderen übertragen
+        const data = { ...base, lookup_specs: base.lookup_specs && i === 0 && !joinPid, product_id: created[0] ? created[0].product_id : (joinPid || undefined) };
+        if (allowDup) data.allow_duplicate = true;
+        let item;
+        try { item = await api.post('/api/items', data); }
+        catch (err) {
+          if (!(err && err.data && err.data.duplicates) && !(err && err.duplicates)) throw err;
+          const dl = (err.data && err.data.duplicates) || err.duplicates, pick = await dupAsk(dl);
+          if (pick === 'cancel') { btn.disabled = false; btn.innerHTML = btnHtml; return; }
+          if (pick === 'new') { allowDup = true; data.allow_duplicate = true; } else { joinPid = pick; data.product_id = pick; }
+          item = await api.post('/api/items', data);
+        }
+        created.push(item);
+      }
+
+      // Show success
+      document.getElementById('add-form').style.display = 'none';
+      document.getElementById('success-area').style.display = 'block';
+      document.getElementById('success-title').textContent = created.length === 1
+        ? (bulkMode ? `„${created[0].name}“ angelegt, Bestand ${base.qty}` : `„${created[0].name}“ angelegt`)
+        : `${created.length} Artikel angelegt`;
+      document.getElementById('success-sub').textContent = base.lookup_specs
+        ? 'QR-Codes sind bereit zum Ausdrucken. Produktdaten werden im Hintergrund gesucht.'
+        : 'QR-Codes sind bereit zum Ausdrucken.';
+
+      const first = created[0];
+      document.getElementById('to-item').href = created.length === 1
+        ? `/item-detail.html?id=${encodeURIComponent(first.id)}`
+        : `/product.html?key=${encodeURIComponent(itemGroupKey(first))}`;
+      document.getElementById('to-item').textContent = created.length === 1 ? 'Zum Artikel' : 'Zu den Artikeln';
+
+      const qrArea = document.getElementById('qr-area');
+      qrArea.innerHTML = created.map(item => `
+        <div class="qr-print-card" onclick="printSingle(${jsStr(item.qr_code)}, ${jsStr(item.name)})">
+          <img src="/api/qr/${encodeURIComponent(item.qr_code)}" alt="QR-Code" />
+          <div class="qr-print-name">${esc(item.name)}</div>
+          <div class="qr-print-sub">${esc(item.qr_code)}</div>
+          <div style="font-size:11px;color:#007aff;margin-top:4px">Tippen zum Drucken</div>
+          <a href="/item-detail.html?id=${encodeURIComponent(item.id)}" class="link" style="font-size:12px;display:inline-block;margin-top:4px" onclick="event.stopPropagation()">Artikel öffnen</a>
+        </div>
+      `).join('');
+
+    } catch(err) {
+      showToast((created.length ? `${created.length} von ${itemCount} angelegt. ` : '') + 'Fehler: ' + err.message, 'error', 6000);
+      btn.disabled = false;
+      btn.innerHTML = 'Artikel anlegen';
+    }
+  }
+
+  function printSingle(qrCode, name) {
+    const win = window.open('', '_blank');
+    win.document.write(`
+      <html><head><title>QR – ${esc(name)}</title>
+      <style>body{font-family:sans-serif;display:flex;justify-content:center;padding:20px}.label{border:2px solid #ccc;padding:16px;border-radius:12px;text-align:center;width:220px}img{width:180px;height:180px}h2{font-size:14px;margin:8px 0 4px}p{font-size:10px;color:#666;margin:0;font-family:monospace}</style>
+      </head><body><div class="label"><img src="/api/qr/${encodeURIComponent(qrCode)}/png"/><h2>${esc(name)}</h2><p>${esc(qrCode)}</p></div><script>window.onload=()=>window.print()<\/script></body></html>
+    `);
+  }
+
+  function resetForm() {
+    document.getElementById('add-form').style.display = 'flex';
+    document.getElementById('success-area').style.display = 'none';
+    document.getElementById('item-name').value = '';
+    document.getElementById('item-serial').value = '';
+    document.getElementById('item-desc').value = '';
+    ['item-manufacturer', 'item-model', 'item-ean'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('item-fixed').checked = false;
+    document.getElementById('item-rentable').checked = true; document.getElementById('item-rentable').disabled = false;
+    document.getElementById('item-external').checked = false; document.getElementById('item-ext-box').style.display = 'none'; document.getElementById('item-ext-owner').value = '';
+    document.getElementById('item-installed-location').value = '';
+    toggleFixedLocation(false);
+    document.getElementById('item-contact').value = '';
+    newParts = []; renderNewParts();
+    document.getElementById('count-hint').textContent = '';
+    itemCount = 1;
+    document.getElementById('count-display').textContent = '1';
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = false;
+    btn.innerHTML = 'Artikel anlegen';
+    document.getElementById('item-name').focus();
+  }
+
+  init();
+</script>
+</body>
+</html>

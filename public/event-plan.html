@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>Schichtplan – TechWaWi</title>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body { display: block; padding: 16px; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+    @media print {
+      @page { size: A4 landscape; margin: 10mm; }
+      html, body { background: #fff !important; color: #000 !important; }
+      .noprint { display: none !important; }
+      .sp-t { font-size: 11px; } .sp-day { break-after: avoid; } .sp-wrap { break-inside: avoid; }
+      .sp-p { background: none; border: 1px solid #999; }
+    }
+  </style>
+</head>
+<body>
+<div class="tw-printfoot" aria-hidden="true"><img src="/icons/logo.svg" alt=""><span class="wordmark"><i>Tech</i><b>WaWi</b></span></div>
+<div class="wrap pub-brand"><img src="/icons/logo.svg?v=4" alt=""><span class="wordmark"><i>Tech</i><b>WaWi</b></span></div>
+<div class="wrap" id="root"><div class="form-hint">Lädt …</div></div>
+<script src="/js/shiftplan.js"></script>
+<script>
+  const T = new URLSearchParams(location.search).get('t') || '';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  (async () => {
+    const root = document.getElementById('root'), st = document.createElement('style'); st.textContent = ShiftPlan.css; document.head.appendChild(st);
+    try {
+      const r = await fetch('/api/evp/plan/' + encodeURIComponent(T)), d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || 'Fehler ' + r.status);
+      document.title = 'Schichtplan – ' + d.event.name + ' – TechWaWi';
+      root.innerHTML = `<div class="bar"><h1 style="margin:0;font-size:22px;flex:1">Schichtplan – ${esc(d.event.name)}</h1><button class="btn btn-primary noprint" onclick="print()">Drucken / PDF</button></div>${ShiftPlan.html(d.shifts)}`;
+    } catch (e) { root.innerHTML = `<div class="card"><div class="section-title">Seite nicht verfügbar</div><p>${esc(e.message)}</p></div>`; }
+  })();
+</script>
+</body>
+</html>

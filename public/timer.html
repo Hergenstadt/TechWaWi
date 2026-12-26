@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Bühnen-Timer – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .card { margin-bottom: 14px; } .sf-s { font-size: 13px; color: var(--text-muted); } .sf-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; } .sf-h .section-title { margin: 0; } .sf-r { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); } .sf-r:last-child { border-bottom: 0; } .sf-r .g { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sf-r .g b { font-weight: 600; } .tm-z { font-size: clamp(56px, 19vw, 120px); font-weight: 700; line-height: 1.05; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: -.02em; } .tm-b { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; } .tm-b .btn { min-height: 46px; } .tm-w { color: var(--orange-text); } .tm-s { color: var(--red-text); } .tm-2 { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; } .sf-r .btn { flex: none; }
+  .rs-print { display: none; } @media print { html { background: #fff !important; } .badge { border: 1px solid #999; color: #000 !important; background: none !important; } .notice, .notice * { color: #000 !important; } .rs-print { display: block !important; } :root { color-scheme: light !important; } input, select { color: #000 !important; -webkit-text-fill-color: #000; opacity: 1 !important; background: none !important; appearance: auto; } input::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; } .sidebar, .hamburger, .breadcrumb, .bottom-nav, .mobile-nav, nav, .topbar, .no-print, .modal-overlay { display: none !important; } body, .main-content, .card { background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 12px !important; max-width: none !important; } .sf-s, .form-hint, .muted { color: #444 !important; } .sf-r { break-inside: avoid; } @page { size: A4; margin: 14mm; } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="#" id="up" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Bühnen-Timer</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const $ = i => document.getElementById(i), pid = new URLSearchParams(location.search).get('project') || '', url = `/api/projects/${encodeURIComponent(pid)}/timer`, may = canWrite('projects'); let D = null, off = 0, sig = ''; $('up').href = '/project-detail.html?id=' + encodeURIComponent(pid);
+  const z = n => String(n).padStart(2, '0'), fmt = s => { const a = Math.abs(s), h = Math.floor(a / 3600), m = Math.floor(a % 3600 / 60); return (s < 0 ? '+' : '') + (h ? h + ':' + z(m) : m) + ':' + z(a % 60); }, mins = s => String(Math.round(s / 6) / 10).replace('.', ',');
+  const take = (d, t0) => { D = d; off = d.t.now - (t0 + Date.now()) / 2; const s = JSON.stringify([d.item, d.items, d.token, d.t.title, d.t.next, d.t.mode, d.t.msg, d.t.warn, d.t.stop, d.t.dur, !!d.t.ends_at]); if (s !== sig && !(document.activeElement && document.activeElement.matches('#root input'))) { sig = s; draw(); } tick(); };
+  async function load() { const t0 = Date.now(); try { take(await api.get(url), t0); $('l-off') && ($('l-off').hidden = true); } catch (e) { if (D) $('l-off').hidden = false; else $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  async function go(b, el) { const t0 = Date.now(); if (document.activeElement) document.activeElement.blur(); try { take(await api.post(url, b), t0); return true; } catch (e) { showToast(e.message, 'error'); } }
+  function tick() { const e = $('z'); if (!e || !D) return; const t = D.t, l = t.ends_at ? Math.ceil((t.ends_at - Date.now() - off) / 1000) : t.left; e.textContent = fmt(l); e.className = 'tm-z ' + (l <= t.stop ? 'tm-s' : l <= t.warn ? 'tm-w' : ''); }
+  function draw() {
+    const t = D.t, run = !!t.ends_at, stage = `${location.origin}/t/${D.token}`, b = (x, l, c = 'btn-secondary') => `<button type="button" class="btn ${c}" onclick='go(${JSON.stringify(x)})'>${l}</button>`; $('sub').textContent = D.project.name;
+    $('root').innerHTML = `<div class="notice notice-warning" id="l-off" hidden style="margin-bottom:14px">Keine Verbindung. Die Anzeige auf der Bühne zählt weiter, ändern lässt sie sich gerade nicht.</div><section class="card"><div class="sf-h"><b style="font-weight:600;overflow-wrap:anywhere">${esc(t.title || 'Ohne Titel')}</b>${t.mode === 'black' ? '<span class="badge badge-warning">Bühne: schwarz</span>' : t.mode === 'clock' ? '<span class="badge badge-warning">Bühne: Uhrzeit</span>' : ''}</div><div class="tm-z" id="z"></div>${t.next ? `<p class="sf-s" style="text-align:center;margin:4px 0 0">Danach: ${esc(t.next)}</p>` : ''}
+        ${may ? `<div class="tm-b">${b({ a: 'add', sec: -60 }, '−1 min')}${run ? b({ a: 'pause' }, 'Anhalten', 'btn-primary') : b({ a: 'start' }, 'Start', 'btn-primary')}${b({ a: 'add', sec: 60 }, '+1 min')}${b({ a: 'add', sec: 300 }, '+5 min')}${b({ a: 'reset' }, 'Zurücksetzen', 'btn-ghost')}</div>` : ''}</section>
+      ${may ? `<section class="card"><h2 class="section-title">Nachricht auf die Bühne</h2><form class="tm-2" id="mf"><input class="form-input" id="mt" maxlength="120" style="flex:1;min-width:180px" placeholder="z. B. Bitte zum Ende kommen" aria-label="Nachricht" value="${esc(t.msg)}"><button type="submit" class="btn btn-primary">Zeigen</button>${t.msg ? b({ a: 'msg', msg: '' }, 'Ausblenden') : ''}</form></section>` : ''}
+      <section class="card"><h2 class="section-title">Heute im Ablauf</h2>${D.items.map(i => `<div class="sf-r" style="align-items:center;flex-wrap:wrap"><span class="g" style="min-width:150px"><b>${esc(i.title)}</b>${D.item === i.id ? ' <span class="badge badge-success">läuft</span>' : ''}<span class="sf-s" style="display:block">${esc(i.t_from)}${i.t_to ? ` bis ${esc(i.t_to)}, ${i.min} min` : ', ohne Ende'}</span></span>${may && i.min ? `${b({ a: 'item', item: i.id }, i.min + ' min', 'btn-secondary btn-sm')}${b({ a: 'item', item: i.id, end: 1 }, 'bis ' + esc(i.t_to), 'btn-secondary btn-sm')}` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Heute steht nichts im Ablauf.</p>'}</section>
+      ${may ? `<section class="card"><h2 class="section-title">Eigene Zeit</h2><form class="tm-2" id="sf"><div style="flex:1;min-width:150px"><label class="form-label" for="st">Titel (optional)</label><input class="form-input" id="st" maxlength="80"></div><div style="width:110px"><label class="form-label" for="sm">Minuten</label><input class="form-input" id="sm" inputmode="decimal" required placeholder="20"></div><button type="submit" class="btn btn-secondary">Stellen</button></form>
+        <details style="margin-top:14px"><summary class="sf-s" style="cursor:pointer">Wann wird die Zeit gelb und rot?</summary><form class="tm-2" id="wf" style="margin-top:8px"><div style="width:130px"><label class="form-label" for="w1">Gelb ab (min)</label><input class="form-input" id="w1" inputmode="decimal" value="${mins(t.warn)}"></div><div style="width:130px"><label class="form-label" for="w2">Rot ab (min)</label><input class="form-input" id="w2" inputmode="decimal" value="${mins(t.stop)}"></div><button type="submit" class="btn btn-secondary">Speichern</button></form></details></section>` : ''}
+      <section class="card"><h2 class="section-title">Anzeige auf der Bühne</h2><p class="sf-s" style="margin:0 0 10px">Öffne den Link auf einem Tablet oder Bildschirm und tippe einmal darauf, dann füllt er alles aus. Eine Anmeldung braucht es nicht.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="/t/${esc(D.token)}">Öffnen</a><button type="button" class="btn btn-secondary btn-sm" id="lc">Link kopieren</button>${may ? `${t.mode === 'timer' ? b({ a: 'mode', mode: 'clock' }, 'Nur Uhrzeit', 'btn-secondary btn-sm') + b({ a: 'mode', mode: 'black' }, 'Schwarz', 'btn-secondary btn-sm') : b({ a: 'mode', mode: 'timer' }, 'Timer wieder zeigen', 'btn-secondary btn-sm')}<button type="button" class="btn btn-ghost btn-sm" id="ln">Neuer Link</button>` : ''}</div></section>`;
+    const on = (i, f) => { if ($(i)) $(i).onsubmit = e => { e.preventDefault(); f(); }; }; on('mf', () => go({ a: 'msg', msg: $('mt').value })); on('sf', () => go({ a: 'set', min: $('sm').value, title: $('st').value })); on('wf', () => go({ a: 'warn', warn: $('w1').value, stop: $('w2').value }).then(x => x && showToast('Gespeichert', 'success')));
+    $('lc').onclick = async () => { try { await navigator.clipboard.writeText(stage); showToast('Link kopiert', 'success'); } catch (e) { askPrompt('Link kopieren', stage, { label: 'Schließen' }); } }; if ($('ln')) $('ln').onclick = async () => { if (await askConfirm('Neuen Link erstellen?\n\nDer alte zeigt dann nichts mehr an.')) go({ a: 'link' }); };
+  }
+  setInterval(tick, 250); setInterval(() => { if (!document.hidden) load(); }, 3000); load();
+</script>
+</body>
+</html>

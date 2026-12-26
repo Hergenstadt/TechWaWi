@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Kurzanleitung – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .card { margin-bottom: 14px; } #f .form-group { margin-bottom: 16px; } .gd-s { font-size: 13px; color: var(--text-muted); } .gd-p { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 12px; } .gd-p img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; background: var(--fill); display: block; } .gd-r { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); } .gd-r > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } #qr svg { width: 160px; height: 160px; background: #fff; padding: 10px; border-radius: 12px; display: block; } #paper { display: none; }
+  @media print { body.p > *:not(#paper) { display: none !important; } body.p, html { background: #fff !important; } body.p #paper { display: grid; grid-template-columns: repeat(3, 58mm); gap: 6mm; color: #000; } .st { border: 1px dashed #aaa; border-radius: 3mm; padding: 4mm; text-align: center; break-inside: avoid; } .st svg { width: 34mm; height: 34mm; display: block; margin: 0 auto 2mm; } .st b { display: block; font-size: 11pt; line-height: 1.2; overflow-wrap: anywhere; } .st span { font-size: 9pt; } @page { size: A4; margin: 10mm; } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="#" id="up" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Kurzanleitung</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+  const $ = i => document.getElementById(i), id = new URLSearchParams(location.search).get('id') || '', url = '/api/guides/' + encodeURIComponent(id), may = canWrite('items') || canWrite('cases'); let G = null, dirty = false, svg = ''; $('up').href = '/items.html'; $('up').addEventListener('click', e => { if (history.length > 1) { e.preventDefault(); history.back(); } });
+  window.addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+  const priv = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$|.*\.lan$)/i.test(location.hostname) || !location.hostname.includes('.'), pub = () => `${location.origin}/g/${G.token}`, lines = s => String(s || '').split(/\n/).map(x => x.trim()).filter(Boolean);
+  async function load() { if (!id) { $('root').innerHTML = '<div class="card">Öffne die Kurzanleitung über den Artikel oder das Case.</div>'; return; } try { G = await api.get(url); draw(); } catch (e) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  const auth = u => fetch(u, { headers: { ...getAuthHeader() } }).then(r => r.ok ? r : Promise.reject(new Error('Fehler ' + r.status)));
+  function draw() {
+    $('sub').textContent = G.title; const area = (i, l, v, ph, h) => `<div class="form-group"><label class="form-label" for="${i}">${l}</label><textarea class="form-input" id="${i}" rows="${Math.max(3, lines(v).length + 1)}" maxlength="6000" placeholder="${ph}">${esc(v)}</textarea>${h ? `<div class="form-hint">${h}</div>` : ''}</div>`, read = (t, v) => v ? `<section class="card"><h2 class="section-title">${t}</h2><ol style="margin:0;padding-left:20px">${lines(v).map(x => `<li style="margin-bottom:6px">${esc(x)}</li>`).join('')}</ol></section>` : '';
+    const photos = `<div class="gd-p">${G.photos.map(p => `<div><img data-ph="${p.i}" alt="Bild ${p.i + 1}">${may ? `<input class="form-input" data-cap="${p.i}" maxlength="160" placeholder="Bild ${p.i + 1}: Beschreibung" aria-label="Beschreibung Bild ${p.i + 1}" value="${esc(p.cap)}" style="margin-top:6px"><button type="button" class="btn btn-ghost btn-sm" data-del="${p.i}">Entfernen</button>` : `<div class="gd-s">Bild ${p.i + 1}${p.cap ? ': ' + esc(p.cap) : ''}</div>`}</div>`).join('')}</div>`;
+    $('root').innerHTML = may ? `<form id="f"><section class="card"><div class="form-group"><label class="form-label" for="g-t">Titel</label><input class="form-input" id="g-t" maxlength="120" required value="${esc(G.title)}"></div><div class="form-group"><label class="form-label" for="g-w">Achtung (optional)</label><input class="form-input" id="g-w" maxlength="1000" placeholder="z. B. Nur zu zweit heben" value="${esc(G.warn)}"></div>
+        ${area('g-s', 'Aufbau', G.steps, 'Stativ aufstellen und sichern&#10;Netzkabel anstecken&#10;Hauptschalter ein', 'Eine Zeile je Schritt. Die Nummern kommen von selbst.')}${area('g-p', 'Wenn etwas nicht geht', G.trouble, 'Kein Ton: Mute-Taste prüfen&#10;Brummen: andere Steckdose nehmen', 'Eine Zeile je Problem, mit Doppelpunkt vor der Lösung.')}${area('g-d', 'Abbau', G.down, 'Erst Lautstärke runter, dann ausschalten')}<div class="form-group"><label class="form-label" for="g-c">Kontakt für Hilfe und Fundsachen (optional)</label><input class="form-input" id="g-c" maxlength="200" placeholder="z. B. Technik-Team 0171 1234567" value="${esc(G.contact)}"><div class="form-hint">Steht für jeden lesbar auf der Seite.</div></div></section>
+        <section class="card"><h2 class="section-title">Fotos</h2>${photos}<input type="file" id="g-f" accept="image/*" multiple hidden><button type="button" class="btn btn-secondary btn-sm" id="g-fb">+ Foto</button></section>
+        <section class="card"><label class="check-row" style="font-size:15px"><input type="checkbox" id="g-o" ${G.public ? 'checked' : ''}> Ohne Anmeldung lesbar, für alle mit QR-Code oder Link</label><div class="form-hint">Gezeigt werden nur diese Anleitung und der Kontakt. Bestand, Wert, Seriennummer und Lagerort bleiben verborgen.</div><div class="modal-footer" style="margin-top:14px"><button type="button" class="btn btn-ghost" id="g-x" style="color:var(--red-text)">Löschen</button><button type="submit" class="btn btn-primary">Speichern</button></div></section></form>` : `${G.warn ? `<div class="notice notice-warning" style="margin-bottom:14px">${esc(G.warn)}</div>` : ''}${read('Aufbau', G.steps)}${G.photos.length ? `<section class="card">${photos}</section>` : ''}${read('Wenn etwas nicht geht', G.trouble)}${read('Abbau', G.down)}${G.contact ? `<section class="card"><h2 class="section-title">Kontakt</h2>${esc(G.contact)}</section>` : ''}`;
+    $('root').innerHTML += `<section class="card" id="qrc" ${G.public ? '' : 'hidden'}><h2 class="section-title">QR-Code zum Aufkleben</h2>${priv ? `<div class="notice notice-warning" style="margin-bottom:12px">Du hast TechWaWi über <b>${esc(location.host)}</b> geöffnet. Der QR-Code funktioniert dann nur bei euch im Netz. Öffne es über deine Domain und drucke dann.</div>` : ''}<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center"><div id="qr"></div><div style="display:grid;gap:8px"><a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="/g/${esc(G.token)}">Ansehen</a><button type="button" class="btn btn-secondary btn-sm" id="q-c">Link kopieren</button><button type="button" class="btn btn-secondary btn-sm" id="q-p">Aufkleber drucken</button></div></div><p class="gd-s" style="margin:12px 0 0">Ein eigener Aufkleber neben dem Geräte-Etikett. Das Etikett selbst bleibt, wie es ist.</p></section>
+      <section class="card"><h2 class="section-title">Gilt für</h2>${G.targets.map(t => `<div class="gd-r"><span>${esc(t.name)}</span>${may ? `<button type="button" class="btn btn-ghost btn-sm" data-u="${esc(t.k)}" aria-label="${esc(t.name)} entfernen">×</button>` : ''}</div>`).join('') || '<p class="muted" style="margin:0">Noch keinem Artikel zugeordnet.</p>'}<p class="gd-s" style="margin:8px 0 0">Weitere Artikel oder Cases: dort bei „Kurzanleitung“ auf „Vorhandene verwenden“ tippen.</p></section>`;
+    $('root').querySelectorAll('[data-ph]').forEach(im => auth(`${url}/photo/${im.dataset.ph}`).then(r => r.blob()).then(b => { im.src = URL.createObjectURL(b); }).catch(() => {}));
+    if (G.public) auth(`${url}/qr?origin=${encodeURIComponent(location.origin)}`).then(r => r.text()).then(t => { svg = t; $('qr').innerHTML = t; }).catch(() => {});
+    $('q-c').onclick = async () => { try { await navigator.clipboard.writeText(pub()); showToast('Link kopiert', 'success'); } catch (e) { askPrompt('Link kopieren', pub(), { label: 'Schließen' }); } };
+    $('q-p').onclick = async () => { const n = parseInt(await askPrompt('Wie viele Aufkleber?', '1', { type: 'number', label: 'Drucken' }), 10); if (!(n > 0)) return; let p = $('paper'); if (!p) { p = document.createElement('div'); p.id = 'paper'; document.body.appendChild(p); } p.innerHTML = Array.from({ length: Math.min(n, 60) }, () => `<div class="st">${svg}<b>${esc(G.title)}</b><span>Kurzanleitung: mit der Handykamera scannen</span></div>`).join(''); document.body.classList.add('p'); setTimeout(print, 350); };
+    $('root').querySelectorAll('[data-u]').forEach(b => b.onclick = async () => { if (await askConfirm('Zuordnung entfernen?')) run(() => api.del(`${url}/targets/${encodeURIComponent(b.dataset.u)}`)); });
+    if (!may) return; const f = $('f'); f.addEventListener('input', () => { dirty = true; });
+    f.onsubmit = async e => { e.preventDefault(); if (await run(() => api.put(url, body()))) showToast('Gespeichert', 'success'); };
+    $('g-x').onclick = async () => { if (await askConfirm(`Anleitung „${G.title}“ löschen?\n\nGeklebte QR-Codes führen dann ins Leere.`)) try { await api.del(url); dirty = false; history.length > 1 ? history.back() : location.href = '/items.html'; } catch (x) { showToast(x.message, 'error'); } };
+    $('g-fb').onclick = () => $('g-f').click(); $('g-f').onchange = async e => { const F = [...e.target.files]; if (dirty && !(await run(() => api.put(url, body()), true))) return; for (const x of F) { const d = new FormData(); d.set('file', x); try { G = await api.upload(url + '/photo', d); } catch (er) { showToast(er.message, 'error'); break; } } draw(); };
+    f.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!(await askConfirm('Foto entfernen?'))) return; if (dirty && !(await run(() => api.put(url, body()), true))) return; run(() => api.del(`${url}/photo/${b.dataset.del}`)); });
+  }
+  const body = () => ({ title: $('g-t').value, warn: $('g-w').value, steps: $('g-s').value, trouble: $('g-p').value, down: $('g-d').value, contact: $('g-c').value, public: $('g-o').checked, caps: [...document.querySelectorAll('[data-cap]')].map(x => x.value) });
+  async function run(fn, quiet) { try { G = await fn(); dirty = false; if (!quiet) draw(); return true; } catch (e) { showToast(e.message, 'error'); } }
+  window.addEventListener('afterprint', () => document.body.classList.remove('p'));
+  load();
+</script>
+</body>
+</html>

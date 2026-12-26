@@ -1,0 +1,1864 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Projekt-Details – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content fade-in" id="pj-main">
+    <div class="breadcrumb">
+      <a href="/projects.html" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/projects.html" data-up>Projekte</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-name">Projekt...</span>
+    </div>
+
+    <div id="project-header" class="pj-hero">
+      <div class="loading-overlay"><div class="loading-spinner"></div> Lade Projekt...</div>
+    </div>
+
+    <div id="pj-kpi" class="pj-kpi"></div>
+
+    <section class="card pj-card pj-addmods" id="pj-addmods" hidden>
+      <div><b>Module entdecken</b><div class="text-muted" style="font-size:13px">Dateien, Pläne, Personen, Zutritt und mehr zum Projekt hinzufügen</div></div>
+      <button class="btn btn-secondary btn-sm" onclick="openModules()">Zum Marketplace</button>
+    </section>
+
+
+    <div class="pj-dash" id="pj-dash">
+    <section class="pj-card pj-today" id="card-today" hidden></section>
+    <section class="card pj-card pj-timeline" id="card-plan">
+      <div class="pj-card-head"><h2 class="section-title">Zeitplan</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <label class="pj-calsub" title="Dieses Projekt erscheint im Kalender-Abo (Apple Kalender)"><input type="checkbox" id="pj-calsub" onchange="toggleCalSub(this.checked)"> Im Kalender-Abo</label>
+          <button class="btn btn-ghost btn-sm" title="Abo-Adresse für Apple Kalender" onclick="openCalendarFeed()"><i data-icon="calendar"></i> Abo</button>
+          <button class="btn btn-ghost btn-sm" title="Alle Termine als iCal" onclick="downloadIcs('/api/projects/'+projectId+'/ics')"><i data-icon="download"></i> iCal</button>
+          <a class="btn btn-secondary btn-sm" id="run-btn" href="#" title="Programmpunkte je Tag, mit Schichten und Terminen">Ablauf</a>
+          <button class="btn btn-secondary btn-sm" onclick="addDay('setup')">+ Aufbau</button>
+          <button class="btn btn-secondary btn-sm" onclick="addDay('teardown')">+ Abbau</button>
+          <button class="btn btn-secondary btn-sm" onclick="addDay()">+ Termin</button></div></div>
+      <div id="project-events"></div>
+    </section>
+      <div class="pj-col">
+        <section class="card pj-card" id="card-eq" data-mod="equipment" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Equipment <span class="pj-count" id="eq-n"></span></h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <a class="btn btn-secondary btn-sm" href="#" id="pack-btn" title="Per Scanner packen und zurückbuchen">Scanner</a>
+              <a class="btn btn-secondary btn-sm" href="#" id="load-btn" title="Fahrzeug beladen und abhaken">Laden</a>
+              <button class="btn btn-primary btn-sm" onclick="openAdd('equipment')">+ Equipment</button>
+              <div class="menu-wrap"><button class="btn btn-secondary btn-sm btn-icon" id="add-btn" aria-label="Freie Position, Kabel oder Nachtrag hinzufügen" title="Freie Position, Kabel, Nachtrag">⋯</button>
+                <div class="menu" id="add-menu">
+                  <button onclick="openAdd('material')"><i data-icon="box"></i> Freie Position (nicht im System)</button>
+                  <button onclick="openCablePicker()"><i data-icon="navcables"></i> Kabel planen</button>
+                  <button onclick="location.href='/cables.html?project=' + encodeURIComponent(projectId)"><i data-icon="navcables"></i> Kabel mitnehmen (entnehmen)</button>
+                  <button onclick="saveAsSet()"><i data-icon="layers"></i> Packliste als Set speichern</button>
+                  <button onclick="openExtra()"><i data-icon="plus"></i> Nachtrag (zusätzlich mitgenommen)</button>
+                </div></div>
+            </div></div>
+          <div id="pj-short"></div>
+          <div id="pj-plaus"></div>
+          <div id="project-items-list"></div>
+          <div id="pj-material-wrap" hidden><div class="pj-sub">Freie Positionen <button class="btn btn-ghost btn-sm" onclick="openAdd('material')">+ Freie Position</button></div><div id="project-material"></div></div>
+          <div id="pj-cplan"><div class="pj-sub">Kabel geplant <button class="btn btn-ghost btn-sm" onclick="openCablePicker()">+ Kabel</button></div><div id="project-cplan"></div></div>
+          <div id="pj-cables" style="display:none"><div class="pj-sub">Kabel <button class="btn btn-ghost btn-sm" id="pj-cables-ret" style="display:none" onclick="openCableReturn(cableRows.map((_, i) => i))">Alle zurückbuchen</button></div>
+            <a id="pj-cables-link" href="/cables.html" hidden></a><div id="project-cables"></div></div>
+          <div id="pj-finish"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('equipment')">Modul entfernen</button></div>
+        </section>
+      </div>
+
+      <div class="pj-col">
+        <section class="card pj-card" id="card-tasks" data-mod="tasks" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Aufgaben &amp; Fristen <span class="pj-count" id="tk-n"></span></h2>
+            <div data-write style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="tkSuggest()">Fristen vorschlagen</button><button class="btn btn-primary btn-sm" onclick="tkEdit()">+ Aufgabe</button></div></div>
+          <div id="tk-list"></div><div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('tasks')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-live" data-mod="live" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Live-Tag <span class="pj-count" id="lv-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="lv-open" href="/live.html">Öffnen</a></div>
+          <div id="project-live"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('live')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-safety" data-mod="safety" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Vorprüfung &amp; Kapazität</h2>
+            <a class="btn btn-secondary btn-sm" id="sf-open" href="/safety.html">Öffnen</a></div>
+          <div id="project-safety"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('safety')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-signal" data-mod="signal" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Verkabelung</h2>
+            <a class="btn btn-secondary btn-sm" id="sg-open" href="/signal.html">Öffnen</a></div>
+          <div id="project-signal"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('signal')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-patch" data-mod="patch" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Kanalliste</h2>
+            <a class="btn btn-secondary btn-sm" id="pt-open" href="/patch.html">Öffnen</a></div>
+          <div id="project-patch"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('patch')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-timer" data-mod="timer" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Bühnen-Timer</h2>
+            <a class="btn btn-secondary btn-sm" id="tm-open" href="/timer.html">Öffnen</a></div>
+          <div id="project-timer"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('timer')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-power" data-mod="power" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Strom-Check <span class="pj-count" id="pw-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="pw-open" href="/power.html">Öffnen</a></div>
+          <div id="project-power"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('power')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-weather" data-mod="weather" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Wetter &amp; Wind <span class="pj-count" id="wx-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="wx-open" href="/weather.html">Öffnen</a></div>
+          <div id="project-weather"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('weather')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-expenses" data-mod="expenses" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Auslagen &amp; Fahrten <span class="pj-count" id="ex-n"></span></h2>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="exEdit(null,'trip')">+ Fahrt</button><button class="btn btn-primary btn-sm" onclick="exEdit(null,'cost')">+ Auslage</button></div></div>
+          <div id="project-expenses"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('expenses')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-files" data-mod="files" hidden><div id="project-files"></div><div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('files')">Modul entfernen</button></div></section>
+
+        <section class="card pj-card" id="card-notes" data-mod="notes" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Notizen &amp; Links</h2>
+            <span style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="addNote()">+ Notiz</button><button class="btn btn-secondary btn-sm" onclick="openAdd('link')">+ Link</button></span></div>
+          <div id="project-notes"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('notes')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-maps" data-mod="maps" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Karten</h2>
+            <button class="btn btn-secondary btn-sm" onclick="mapNew()">+ Karte</button></div>
+          <div id="project-maps"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('maps')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-studio" data-mod="studio" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Dokument-Studio <span class="pj-beta">Beta</span></h2>
+            <button class="btn btn-secondary btn-sm" onclick="studioNew()">+ Dokument</button></div>
+          <div id="project-studio"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('studio')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-contracts" data-mod="contracts" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Verträge <span class="pj-count" id="ct-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="ct-open" href="/contracts.html">Öffnen</a></div>
+          <div id="project-contracts"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('contracts')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-handover" data-mod="handover" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Übergabe <span class="pj-count" id="ho-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="ho-open" href="/handover.html">Öffnen</a></div>
+          <div id="project-handover"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('handover')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-controlling" data-mod="controlling" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Controlling <span class="pj-count" id="ctl-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="ctl-open" href="/controlling.html">Öffnen</a></div>
+          <div id="project-controlling"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('controlling')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-advancing" data-mod="advancing" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Advancing <span class="pj-count" id="adv-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="adv-open" href="/advancing.html">Öffnen</a></div>
+          <div id="project-advancing"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('advancing')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-catering" data-mod="catering" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Crew-Verpflegung <span class="pj-count" id="cat-n"></span></h2>
+            <a class="btn btn-secondary btn-sm" id="cat-open" href="/catering.html">Öffnen</a></div>
+          <div id="project-catering"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('catering')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-time" data-mod="time" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Zeiterfassung <span class="pj-count" id="time-n"></span></h2>
+            <div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="timeAdd()">+ Nachtragen</button><a class="btn btn-ghost btn-sm" id="time-all" href="/time.html">Auswertung</a></div></div>
+          <div id="project-time"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('time')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-docs" data-mod="docs" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Belege</h2>
+            <div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="newDoc('offer')">+ Angebot</button><button class="btn btn-secondary btn-sm" onclick="newDoc('invoice')">+ Rechnung</button></div></div>
+          <div id="project-docs"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('docs')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-plans" data-mod="plans" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Pläne <span class="pj-beta">Beta</span></h2>
+            <div class="pj-newplan" style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="newPlan('site')">+ Site-Plan</button><button class="btn btn-secondary btn-sm" onclick="newPlan('truss')">+ Truss</button></div></div>
+          <div id="project-plans"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('plans')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-light" data-mod="light" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Licht <span class="pj-beta">Beta</span></h2></div>
+          <div id="project-light"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('light')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-export" data-mod="export" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Export</h2><a class="btn btn-secondary btn-sm" id="ex-open" href="/export.html">Öffnen</a></div>
+          <div class="muted" style="font-size:13px">Alle Berichte und Listen des Projekts an einer Stelle, mit einheitlichen Dateinamen. Auch mehrere auf einmal als ZIP.</div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('export')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-tuning" data-mod="tuning" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Einmessen <span class="pj-beta">Beta</span></h2></div>
+          <div id="project-tuning"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('tuning')">Modul entfernen</button></div>
+        </section>
+        <section class="card pj-card" id="card-acoustics" data-mod="acoustics" hidden>
+          <div class="pj-card-head"><h2 class="section-title">Beschallung <span class="pj-beta">Beta</span></h2></div>
+          <div id="project-acoustics"></div>
+          <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('acoustics')">Modul entfernen</button></div>
+        </section>
+
+        <section class="card pj-card" id="card-event" data-mod="event" hidden></section>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Return Checklist Modal -->
+<div class="modal-overlay" id="return-modal" onclick="if(event.target===this)closeReturnModal()">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title">Projekt abschließen</div>
+      <button class="modal-close" onclick="closeReturnModal()">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveProjectReturn(event)">
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">
+        Was ist wieder da? „Zurückgegeben“ bucht das Teil ein, „Defekt“ meldet es in der Werkstatt. „Fehlt“ bleibt beim letzten Benutzer ausgebucht. Solange etwas auf „Noch nicht zurück“ steht, bleibt das Projekt offen.
+      </p>
+
+      <div id="return-cables" style="display:none;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+        <div style="font-size:13px;margin-bottom:8px">Kabel sind noch unterwegs. Jetzt direkt zurückbuchen?</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeReturnModal();openCableReturn(cableRows.map((_, i) => i))">Kabel zurückbuchen</button>
+      </div>
+      <div id="return-all"></div>
+      <div id="checklist-container" style="display:flex;flex-direction:column;gap:10px;max-height:350px;overflow-y:auto;margin-bottom:16px">
+        <!-- Checklist items rendered dynamically -->
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeReturnModal()">Abbrechen</button>
+        <button type="submit" class="btn btn-success" id="return-ok">Projekt abschließen</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<input type="file" id="pj-file-input" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.dwg,.dxf,.zip" />
+<div class="pj-dropveil" id="pj-dropveil">Dateien hier ablegen</div>
+
+<!-- Kabel zurückbuchen -->
+<div class="modal-overlay" id="cable-return-modal" onclick="if(event.target===this)closeCableReturn()">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title">Kabel zurückbuchen</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeCableReturn()">×</button>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Wohin kommen die Kabel zurück? Die Menge wird vom Unterwegs-Bestand dieses Projekts abgebucht.</p>
+    <div id="cr-rows" style="display:flex;flex-direction:column;gap:12px;max-height:50vh;overflow-y:auto;margin-bottom:16px"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="closeCableReturn()">Abbrechen</button>
+      <button type="button" class="btn btn-primary" onclick="saveCableReturn()">Zurückbuchen</button>
+    </div>
+  </div>
+</div>
+<style>
+  .cr-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .cr-name { flex: 1 1 160px; min-width: 0; }
+  .cr-box { flex: 1 1 200px; min-width: 0; }
+  .cr-qty { width: 80px; flex: 0 0 auto; }
+</style>
+
+<!-- Edit Project Modal -->
+<div class="modal-overlay" id="edit-project-modal" onclick="if(event.target===this)closeEditProject()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Projekt bearbeiten</div>
+      <button class="modal-close" aria-label="Schließen" onclick="closeEditProject()">×</button>
+    </div>
+    <form class="modal-form" onsubmit="saveEditProject(event)">
+      <div class="form-group"><label class="form-label">Projektname *</label><input class="form-input" id="edit-proj-name" required /></div>
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Startdatum</label><input type="date" class="form-input" id="edit-proj-start" /></div>
+        <div class="form-group"><label class="form-label">Enddatum</label><input type="date" class="form-input" id="edit-proj-end" /></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="edit-proj-lead">Projektleitung</label><input class="form-input" id="edit-proj-lead" maxlength="80" placeholder="Name" /></div>
+      <div class="form-group" id="edit-proj-customer-row" style="display:none"><label class="form-label" for="edit-proj-customer">Kunde (für Angebot &amp; Rechnung)</label>
+        <select class="form-select" id="edit-proj-customer"><option value="">Kein Kunde</option></select></div>
+      <div class="form-group"><label class="form-label">Status</label>
+        <select class="form-select" id="edit-proj-status"><option value="active">Aktiv</option><option value="completed">Abgeschlossen</option><option value="archived">Archiviert</option></select></div>
+      <div class="form-group"><label class="form-label">Beschreibung</label><textarea class="form-textarea" id="edit-proj-desc"></textarea></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeEditProject()">Abbrechen</button>
+        <button type="submit" class="btn btn-primary">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/js/brand.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/modules-ui.js"></script>
+<script src="/js/studio-ui.js"></script>
+<script src="/js/time-ui.js"></script>
+<script>
+  initSidebar('projects');
+
+  const projectId = new URLSearchParams(window.location.search).get('id');
+  let currentProject = null;
+
+
+  let cableRows = [], crRows = [];
+  // ── Kabel planen (wie Equipment: Soll-Menge je Kabel, Abgleich mit entnommenen Kabeln) ──
+  let cplan = null;
+  async function renderCablePlan() {
+    const el = gid('project-cplan'); if (!el) return;
+    try { cplan = await api.get('/api/project-cables/' + encodeURIComponent(projectId)); } catch (e) { el.innerHTML = ''; return; }
+    el.innerHTML = cplan.plan.length ? `<table><tbody>${cplan.plan.map(r => `<tr><td><strong>${esc(r.label)}</strong>${r.short ? `<div style="font-size:12px;color:var(--red-text,#d70015)">Es fehlen ${r.short} (Lager ${r.stock}${r.other ? ', in anderen Projekten ' + r.other + ' verplant' : ''})</div>` : `<div style="font-size:12px;color:var(--text-secondary)">Lager ${r.stock}</div>`}</td><td style="width:1%;white-space:nowrap;text-align:right">${r.taken} von ${r.qty} entnommen</td></tr>`).join('')}</tbody></table>`
+      : '<p style="color:var(--text-secondary);font-size:13px;margin:0">Noch keine Kabel geplant. Über „+ Kabel“ Länge und Menge wählen, oder ein Kabelpaket übernehmen.</p>';
+  }
+  async function openCablePicker() {
+    if (!cplan) await renderCablePlan(); if (!cplan) return;
+    const o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px';
+    const planQty = id => (cplan.plan.find(x => x.item_id === id) || {}).qty || 0;
+    const draw = (q) => { const f = (q || '').toLowerCase(), items = cplan.items.filter(i => !f || i.label.toLowerCase().includes(f));
+      o.querySelector('#cp-list').innerHTML = items.map(i => { const n = planQty(i.id); return `<div style="display:flex;align-items:center;gap:8px;padding:8px 4px;border-bottom:1px solid var(--border)"><span style="flex:1;min-width:0">${esc(i.label)}<span class="text-muted" style="font-size:12px"> · Lager ${i.stock}</span></span>
+        <button class="btn btn-secondary btn-sm" data-m="${i.id}" ${n ? '' : 'disabled'}>−</button><b style="min-width:26px;text-align:center">${n}</b><button class="btn btn-secondary btn-sm" data-p="${i.id}">+</button></div>`; }).join('') || '<p class="text-muted">Keine Treffer.</p>'; };
+    o.innerHTML = `<div style="background:var(--surface);color:var(--text);border-radius:18px;width:min(560px,100%);max-height:88vh;display:flex;flex-direction:column;padding:16px;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Kabel planen</b><button class="btn btn-primary btn-sm" data-x>Fertig</button></div>
+      <input class="form-input" id="cp-q" placeholder="Suchen, z. B. XLR 10 oder Schuko" />
+      ${cplan.packs.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${cplan.packs.map(p => `<button class="btn btn-secondary btn-sm" data-pack="${p.id}">Paket: ${esc(p.name)} (${p.n})</button>`).join('')}</div>` : ''}
+      <div id="cp-list" style="overflow:auto"></div></div>`;
+    document.body.appendChild(o); draw('');
+    const set = async (id, qty) => { try { cplan.plan = (await api.put('/api/project-cables/' + encodeURIComponent(projectId) + '/item/' + encodeURIComponent(id), { qty })).plan; draw(o.querySelector('#cp-q').value); } catch (e) { showToast(e.message, 'error'); } };
+    o.querySelector('#cp-q').oninput = e => draw(e.target.value);
+    o.onclick = async e => { if (e.target === o || e.target.closest('[data-x]')) { o.remove(); renderCablePlan(); return; }
+      const p = e.target.closest('[data-p]'), m = e.target.closest('[data-m]'), k = e.target.closest('[data-pack]');
+      if (p) set(p.dataset.p, planQty(p.dataset.p) + 1); else if (m) set(m.dataset.m, planQty(m.dataset.m) - 1);
+      else if (k) { try { cplan.plan = (await api.post('/api/project-cables/' + encodeURIComponent(projectId) + '/pack/' + encodeURIComponent(k.dataset.pack), {})).plan; draw(o.querySelector('#cp-q').value); showToast('Paket übernommen', 'success'); } catch (er) { showToast(er.message, 'error'); } } };
+  }
+  async function renderCables() {
+    renderCablePlan();
+    const sec = document.getElementById('pj-cables'); if (!sec) return;
+    document.getElementById('pj-cables-link').href = '/cables.html?project=' + encodeURIComponent(projectId);
+    try {
+      cableRows = await api.get('/api/cables/outstanding?project_id=' + encodeURIComponent(projectId));
+      sec.style.display = cableRows.length ? '' : 'none';
+      document.getElementById('project-cables').innerHTML = cableRows.length
+        ? `<table><tbody>${cableRows.map((r, i) => `<tr><td><strong>${esc(r.label)}</strong><div style="font-size:12px;color:var(--text-secondary)">bei ${esc(r.who)}</div></td><td style="width:60px">${r.n}×</td><td style="width:1%;white-space:nowrap"><button class="btn btn-secondary btn-sm" onclick="openCableReturn([${i}])">Zurück</button></td></tr>`).join('')}</tbody></table>`
+        : '<p style="color:var(--text-secondary);font-size:13px;margin:0">Keine Kabel für dieses Projekt entnommen.</p>';
+      document.getElementById('pj-cables-ret').style.display = cableRows.length ? '' : 'none';
+      document.getElementById('return-cables').style.display = cableRows.length ? '' : 'none';
+    } catch (e) { sec.style.display = 'none'; }
+  }
+
+  // Kabel zurückbuchen: je Zeile ein Ort und eine Menge, Rückgabe immer vom Halter, auf dieses Projekt
+  async function openCableReturn(idx) {
+    const rows = idx.map(i => cableRows[i]).filter(Boolean); if (!rows.length) return;
+    let d; try { d = await api.get('/api/cables'); } catch (e) { showToast(e.message, 'error'); return; }
+    const bx = d.boxes.map(b => `<option value="${esc(b.id)}">${esc(b.loose ? (b.location_name || 'Lager') + ' · ohne Kiste' : b.name + (b.location_name ? ' · ' + b.location_name : ''))}</option>`).join('');
+    crRows = rows;
+    document.getElementById('cr-rows').innerHTML = rows.map((r, n) => `
+      <div class="cr-row" data-n="${n}">
+        <div class="cr-name"><strong>${esc(r.label)}</strong><div style="font-size:12px;color:var(--text-secondary)">bei ${esc(r.who)} · ${r.n}× offen</div></div>
+        <select class="form-select cr-box" aria-label="Wohin?"><option value="" hidden>Wohin? Kiste oder Lagerort</option>${bx}</select>
+        <input class="form-input cr-qty" type="number" min="1" max="${r.n}" value="${r.n}" aria-label="Menge" />
+      </div>`).join('');
+    document.getElementById('cable-return-modal').classList.add('open');
+  }
+  function closeCableReturn() { document.getElementById('cable-return-modal').classList.remove('open'); }
+  async function saveCableReturn() {
+    const lines = [];
+    for (const el of document.querySelectorAll('#cr-rows .cr-row')) {
+      const r = crRows[+el.dataset.n], box_id = el.querySelector('.cr-box').value, qty = parseInt(el.querySelector('.cr-qty').value, 10) || 0;
+      if (qty < 1) continue;
+      if (!box_id) return showToast('Bitte für jedes Kabel einen Ort wählen.', 'error');
+      if (qty > r.n) return showToast(`Bitte 1 bis ${r.n} wählen.`, 'error');
+      lines.push({ r, box_id, qty });
+    }
+    if (!lines.length) return showToast('Keine Menge zum Zurückbuchen.', 'error');
+    try {
+      for (const l of lines) await api.post('/api/cables/move', { action: 'return', lines: [{ item_id: l.r.item_id, box_id: l.box_id, qty: l.qty }], holder_id: l.r.holder_id, project_id: projectId });
+      closeCableReturn(); showToast('Zurückgebucht', 'success');
+    } catch (e) { showToast(e.message, 'error'); }
+    renderCables();
+  }
+
+  const gid = id => document.getElementById(id);
+  // Alte Links (#equipment, #files …) springen zur passenden Karte
+  const CARD = { equipment: 'card-eq', plan: 'card-plan', files: 'card-files', plans: 'card-plans', notes: 'card-notes', docs: 'card-docs', studio: 'card-studio', maps: 'card-maps', time: 'card-time' };
+  function showTab(t) { const el = gid(CARD[t]); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  function goEq(filter, sel) {
+    itemFilter = filter; selPi.clear();
+    if (sel) (currentProject.items || []).filter(sel === 'pack' ? canPack : canBack).forEach(i => selPi.add(i.id));
+    renderItems(currentProject.items || []); showTab('equipment');
+  }
+
+  // ── Module: Kern immer, alles andere pro Projekt gebucht ──
+  let modInfo = { registry: [], booked: [] };
+  const hasMod = k => modInfo.booked.includes(k);
+  function applyModules() {
+    document.querySelectorAll('[data-mod]').forEach(el => { el.hidden = !hasMod(el.dataset.mod); });
+    const canInv = !!(getCurrentUser() || {}).can_invoice;
+    if (!canInv) gid('card-docs').hidden = true;
+    const free = modInfo.registry.filter(m => !hasMod(m.key) && (!m.requires || hasMod(m.requires)) && (!m.needs_invoice || canInv));
+    (function () { // Sprungleiste (nur Handy per CSS)
+      let j = gid('pj-jump'); if (!j) { j = document.createElement('nav'); j.id = 'pj-jump'; j.className = 'pj-jump'; j.setAttribute('aria-label', 'Zu Abschnitt springen'); gid('pj-dash').parentNode.insertBefore(j, gid('pj-dash')); }
+      j.innerHTML = [...document.querySelectorAll('.pj-card[data-mod]')].filter(el => !el.hidden && el.id).map(el => { const m = modInfo.registry.find(x => x.key === el.dataset.mod); return `<a href="#${el.id}" onclick="event.preventDefault();document.getElementById('${el.id}').scrollIntoView({behavior:'smooth',block:'start'})">${esc(m ? m.name : el.dataset.mod)}</a>`; }).join('');
+    })();
+    gid('pj-addmods').hidden = true; // kein Marketplace-Banner mehr, Module über den Kopf-Button
+    gid('pj-dash').classList.toggle('no-eq', !hasMod('equipment'));
+    // Marketplace-Kachel (Icon und Farbe des Moduls) vor jeder Kartenüberschrift
+    document.querySelectorAll('[data-mod]').forEach(el => {
+      const h = el.querySelector('.pj-card-head .section-title'), m = modInfo.registry.find(x => x.key === el.dataset.mod);
+      if (!h || !m || h.querySelector('.mk-ic')) return;
+      h.style.cssText = 'display:flex;align-items:center;gap:10px';
+      h.insertAdjacentHTML('afterbegin', ModulesUI.tile(m, 'sm'));
+    });
+  }
+  // ── Zeiterfassung ──
+  let timeData = null;
+  async function renderHandover() {
+    const el = gid('project-handover'); gid('ho-open').href = '/handover.html?project=' + encodeURIComponent(projectId);
+    let d; try { d = await api.get('/api/handover/' + encodeURIComponent(projectId)); } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    const today = new Date().toLocaleDateString('sv-SE'), signed = x => x.status === 'unterschrieben';
+    const items = [...d.items].sort((a, b) => signed(a) !== signed(b) ? (signed(a) ? 1 : -1) : !signed(a) ? ((a.planned_date || '9999') < (b.planned_date || '9999') ? -1 : (a.planned_date || '9999') > (b.planned_date || '9999') ? 1 : b.nr - a.nr) : b.nr - a.nr);
+    const planned = items.filter(x => !signed(x) && x.planned_date).length, open = items.filter(x => !signed(x)).length;
+    gid('ho-n').textContent = open ? (planned ? planned + ' geplant' : open + ' offen') : '';
+    const chip = x => {
+      const c = 'display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;';
+      if (signed(x)) return `<span style="${c}background:#30d15826;color:#1e8e3e">Unterschrieben</span>`;
+      if (x.planned_date) { const t = new Date(x.planned_date + 'T00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }), late = x.planned_date < today; return `<span style="${c}background:${late ? '#ff453a26' : '#0a84ff22'};color:${late ? '#c0281d' : '#0a63c4'}">${late ? 'Überfällig' : 'Geplant'} ${t}</span>`; }
+      return `<span style="${c}background:var(--surface2);color:var(--text-muted)">Entwurf</span>`;
+    };
+    el.innerHTML = items.length ? items.slice(0, 6).map(x => `<div class="pj-row" style="display:flex;align-items:center;gap:8px"><a style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-decoration:none;color:inherit" href="/handover.html?project=${encodeURIComponent(projectId)}&id=${x.id}"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.partner || 'Gegenstelle fehlt')}</span>${chip(x)}</a><button type="button" class="btn btn-ghost btn-sm" style="flex:none;padding:6px" title="Protokoll löschen" aria-label="Protokoll Nr. ${x.nr} löschen" data-ho-del="${x.id}" data-nr="${x.nr}" data-signed="${signed(x) ? 1 : 0}"><i data-icon="trash"></i></button></div>`).join('') + (items.length > 6 ? `<div class="text-muted" style="font-size:13px;margin:6px 2px 0">+ ${items.length - 6} weitere</div>` : '') : '<p class="text-muted" style="margin:0">Noch keine Übergabe. Du kannst sie vorab planen und vor Ort unterschreiben lassen.</p>';
+    if (window.hydrateIcons) hydrateIcons(el);
+    el.querySelectorAll('[data-ho-del]').forEach(b => b.onclick = async (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const s = b.dataset.signed === '1';
+      if (!await askConfirm(s ? `Unterschriebenes Protokoll Nr. ${b.dataset.nr} endgültig löschen?\n\nDie Unterschriften gehen verloren.` : `Protokoll Nr. ${b.dataset.nr} löschen?`, { label: 'Löschen' })) return;
+      try { await api.del('/api/handover/item/' + encodeURIComponent(b.dataset.hoDel)); showToast('Protokoll gelöscht', 'success'); renderHandover(); } catch (e) { showToast(e.message, 'error'); }
+    });
+  }
+  async function renderContracts() {
+    const el = gid('project-contracts'); gid('ct-open').href = '/contracts.html?project=' + encodeURIComponent(projectId);
+    let d; try { d = await api.get('/api/contracts/project/' + encodeURIComponent(projectId)); } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    const open = d.items.filter(x => x.status !== 'unterschrieben').length; gid('ct-n').textContent = open ? open + ' offen' : '';
+    el.innerHTML = d.items.length ? d.items.slice(0, 4).map(x => `<a class="pj-row" style="text-decoration:none;color:inherit" href="/contracts.html?project=${encodeURIComponent(projectId)}&id=${x.id}"><span style="flex:1;min-width:0">Nr. ${x.nr} · ${esc(x.title)}</span><span class="text-muted" style="font-size:13px">${x.status === 'unterschrieben' ? 'unterschrieben' : 'offen'}</span></a>`).join('') : '<p class="text-muted" style="margin:0">Noch keine Verträge. Öffnen und aus einer Vorlage anlegen.</p>';
+  }
+  async function renderControlling() {
+    const el = gid('project-controlling'); gid('ctl-open').href = '/controlling.html?project=' + encodeURIComponent(projectId);
+    let d; try { d = await api.get('/api/controlling/' + encodeURIComponent(projectId)); } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    const eur = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }), base = d.revenue_cents || d.plan_revenue_cents;
+    gid('ctl-n').textContent = d.margin_pct == null ? '' : d.margin_pct.toLocaleString('de-DE') + ' %';
+    const row = (k, v, b) => `<div class="pj-row"><span style="flex:1">${k}</span><span style="font-variant-numeric:tabular-nums${b ? ';font-weight:600' : ''}">${v}</span></div>`;
+    el.innerHTML = row(d.revenue_cents ? 'Erlöse (Rechnungen, netto)' : d.plan_revenue_cents ? 'Erlöse geplant (' + esc(d.plan_source) + ')' : 'Erlöse', eur(base)) + row('Kosten', '− ' + eur(d.cost_cents)) + row('Deckungsbeitrag', eur(d.margin_cents), true) +
+      (d.no_rate.length ? `<p class="text-muted" style="font-size:13px;margin:8px 2px 0">Ohne Stundensatz: ${d.no_rate.map(esc).join(', ')}</p>` : '');
+  }
+  async function renderAdvancing() {
+    const el = gid('project-advancing'); gid('adv-open').href = '/advancing.html?project=' + encodeURIComponent(projectId);
+    let d; try { d = await api.get('/api/adv/' + encodeURIComponent(projectId)); } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    const a = d.acts, c = s => a.filter(x => x.status === s).length;
+    gid('adv-n').textContent = c('offen') ? c('offen') + ' offen' : '';
+    el.innerHTML = a.length ? `<div class="text-muted" style="font-size:13.5px;margin-bottom:8px">${c('offen')} offen · ${c('eingegangen')} eingegangen · ${c('geprüft')} geprüft</div>` + a.slice(0, 5).map(x => `<a class="pj-row" style="text-decoration:none;color:inherit" href="/advancing.html?project=${encodeURIComponent(projectId)}&id=${x.id}"><span style="flex:1;min-width:0">${esc(x.name)}</span><span class="text-muted" style="font-size:13px">${esc(x.status)}</span></a>`).join('') + (a.length > 5 ? `<div class="text-muted" style="font-size:13px;padding:6px 2px">+ ${a.length - 5} weitere</div>` : '') : '<p class="text-muted" style="margin:4px 0 0">Noch kein Act angelegt. Lege einen an und schicke ihm den Link.</p>';
+  }
+  async function renderCatering() {
+    const el = gid('project-catering'); gid('cat-open').href = '/catering.html?project=' + encodeURIComponent(projectId);
+    let d; try { d = await api.get('/api/catering/' + encodeURIComponent(projectId)); } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    const it = d.items, wish = it.filter(x => x.status === 'wunsch'), buy = it.filter(x => x.status === 'einkauf'), sum = it.filter(x => x.status === 'gekauft').reduce((a, x) => a + (x.price_cents || 0), 0);
+    gid('cat-n').textContent = buy.length ? buy.length + ' zu kaufen' : '';
+    const line = x => `<div class="pj-row"><span style="flex:1;min-width:0">${esc(x.name)}${x.qty ? ' <span class="text-muted">· ' + esc(x.qty) + '</span>' : ''}</span><span class="text-muted" style="font-size:13px">${x.buyer_name ? esc(x.buyer_name) : 'offen'}</span></div>`;
+    el.innerHTML = `<div class="text-muted" style="font-size:13.5px;margin-bottom:8px">${wish.length} Wünsche · ${buy.length} auf der Einkaufsliste · ${(sum / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })} ausgelegt</div>` +
+      (buy.length ? buy.slice(0, 4).map(line).join('') + (buy.length > 4 ? `<div class="text-muted" style="font-size:13px;padding:6px 2px">+ ${buy.length - 4} weitere</div>` : '') : '<p class="text-muted" style="margin:4px 0 10px">Noch nichts auf der Einkaufsliste.</p>') +
+      `<form style="display:flex;gap:8px;margin-top:10px" onsubmit="event.preventDefault();catQuick(this)"><input class="form-input" name="n" placeholder="Wunsch eintragen, z. B. Nudelsalat" maxlength="120" style="flex:1;min-width:0"><button class="btn btn-secondary">Hinzufügen</button></form>`;
+  }
+  async function catQuick(f) { const n = f.n.value.trim(); if (!n) return; try { await api.post('/api/catering/' + encodeURIComponent(projectId) + '/items', { name: n }); renderCatering(); } catch (e) { showToast(e.message, 'error'); } }
+  async function renderTime() {
+    const el = gid('project-time');
+    try {
+      const [d, r] = await Promise.all([api.get('/api/time/entries?project_id=' + encodeURIComponent(projectId)), api.get('/api/time/running')]);
+      timeData = { ...d, running: r.running };
+    } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    const U = TimeUI, d = timeData, list = d.entries, admin = (getCurrentUser() || {}).role === 'admin';
+    const done = list.filter(e => e.end_at);
+    const total = done.reduce((s, e) => s + e.minutes, 0);
+    gid('time-n').textContent = total ? U.hours(total) : '';
+    kpiHours = total ? U.hours(total) : ''; if (currentProject) renderKpi(currentProject);
+    gid('time-all').href = '/time.html?tab=sum&project=' + encodeURIComponent(projectId);
+    const byUser = {};
+    done.forEach(e => { const u = byUser[e.user_id] || (byUser[e.user_id] = { name: e.user_name, m: 0, c: 0 }); u.m += e.minutes; u.c += U.cost(e, d.rates); });
+    const cost = admin ? done.reduce((s, e) => s + U.cost(e, d.rates), 0) : 0;
+    const run = d.running;
+    const here = run && run.project_id === projectId;
+    const ctl = run
+      ? `<div class="tt-timer"><div><div class="tt-big" data-tt-start="${esc(run.start_at)}">${U.dur(U.elapsed(run))} h</div><div class="text-muted" style="font-size:13px">${here ? '' : esc(run.project_name || 'anderes Projekt') + ' · '}${esc(run.kind)} seit ${U.hm(new Date(run.start_at))}</div></div><button class="btn btn-primary" onclick="timeStop()">Stopp</button></div>`
+      : `<div class="tt-start"><select class="form-select" id="tt-kind" aria-label="Tätigkeit">${U.kindOpts('Aufbau')}</select><button class="btn btn-primary" onclick="timeStart()">Start</button></div>`;
+    const chips = Object.values(byUser).sort((a, b) => b.m - a.m).map(u => `<span class="tt-chip"><b>${esc(u.name)}</b> ${U.hours(u.m)}${admin && u.c ? ' · ' + U.money(u.c) : ''}</span>`).join('');
+    el.innerHTML = ctl + (done.length ? `<div class="tt-sum"><span><b>${U.hours(total)}</b> gesamt${cost ? ' · ' + U.money(cost) : ''}</span>${chips}</div>` : '')
+      + (list.length ? `<div class="tt-list">${list.slice(0, 8).map(e => U.row(e, { me: d.me, canAll: admin, showUser: true, showDate: true })).join('')}</div>${list.length > 8 ? `<a class="text-muted" style="font-size:13px" href="/time.html?tab=sum&project=${encodeURIComponent(projectId)}">Alle ${list.length} Einträge …</a>` : ''}` : '<p class="text-muted" style="margin:12px 0 0">Noch keine Zeiten. Starte die Uhr oder trage etwas nach.</p>');
+    U.wire(el, list, { me: d.me, canAll: admin, admin, projectId }, renderTime);
+  }
+  async function timeStart() {
+    try { const r = await api.post('/api/time/start', { project_id: projectId, kind: gid('tt-kind').value }); if (r.stopped) showToast('Die vorherige Uhr wurde gestoppt.', 'info', 2500); renderTime(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function timeStop() { try { await api.post('/api/time/stop', {}); renderTime(); } catch (e) { showToast(e.message, 'error'); } }
+  function timeAdd() { TimeUI.openEntry({ projectId, me: timeData && timeData.me, admin: (getCurrentUser() || {}).role === 'admin', onDone: renderTime }); }
+
+  // ── Karten ──
+  async function renderMaps() {
+    const el = gid('project-maps');
+    let list;
+    try { list = await api.get('/api/studio/maps?project_id=' + encodeURIComponent(projectId)); } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    if (!list.length) { el.innerHTML = '<p class="text-muted" style="margin:0">Noch keine Karte. Lege eine Umzugsstrecke, eine Sperrung oder einen Lageplan an.</p>'; return; }
+    el.innerHTML = list.map(m => `<div class="pj-doc-wrap" style="display:flex;align-items:center;gap:4px"><a class="pj-doc-row" style="flex:1;min-width:0" href="/map.html?id=${encodeURIComponent(m.id)}"><div style="min-width:0;flex:1"><b>${esc(m.title)}</b><div class="text-muted" style="font-size:12px">${new Date(String(m.updated_at).replace(' ', 'T') + 'Z').toLocaleDateString('de-DE')}</div></div></a><button class="btn btn-ghost btn-sm" data-dupmap="${esc(m.id)}" aria-label="Duplizieren">Kopie</button><button class="btn btn-ghost btn-sm" data-delmap="${esc(m.id)}" data-t="${esc(m.title)}" aria-label="Karte löschen" style="color:var(--red-text)">×</button></div>`).join('');
+    el.querySelectorAll('[data-delmap]').forEach(b => b.addEventListener('click', async () => { if (!await askConfirm('Karte „' + b.dataset.t + '“ endgültig löschen?')) return; try { await api.del('/api/studio/maps/' + encodeURIComponent(b.dataset.delmap)); renderMaps(); } catch (e) { showToast(e.message, 'error'); } }));
+    el.querySelectorAll('[data-dupmap]').forEach(b => b.addEventListener('click', async () => { try { await api.post('/api/studio/maps', { project_id: projectId, copy_from: b.dataset.dupmap }); renderMaps(); showToast('Kopie angelegt', 'success', 1500); } catch (e) { showToast(e.message, 'error'); } }));
+  }
+  async function mapNew() {
+    const t = await askPrompt('Name der Karte:', 'Umzugsstrecke'); if (!t) return;
+    try { const r = await api.post('/api/studio/maps', { project_id: projectId, title: t }); location.href = '/map.html?id=' + r.id; } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ── Dokument-Studio ──
+  async function renderStudio() {
+    const el = gid('project-studio');
+    let list;
+    try { [list] = await Promise.all([api.get('/api/studio/docs?project_id=' + encodeURIComponent(projectId)), StudioUI.ready().catch(() => null)]); } catch (e) { el.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    if (!list.length) { el.innerHTML = '<p class="text-muted" style="margin:0">Noch kein Dokument. Mit „+ Dokument“ wählst du eine Vorlage oder stellst dir Bausteine selbst zusammen.</p>'; return; }
+    el.innerHTML = list.map(d => `<div class="pj-doc-wrap" style="display:flex;align-items:center;gap:4px"><a class="pj-doc-row" style="flex:1;min-width:0" href="/studio.html?id=${encodeURIComponent(d.id)}">${d.tile ? StudioUI.tile(d.tile.icon, d.tile.color, 'sm') : StudioUI.tplTile(d.template, 'sm')}<div style="min-width:0;flex:1"><b>${esc(d.title)}</b><div class="text-muted" style="font-size:12px">${esc(d.template_name || '')} · Version ${esc(d.version || '')} · ${esc(d.status || 'Entwurf')} · ${new Date(String(d.updated_at).replace(' ', 'T') + 'Z').toLocaleDateString('de-DE')}${d.open_fields ? ` · <span style="color:var(--orange-text)">${d.open_fields} offen</span>` : ''}</div></div><span class="text-muted">›</span></a><button type="button" class="btn btn-ghost btn-sm" data-deldoc="${esc(d.id)}" data-t="${esc(d.title)}" aria-label="Dokument löschen" title="Löschen">×</button></div>`).join('');
+    el.querySelectorAll('[data-deldoc]').forEach(b => b.addEventListener('click', async () => { if (!await askConfirm('Dokument „' + b.dataset.t + '“ endgültig löschen?')) return; try { await api.del('/api/studio/docs/' + encodeURIComponent(b.dataset.deldoc)); renderStudio(); } catch (e) { showToast(e.message, 'error'); } }));
+  }
+  // Neues Dokument: 1. Vorlage wählen (oder selbst zusammenstellen), 2. Fragen beantworten und Bausteine an- oder abwählen, auch weitere aus der Bibliothek
+  async function studioNew() {
+    let info, meta;
+    try { [info, meta] = await Promise.all([api.get('/api/studio/templates'), StudioUI.ready()]); } catch (e) { return showToast(e.message, 'error'); }
+    const lib = meta.library || [];
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title" id="sn-t">Neues Dokument</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="sp-body" id="sn-b"></div>`);
+    m.querySelector('.modal').classList.add('sp-modal');
+    const body = m.querySelector('#sn-b'), projName = (currentProject && currentProject.name) || '';
+    const card = (t) => `<div class="sn-tc"><button type="button" class="sn-tpl" data-t="${esc(t.key)}">${t.own ? StudioUI.tile('star', '#6B7280', 'sm') : StudioUI.tile(t.icon, t.color, 'sm')}<span class="sn-tt"><b>${esc(t.name)}</b><span>${esc(t.desc || '')}</span>${t.parts ? `<small>${t.parts} Bausteine${(t.ask || []).length ? ' · mit Fragen zur Auswahl' : ''}</small>` : ''}</span></button>${t.own ? `<button type="button" class="btn btn-ghost btn-sm" data-delt="${esc(t.key.slice(4))}" aria-label="Eigene Vorlage löschen" title="Eigene Vorlage löschen">×</button>` : ''}</div>`;
+    const pick = () => {
+      m.querySelector('#sn-t').textContent = 'Neues Dokument';
+      const all = [...info.templates.filter(t => t.key !== 'blank'), ...(info.own || [])];
+      const groups = [...new Set(all.map(t => t.group))];
+      body.innerHTML = `<button type="button" class="sn-blank" data-t="blank">${StudioUI.tile('document', '#3E3E3C', '')}<span class="sn-tt"><b>Eigenes Dokument zusammenstellen</b><span>Leeres Dokument, Bausteine aus allen ${lib.length} Abschnitten der Bibliothek frei wählen. Oder ganz leer starten.</span></span><span class="sn-go">›</span></button>
+        <input class="form-input" id="sn-q" type="search" placeholder="Vorlage suchen, z. B. Sicherheitskonzept, Rider, Awareness …" autocomplete="off" style="margin:14px 0 4px"><div id="sn-l" class="sn-list"></div>`;
+      const list = () => {
+        const q = body.querySelector('#sn-q').value.toLowerCase().trim(), hit = t => !q || q.split(/\s+/).every(w => (t.name + ' ' + (t.desc || '') + ' ' + t.group).toLowerCase().includes(w));
+        body.querySelector('#sn-l').innerHTML = groups.map(g => { const ts = all.filter(t => t.group === g && hit(t)); return ts.length ? `<h3 class="sn-g">${esc(g)}</h3><div class="sn-grid">${ts.map(card).join('')}</div>` : ''; }).join('') || '<p class="text-muted">Keine Vorlage gefunden. Mit „Eigenes Dokument zusammenstellen“ wählst du die Bausteine selbst.</p>';
+        body.querySelectorAll('[data-t]').forEach(b => b.addEventListener('click', () => { const t = b.dataset.t === 'blank' ? info.templates.find(x => x.key === 'blank') : all.find(x => x.key === b.dataset.t); if (!t) return; t.own ? create(t, {}, null, '') : t.key === 'blank' ? compose(t) : ask(t); }));
+        body.querySelectorAll('[data-delt]').forEach(b => b.addEventListener('click', async () => { if (!await askConfirm('Eigene Vorlage löschen? Bestehende Dokumente bleiben erhalten.')) return; try { await api.del('/api/studio/own-templates/' + b.dataset.delt); info.own = info.own.filter(x => x.key !== 'own:' + b.dataset.delt); pick(); } catch (e) { showToast(e.message, 'error'); } }));
+      };
+      body.querySelector('#sn-q').addEventListener('input', list); list();
+      setTimeout(() => { const q = body.querySelector('#sn-q'); if (q && matchMedia('(pointer:fine)').matches) q.focus(); }, 60);
+    };
+    let busy = false;
+    const create = async (t, answers, parts, title, blocks) => {
+      if (busy) return; busy = true;
+      try { const r = await api.post('/api/studio/docs', { project_id: projectId, template: t.key, answers, parts, title, blocks: blocks || [] }); location.href = '/studio.html?id=' + r.id; } catch (e) { busy = false; showToast(e.message, 'error'); }
+    };
+    const titleRow = (def) => `<div class="form-group" style="margin:0 0 12px"><label class="form-label" for="sn-title">Titel des Dokuments</label><input class="form-input" id="sn-title" value="${esc(def)}" maxlength="120"></div>`;
+    // Leeres Dokument: Bausteine frei aus der Bibliothek wählen
+    const compose = (t) => {
+      m.querySelector('#sn-t').textContent = 'Eigenes Dokument zusammenstellen';
+      const picked = new Set(), blk = []; let mode = 'lib';
+      const BT = [['heading', 'Überschrift', 'Kapitel im Inhaltsverzeichnis'], ['text', 'Text', 'Freier Text, Absätze mit Leerzeile'], ['list', 'Liste', 'Aufzählung, wahlweise nummeriert'], ['check', 'Checkliste', 'Kästchen zum Abhaken'], ['note', 'Kasten', 'Hinweis, Wichtig, Pflicht oder intern'], ['kpi', 'Kennzahlen', 'Große Zahlen mit Beschriftung'], ['kv', 'Eckdaten', 'Bezeichnung und Wert'], ['table', 'Tabelle', 'Zeilen und Spalten, bis 6 Spalten'], ['matrix', 'Matrix', 'Farbige Felder, z. B. Risikomatrix'], ['image', 'Bild / Karte', 'Plan, Foto oder Karte'], ['toc', 'Inhaltsverzeichnis', 'Mit Seitenzahlen'], ['data', 'Projektdaten', 'Termine oder Equipment live'], ['pagebreak', 'Seitenumbruch', 'Neue Seite']];
+      body.innerHTML = `${titleRow('Dokument – ' + projName)}<div class="segmented sp-tabs" id="sn-tabs"><button type="button" class="segmented-item active" data-md="lib"></button><button type="button" class="segmented-item" data-md="blk"></button></div><div id="sn-p" class="sp-body"></div><div class="sp-foot"><span class="sp-info" id="sn-i"></span><button class="btn btn-secondary" id="sn-back">Zurück</button><button class="btn btn-primary" id="sn-go"></button></div>`;
+      const foot = () => {
+        const n = picked.size, k = blk.length, tb = body.querySelectorAll('[data-md]');
+        tb[0].textContent = `Bausteine${n ? ' (' + n + ')' : ''}`; tb[1].textContent = `Einzelne Blöcke${k ? ' (' + k + ')' : ''}`;
+        body.querySelector('#sn-go').textContent = n + k ? `Mit ${[n ? n + ' Baustein' + (n === 1 ? '' : 'en') : '', k ? k + (k === 1 ? ' Block' : ' Blöcken') : ''].filter(Boolean).join(' und ')} erstellen` : 'Leer erstellen';
+        body.querySelector('#sn-i').textContent = n + k ? 'Bausteine in Bibliotheksreihenfolge, danach die einzelnen Blöcke. Im Dokument verschiebbar.' : 'Bausteine oder Blöcke wählen. Du kannst auch leer starten und später einfügen.';
+      };
+      const draw = () => {
+        const host = body.querySelector('#sn-p');
+        body.querySelectorAll('[data-md]').forEach(x => x.classList.toggle('active', x.dataset.md === mode));
+        if (mode === 'lib') { StudioUI.picker(host, { items: lib, picked, onChange: foot }); return; }
+        const cnt = (k) => blk.filter(x => x === k).length;
+        host.innerHTML = `<div class="sn-bl">${BT.map(([k, l, d]) => `<div class="sn-bt"><button type="button" class="sn-bb" data-add="${k}">${StudioUI.blockTile(k, 'sm')}<span class="sn-tt"><b>${l}</b><span>${d}</span></span></button><span class="sn-bn">${cnt(k) ? cnt(k) + '×' : ''}</span><button type="button" class="btn btn-ghost btn-sm" data-rm="${k}" aria-label="${l} entfernen" title="Einen entfernen" ${cnt(k) ? '' : 'style="visibility:hidden" tabindex="-1"'}>−</button></div>`).join('')}</div>`;
+        host.querySelectorAll('[data-add]').forEach(x => x.addEventListener('click', () => { blk.push(x.dataset.add); draw(); foot(); }));
+        host.querySelectorAll('[data-rm]').forEach(x => x.addEventListener('click', () => { const i = blk.lastIndexOf(x.dataset.rm); if (i >= 0) blk.splice(i, 1); draw(); foot(); }));
+      };
+      body.querySelectorAll('[data-md]').forEach(x => x.addEventListener('click', () => { mode = x.dataset.md; draw(); }));
+      draw(); foot();
+      body.querySelector('#sn-back').addEventListener('click', pick);
+      body.querySelector('#sn-go').addEventListener('click', () => create(t, {}, StudioUI.orderedKeys(picked, [], lib), body.querySelector('#sn-title').value, blk));
+    };
+    // Vorlage: Fragen links, Bausteine rechts (abwählen oder aus der Bibliothek ergänzen)
+    const ask = async (t) => {
+      const qs = info.questions.filter(q => (t.ask || []).includes(q.key));
+      const ans = Object.fromEntries(qs.map(q => [q.key, q.def !== undefined ? q.def : false]));
+      const off = new Set(), extra = new Set(); let plan = [], view = 'doc';
+      m.querySelector('#sn-t').textContent = t.name;
+      body.innerHTML = `<div class="sn-2"><aside class="sn-qs">${titleRow(t.name + ' – ' + projName)}${qs.length ? `<div class="sn-qh">Kurz zur Veranstaltung</div><p class="form-hint" style="margin:0 0 8px">Die Antworten wählen passende Bausteine vor. Rechts kannst du alles an- und abwählen.</p>${qs.map(q => q.type === 'select'
+          ? `<div class="form-group" style="margin:0 0 10px"><label class="form-label">${esc(q.label)}</label><select class="form-select" data-q="${q.key}">${q.options.map(([v, l]) => `<option value="${esc(v)}" ${ans[q.key] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>`
+          : `<label class="sn-chk"><input type="checkbox" data-q="${q.key}" ${ans[q.key] ? 'checked' : ''}><span>${esc(q.label)}</span></label>`).join('')}` : `<p class="form-hint">${esc(t.desc || '')}</p>`}</aside><div class="sn-pw sp-body" id="sn-p"></div></div>
+        <div class="sp-foot"><span class="sp-info" id="sn-i"></span><button class="btn btn-secondary" id="sn-back">Zurück</button><button class="btn btn-primary" id="sn-go">Dokument erstellen</button></div>`;
+      let picked = new Set(), pk = null;
+      const foot = () => { body.querySelector('#sn-i').textContent = `${picked.size} Baustein${picked.size === 1 ? '' : 'e'} ausgewählt${extra.size ? `, davon ${extra.size} ergänzt` : ''}`; };
+      const sync = () => { plan.forEach(k => picked.has(k) ? off.delete(k) : off.add(k)); extra.clear(); picked.forEach(k => { if (!plan.includes(k)) extra.add(k); }); foot(); };
+      const refresh = async () => {
+        try { plan = (await api.post('/api/studio/plan', { template: t.key, answers: ans })).map(p => p.key); } catch (e) { return showToast(e.message, 'error'); }
+        picked = new Set(plan.filter(k => !off.has(k)).concat([...extra]));
+        pk = StudioUI.picker(body.querySelector('#sn-p'), { items: lib, picked, order: plan, view, onChange: sync });
+        foot();
+      };
+      body.querySelector('#sn-p').addEventListener('click', (e) => { const v = e.target.closest('[data-v]'); if (v) view = v.dataset.v; });
+      body.querySelectorAll('[data-q]').forEach(el => el.addEventListener('change', () => { ans[el.dataset.q] = el.type === 'checkbox' ? el.checked : el.value; refresh(); }));
+      body.querySelector('#sn-back').addEventListener('click', pick);
+      body.querySelector('#sn-go').addEventListener('click', () => create(t, ans, StudioUI.orderedKeys(picked, plan, lib), body.querySelector('#sn-title').value));
+      refresh();
+    };
+    pick();
+  }
+  { const st = document.createElement('style'); st.textContent = `
+    .sn-blank { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; border: 1px dashed var(--border); border-radius: 14px; background: var(--surface2); cursor: pointer; text-align: left; font: inherit; color: var(--text); }
+    .sn-blank:hover, .sn-blank:focus-visible { border-color: var(--accent); outline: none; } .sn-blank .sn-go { font-size: 22px; color: var(--text-muted); }
+    .sn-list { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; }
+    .sn-g { font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin: 16px 2px 8px; }
+    .sn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+    .sn-tc { display: flex; align-items: stretch; gap: 2px; }
+    .sn-tpl { flex: 1; display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: var(--text); min-width: 0; }
+    .sn-tpl:hover, .sn-tpl:focus-visible { border-color: var(--accent); outline: none; }
+    .sn-tt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; } .sn-tt b { font-size: 14.5px; } .sn-tt span { font-size: 12.5px; color: var(--text-muted); line-height: 1.35; } .sn-tt small { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .sn-2 { flex: 1; min-height: 0; display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; }
+    .sn-qs { overflow: auto; padding-right: 6px; border-right: 1px solid var(--border); }
+    .sn-qh { font-weight: 600; font-size: 13.5px; margin: 4px 0 4px; }
+    .sn-chk { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; padding: 6px 0; cursor: pointer; line-height: 1.35; } .sn-chk input { width: 17px; height: 17px; margin-top: 1px; flex: none; accent-color: var(--accent); }
+    .sn-pw { min-width: 0; }
+    .sn-bl { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; align-content: start; }
+    .sn-bt { display: flex; align-items: center; gap: 4px; } .sn-bn { min-width: 30px; font-weight: 700; font-size: 13px; color: var(--accent); text-align: center; }
+    .sn-bb { flex: 1; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); cursor: pointer; text-align: left; font: inherit; color: var(--text); min-width: 0; }
+    .sn-bb:hover, .sn-bb:focus-visible { border-color: var(--accent); outline: none; }
+    @media (max-width: 760px) { .sn-2 { grid-template-columns: 1fr; grid-template-rows: auto 1fr; overflow: auto; } .sn-qs { border-right: 0; border-bottom: 1px solid var(--border); max-height: 34vh; padding-bottom: 8px; } .sn-grid { grid-template-columns: 1fr; } }`; document.head.appendChild(st); }
+
+  async function addModule(k) {
+    try { modInfo = await api.post(`/api/projects/${projectId}/modules`, { module: k }); await loadProjectDetails(); const m = modInfo.registry.find(x => x.key === k); showToast((m ? m.name : 'Modul') + ' hinzugefügt', 'success', 2000); const el = document.querySelector(`[data-mod="${k}"]`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function removeModule(k) {
+    try {
+      const info = await ModulesUI.remove(projectId, modInfo.registry.find(x => x.key === k)); if (!info) return;
+      modInfo = info; await loadProjectDetails(); showToast('Modul abgewählt', 'success', 2000);
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // Module-Galerie
+  function openModules(category) { ModulesUI.openStore({ pid: projectId, info: () => modInfo, set: i => { modInfo = i; }, canInvoice: !!(getCurrentUser() || {}).can_invoice, category, onChange: () => loadProjectDetails() }); }
+  function jumpModules() { openModules(); }
+
+  async function loadProjectDetails() {
+    try {
+      const [proj, mi] = await Promise.all([api.get(`/api/projects/${projectId}`), api.get(`/api/projects/${projectId}/modules`)]);
+      // Für ein anderes Projekt oder ohne Projekt draußen heißt nicht, dass es hier gepackt ist (seit 3.411.31)
+      (proj.items || []).forEach(i => { if (i.out_by && i.out_project !== projectId && !(i.out_project == null && i.packed_at)) { i.away_by = i.out_by_name || '?'; i.out_by = null; } });
+      currentProject = proj; modInfo = mi;
+      const p = currentProject, ent = p.entries || [], mats = ent.filter(e => e.kind === 'material');
+      renderHeader(p);
+      applyModules();
+      renderKpi(p);
+      renderEvents(p.events || []);
+      renderItems(p.items || []); loadShort(); loadPlaus(); loadTasks();
+      gid('eq-n').textContent = (p.items || []).length + mats.length ? (p.items || []).length + mats.length : '';
+      renderFinish(p);
+      if (hasMod('plans') || hasMod('acoustics') || hasMod('tuning') || hasMod('light')) loadPlans();
+      if (hasMod('files')) loadFolder();
+      renderNotes(ent.filter(e => (e.kind === 'note' && hasMod('notes')) || (e.kind === 'link' && hasMod('notes'))));
+      if (hasMod('docs') && (getCurrentUser() || {}).can_invoice) renderDocs();
+      renderMaterial(mats);
+      renderCables();
+      if (hasMod('event')) renderEventCard();
+      if (hasMod('time')) renderTime();
+      if (hasMod('catering')) renderCatering();
+      if (hasMod('advancing')) renderAdvancing();
+      if (hasMod('controlling')) renderControlling();
+      if (hasMod('handover')) renderHandover();
+      if (hasMod('contracts')) renderContracts();
+      if (hasMod('weather')) renderWeather();
+      if (hasMod('power')) renderPower();
+      if (hasMod('patch')) renderPatch();
+      if (hasMod('signal')) renderSignal();
+      if (hasMod('timer')) renderTimer();
+      if (hasMod('safety')) renderSafety();
+      if (hasMod('live')) renderLive();
+      if (hasMod('expenses')) loadExpenses();
+      if (hasMod('studio')) renderStudio();
+      if (hasMod('maps')) renderMaps();
+      { const eo = gid('ex-open'); if (eo) eo.href = '/export.html?id=' + encodeURIComponent(projectId); }
+    } catch(e) {
+      document.getElementById('project-header').innerHTML = `<div class="empty-state" style="color:var(--danger)">Fehler beim Laden: ${esc(e.message)}</div>`;
+    }
+  }
+
+  // ── Dashboard: Kennzahlen oben ──
+  let kpiHours = '';
+  // Ende nach Mitternacht (Ende früher als Beginn) → Hinweis „Folgetag“
+  const nextDay = x => !!(x.end_time && (x.start_time || x.meet_time) && x.end_time < (x.start_time || x.meet_time));
+  function renderToday(p) {
+    const el = gid('card-today'), ev = (p.events || []).slice().sort((a, b) => (a.date + (a.start_time || '')).localeCompare(b.date + (b.start_time || '')));
+    const now = new Date(), today = now.toLocaleDateString('sv-SE'), tm = new Date(now.getTime() + 86400000).toLocaleDateString('sv-SE');
+    if (!ev.length) { el.hidden = true; return; }
+    const span = x => x.meet_time ? 'Treffen ' + x.meet_time + (x.official_start ? ', Beginn ' + x.official_start : '') : x.start_time ? x.start_time + (x.end_time ? ' bis ' + x.end_time + (nextDay(x) ? ' (Folgetag)' : '') : '') : 'ganztägig';
+    // Aufeinanderfolgende Auf-/Abbautage zählen als ein Eintrag (Zeitraum), alles andere bleibt einzeln
+    const DM = 864e5, dn = s => Math.round(new Date(s + 'T12:00:00').getTime() / DM);
+    const ent = [], open = {};
+    ev.forEach(x => {
+      const k = x.kind === 'setup' || x.kind === 'teardown' ? x.kind : '', r = k && open[k];
+      if (r && dn(x.date) - dn(r.to) <= 1) { if (x.date !== r.to) { r.to = x.date; r.n++; } r.evs.push(x); return; }
+      const e = { ...x, from: x.date, to: x.date, n: 1, evs: [x] }; ent.push(e); if (k) open[k] = e;
+    });
+    const tEv = ent.filter(x => x.from <= today && today <= x.to), next = ent.filter(x => x.from > today).filter((x, i, l) => l.findIndex(y => y.from === x.from && y.start_time === x.start_time && y.title === x.title) === i).slice(0, 2);
+    const day = d => d === tm ? 'Morgen' : new Date(d + 'T00:00:00').toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
+    const rng = x => x.n > 1 ? `${day(x.from)}–${day(x.to)}` : day(x.from);
+    const head = tEv.length ? 'Heute, ' + now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) : (next.length ? 'Als Nächstes' : 'Zeitplan');
+    const todayTitle = x => x.n > 1 ? `${x.title} (Tag ${x.evs.filter(y => y.date <= today).length} von ${x.n})` : x.title;
+    const main = tEv.length ? `${esc(todayTitle(tEv[0]))} ${esc(span(tEv[0]))}` : next.length ? `${esc(next[0].title)} · ${esc(rng(next[0]))} ${esc(next[0].meet_time ? 'Treffen ' + next[0].meet_time : next[0].start_time || '')}` : 'Keine weiteren Termine';
+    const sub = [tEv.length > 1 ? tEv.length + ' Termine' : '', ...next.slice(tEv.length ? 0 : 1).map(x => `${rng(x)} ${x.start_time || ''} ${x.title}`.replace(/\s+/g, ' ').trim())].filter(Boolean).join(' · ');
+    el.innerHTML = `<span class="pj-today-h">${esc(head)}</span><b class="pj-today-m">${main}</b>${sub ? `<span class="pj-today-s">${esc(sub)}</span>` : ''}`; el.hidden = false;
+  }
+  function renderKpi(p) {
+    const items = p.items || [], ent = p.entries || [], ev = (p.events || []).slice().sort((a, b) => String(a.date || a.start || '').localeCompare(String(b.date || b.start || '')));
+    const today = new Date().toLocaleDateString('sv-SE'), next = ev.find(e => String(e.date || e.start || '').slice(0, 10) >= today);
+    const mt = ent.filter(e => e.kind === 'material'), all = items.length + mt.length;
+    const toPack = mt.filter(e => !e.state).length + items.filter(i => canPack(i) || (i.item_bulk && i.return_status === 'pending' && (i.packed_qty || 0) < i.qty)).length, out = items.filter(i => i.return_status === 'pending' && (i.out_by || (i.item_bulk && i.packed_qty > 0))).length + mt.filter(e => e.state === 'out').length;
+    const k = [];
+    k.push(['Zeitraum', countdown(p) || '–', dRange(p)]);
+    if (hasMod('equipment')) k.push(['Equipment', all ? `${all - toPack} / ${all}` : '0', all ? (toPack ? toPack + ' noch zu packen' : out ? out + ' unterwegs' : 'alles gepackt') : 'noch nichts geplant']);
+    k.push(['Termine', String(ev.length), next ? 'Nächster: ' + formatDate(String(next.date || next.start).slice(0, 10)) + (next.title ? ' · ' + next.title : '') : 'keine anstehenden']);
+    const notes = ent.filter(e => e.kind === 'note').length;
+    if (hasMod('notes') && notes) k.push(['Notizen', String(notes), '']);
+    if (kpiHours) k.push(['Stunden', kpiHours, '']);
+    let el = gid('pj-kpi'); if (!el) { el = document.createElement('div'); el.id = 'pj-kpi'; el.className = 'pj-kpi'; }
+    const hd = gid('project-header'); if (el.parentNode !== hd) hd.appendChild(el);
+    el.innerHTML = k.map(([t, v, s]) => `<div class="pj-kpi-c"><div class="pj-kpi-t">${esc(t)}</div><div class="pj-kpi-v">${esc(v)}</div>${s ? `<div class="pj-kpi-s">${esc(s)}</div>` : ''}</div>`).join('');
+    renderToday(p);
+  }
+  // Kacheln im Raster: jede Zeile füllt die Breite komplett und ist gleich hoch. Spannweiten (6er-Raster) werden aus der Zahl sichtbarer Kacheln berechnet:
+  // Equipment + Zeitplan bilden die erste Zeile (je halb), der Rest wird zu Dritteln, ein Rest von 1 oder 2 wird zu Hälften verteilt.
+  (function dashGrid() {
+    const ORDER = ['card-eq', 'card-plan', 'card-tasks', 'card-live', 'card-timer', 'card-safety', 'card-patch', 'card-signal', 'card-power', 'card-weather', 'card-expenses', 'card-plans', 'card-acoustics', 'card-light', 'card-tuning', 'card-time', 'card-handover', 'card-contracts', 'card-catering', 'card-advancing', 'card-studio', 'card-docs', 'card-controlling', 'card-files', 'card-notes', 'card-maps', 'card-export', 'card-event'];
+    const dash = document.getElementById('pj-dash'); let t = 0, sig = '';
+    const rows = (n, per) => { // gleichmäßige Zeilen (jede höchstens per Kacheln), so füllt jede Zeile die Breite
+      if (per === 1 || n <= 1) return new Array(n).fill(1);
+      const nr = Math.ceil(n / per), base = Math.floor(n / nr), extra = n % nr, r = [];
+      for (let i = 0; i < nr; i++) r.push(base + (i < extra ? 1 : 0));
+      return r.flatMap(k => new Array(k).fill(k));
+    };
+    const run = () => {
+      const w = dash.clientWidth, per = w >= 1600 ? 4 : w >= 1000 ? 3 : w >= 640 ? 2 : 1;
+      const known = ORDER.map(id => document.getElementById(id)).filter(Boolean), more = [...dash.querySelectorAll('.pj-card')].filter(c => !known.includes(c));
+      const vis = [...known, ...more].filter(c => !c.hidden);
+      const keys = per > 1 ? vis.filter(c => c.id === 'card-eq' || c.id === 'card-plan') : [];
+      const lead = keys.length === 2 ? keys : [], rest = vis.filter(c => !lead.includes(c));
+      const per2 = rows(rest.length, per), seq = [...lead, ...rest], span = [...lead.map(() => 6), ...per2.map(k => 12 / k)];
+      const s2 = per + ':' + seq.map((c, i) => c.id + span[i]).join(','); if (s2 === sig) return; sig = s2;
+      seq.forEach((c, i) => { c.style.order = String(i + 1); c.style.setProperty('--sp', per === 1 ? 12 : span[i]); });
+    };
+    const later = () => { clearTimeout(t); t = setTimeout(run, 60); };
+    new ResizeObserver(later).observe(dash);
+    new MutationObserver(later).observe(dash, { subtree: false, childList: true, attributes: true, attributeFilter: ['hidden'] });
+    dash.querySelectorAll('.pj-card').forEach(c => new MutationObserver(later).observe(c, { attributes: true, attributeFilter: ['hidden'] }));
+    window.addEventListener('load', later); later();
+  })();
+  // Lange Listen in Modulkarten einklappen (erste 5 sichtbar, Rest per Knopf)
+  (function clampCards() {
+    const LIM = 5; let busy = false, t = 0;
+    const run = () => { busy = true; document.querySelectorAll('#pj-dash .pj-card[data-mod]:not(#card-eq)').forEach(card => {
+      let best = null; card.querySelectorAll('div,ul,tbody').forEach(el => { const n = [...el.children].filter(c => !c.classList.contains('pj-more')).length; if (n > LIM + 2 && (!best || n > best.children.length)) best = el; });
+      const old = card.querySelector('.pj-more'); if (!best) { if (old) old.remove(); return; }
+      const kids = [...best.children].filter(c => !c.classList.contains('pj-more')), open = card.dataset.open === '1';
+      kids.forEach((c, i) => c.classList.toggle('pj-hide', !open && i >= LIM));
+      const label = open ? 'Weniger anzeigen' : `Alle ${kids.length} anzeigen`;
+      if (old && old.parentNode === best.parentNode) old.textContent = label; else { if (old) old.remove(); best.insertAdjacentHTML('afterend', `<button type="button" class="btn btn-ghost btn-sm pj-more">${label}</button>`); }
+    }); setTimeout(() => { busy = false; }, 0); };
+    new MutationObserver(() => { if (busy) return; clearTimeout(t); t = setTimeout(run, 60); }).observe(document.getElementById('pj-dash'), { childList: true, subtree: true });
+    document.addEventListener('click', e => { const b = e.target.closest('.pj-more'); if (!b) return; const c = b.closest('.pj-card'); c.dataset.open = c.dataset.open === '1' ? '' : '1'; run(); });
+  })();
+
+  const DAY = 86400000;
+  const dayNum = d => Math.round(new Date(d + 'T00:00:00').getTime() / DAY);
+  function countdown(p) {
+    if (!p.start_date) return '';
+    const today = dayNum(new Date().toLocaleDateString('sv-SE'));
+    const s = dayNum(p.start_date), e = dayNum(p.end_date || p.start_date);
+    if (today < s) { const n = s - today; return n === 1 ? 'Startet morgen' : `Startet in ${n} Tagen`; }
+    if (today <= e) return e === s ? 'Läuft heute' : `Tag ${today - s + 1} von ${e - s + 1}`;
+    return `Vor ${today - e} ${today - e === 1 ? 'Tag' : 'Tagen'} beendet`;
+  }
+  const dRange = p => p.start_date ? formatDate(p.start_date) + (p.end_date && p.end_date !== p.start_date ? ' – ' + formatDate(p.end_date) : '') : 'Kein Zeitraum festgelegt';
+
+  function renderHeader(p) {
+    document.getElementById('bc-name').textContent = p.name;
+    document.title = `${p.name} – TechWaWi`;
+    const statusLabel = { active: 'Aktiv', completed: 'Abgeschlossen', archived: 'Archiviert' }[p.status] || p.status;
+    const items = p.items || [], cd = countdown(p);
+    document.getElementById('project-header').innerHTML = `
+      <div class="pj-hero-top">
+        <div style="min-width:0;flex:1">
+          <div class="pj-hero-badges">
+            <span class="badge ${p.status === 'completed' ? 'badge-success' : 'badge-subtle'}">${esc(statusLabel)}</span>
+            ${cd ? `<span class="badge badge-info">${esc(cd)}</span>` : ''}
+          </div>
+          <h1 class="detail-title">${esc(p.name)}</h1>
+          <div class="pj-hero-meta">${p.customer_name ? `<span class="pj-hero-date">${icon('user')} ${esc(p.customer_name)}</span>` : ''}<span class="pj-hero-date">${icon('calendar')} ${esc(dRange(p))}</span>${p.lead ? `<span class="pj-hero-date">${icon('users')} Projektleitung: ${esc(p.lead)}</span>` : ''}</div>
+          ${p.description ? `<div class="pj-hero-desc">${esc(p.description)}</div>` : ''}
+        </div>
+        <div class="pj-hero-actions">
+          <button class="btn btn-secondary" id="share-btn" onclick="openShare()">Teilen</button>
+          <button class="btn btn-secondary" id="mod-btn" onclick="openModules()">Module</button>
+          <button class="btn btn-secondary" onclick="openEditProject()">Bearbeiten</button>
+          <div class="menu-wrap">
+            <button class="btn btn-secondary" id="more-btn" aria-label="Mehr">Mehr</button>
+            <div class="menu" id="more-menu">
+              ${items.some(x => x.is_extra) && (getCurrentUser() || {}).can_invoice ? `<button onclick="extraDocument()"><i data-icon="receipt"></i> Beleg nur aus Nachträgen …</button>` : ''}
+              <button onclick="openExport()"><i data-icon="download"></i> Als PDF exportieren …</button>
+              <button onclick="printPackliste()"><i data-icon="printer"></i> Packliste drucken</button>
+              ${p.status === 'active' ? `<button onclick="openReturnModal()"><i data-icon="check"></i> Projekt abschließen …</button>` : ''}
+              <button style="color:var(--danger)" onclick="deleteProject()"><i data-icon="trash"></i> In den Papierkorb</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    const pb = document.getElementById('pack-btn'); if (pb) pb.href = '/station.html?project=' + encodeURIComponent(projectId);
+    document.getElementById('run-btn').href = '/runsheet.html?project=' + encodeURIComponent(projectId);
+    document.getElementById('load-btn').href = '/load.html?project=' + encodeURIComponent(projectId);
+    Billing.bindMenu(document.getElementById('more-btn'), document.getElementById('more-menu'));
+  }
+
+  // ── Karte Personen, Schichten & Zutritt ──
+  async function renderEventCard() {
+    const el = gid('card-event');
+    try {
+      const d = await api.get('/api/ev/' + encodeURIComponent(projectId));
+      if (!d.enabled) return;
+      const ok = d.persons.filter(x => x.status === 'approved'), pend = d.persons.length - ok.length, inside = ok.filter(x => x.presence === 'in').length, U = '/event.html?id=' + encodeURIComponent(projectId);
+      el.innerHTML = `<div class="pj-card-head"><h2 class="section-title">Personen, Schichten &amp; Zutritt</h2><a class="btn btn-secondary btn-sm" href="${U}">Öffnen</a></div>
+        <div class="pj-ph-row"><span class="pj-ph-l">Personen</span><span>${d.persons.length}${pend ? ` · <b style="color:var(--orange-text)">${pend} warten auf Freigabe</b>` : ''}</span></div>
+        <div class="pj-ph-row"><span class="pj-ph-l">Vor Ort</span><span>${inside} von ${ok.length}</span></div>
+        <div class="pj-ph-row"><span class="pj-ph-l">Schichten · Zonen</span><span>${(d.shifts || []).length} · ${d.zones.length}</span></div>
+        <div class="pj-chips" style="margin:10px 0 0">${[['shifts', 'Schichten'], ['badges', 'Badges'], ['check', 'Kontrolle']].map(([t, l]) => `<a class="btn btn-ghost btn-sm" href="${U}&tab=${t}">${l}</a>`).join('')}</div>
+        <div class="pj-mod-foot"><button class="btn btn-ghost btn-sm" onclick="removeModule('event')">Modul entfernen</button></div>`;
+    } catch (e) { /* Karte bleibt leer */ }
+  }
+
+  // ── Zeitplan: alle Tage nebeneinander, Aufbau/Abbau/Termine gleich behandelt (mehrere Aufbautage möglich) ──
+  const KIND = { setup: ['Aufbau', 'pj-k-setup'], teardown: ['Abbau', 'pj-k-teardown'] };
+  function addDay(kind) {
+    const p = currentProject, ev = p.events || [];
+    const last = ev.filter(x => x.kind === kind).map(x => x.date).sort().pop();
+    let date = kind === 'setup' ? (last ? new Date(new Date(last + 'T12:00:00').getTime() + DAY).toLocaleDateString('sv-SE') : (p.start_date || '')) : kind === 'teardown' ? (last || p.end_date || p.start_date || '') : '';
+    openEventModal({ project_id: projectId, kind, date: date || undefined, onDone: loadProjectDetails });
+  }
+  async function toggleCalSub(on) {
+    try { await api.put(`/api/projects/${projectId}/calendar`, { on }); currentProject.in_calendar = on ? 1 : 0; showToast(on ? 'Projekt ist im Kalender-Abo' : 'Projekt aus dem Kalender-Abo genommen', 'success'); }
+    catch (e) { const c = document.getElementById('pj-calsub'); if (c) c.checked = !on; showToast(e.message, 'error'); }
+  }
+  function renderEvents(list) {
+    { const c = document.getElementById('pj-calsub'); if (c && currentProject) c.checked = !!currentProject.in_calendar; }
+    const box = document.getElementById('project-events'), p = currentProject;
+    const today = new Date().toLocaleDateString('sv-SE');
+    if (!list.length) { box.innerHTML = `<div class="form-hint" style="margin:0">Noch nichts geplant. Mit „+ Aufbau“, „+ Abbau“ oder „+ Termin“ legst du die Tage an – auch mehrere.</div>`; return; }
+    // Aufeinanderfolgende Auf- oder Abbautage (gleiche Art, Tag für Tag) werden zu einer Karte mit Zeitraum zusammengefasst
+    const DAYMS = 864e5, dnum = s => Math.round(new Date(s + 'T12:00:00').getTime() / DAYMS);
+    const runs = [], used = new Set();
+    ['setup', 'teardown'].forEach(kind => {
+      const ev = list.filter(x => x.kind === kind).sort((x, y) => x.date.localeCompare(y.date) || (x.start_time || '').localeCompare(y.start_time || ''));
+      let cur = null;
+      ev.forEach(x => { if (cur && (dnum(x.date) - dnum(cur.to) <= 1)) { cur.evs.push(x); cur.to = x.date; } else { cur = { kind, from: x.date, to: x.date, evs: [x] }; runs.push(cur); } });
+    });
+    const merged = runs.filter(r => new Set(r.evs.map(x => x.date)).size > 1);
+    merged.forEach(r => r.evs.forEach(x => used.add(x.id)));
+    const days = [];
+    list.filter(x => !used.has(x.id)).forEach(x => { let g = days.find(d => d.date === x.date); if (!g) { g = { date: x.date, items: [] }; days.push(g); } g.items.push(x); });
+    const cards = days.map(g => ({ date: g.date, day: g })).concat(merged.map(r => ({ date: r.from, run: r }))).sort((x, y) => x.date.localeCompare(y.date) || (x.run ? 1 : 0) - (y.run ? 1 : 0));
+    const dl = (s, o) => new Date(s + 'T00:00:00').toLocaleDateString('de-DE', o);
+    const evHtml = x => { const k = KIND[x.kind]; return `
+          <div class="pj-event ${k ? k[1] : ''}" role="button" tabindex="0" onclick="editProjEvent(${jsStr(x.id)})" onkeydown="if(event.key==='Enter')editProjEvent(${jsStr(x.id)})">
+            <div class="pj-event-time">${x.start_time ? esc(x.start_time) + (x.end_time ? '<span>' + esc(x.end_time) + (nextDay(x) ? ' <i class="pj-nd" title="endet am Folgetag">+1</i>' : '') + '</span>' : '') : '<span>ganztägig</span>'}</div>
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:600">${esc(x.title)}</div>
+              ${x.meet_time || x.official_start ? `<div class="pj-event-sub">${icon('clock')} ${[x.meet_time && 'Treffen ' + esc(x.meet_time), x.official_start && 'Beginn ' + esc(x.official_start)].filter(Boolean).join(' · ')}</div>` : ''}
+              ${x.people ? `<div class="pj-event-sub">${icon('users')} ${esc(x.people)}</div>` : ''}
+              ${x.notes ? `<div class="pj-event-sub" style="white-space:pre-line">${esc(x.notes)}</div>` : ''}
+            </div>
+          </div>`; };
+    const runHtml = r => {
+      const n = new Set(r.evs.map(x => x.date)).size, first = r.evs[0], k = KIND[r.kind];
+      const same = r.evs.every(x => x.start_time === first.start_time && x.end_time === first.end_time && (x.people || '') === (first.people || '') && (x.notes || '') === (first.notes || '') && x.title === first.title);
+      const sm = r.from.slice(0, 7) === r.to.slice(0, 7);
+      const head = `<span>${esc(sm ? dl(r.from, { day: 'numeric' }) + '.–' + dl(r.to, { day: 'numeric', month: 'short' }) : dl(r.from, { day: 'numeric', month: 'short' }) + ' – ' + dl(r.to, { day: 'numeric', month: 'short' }))}</span> <span class="pj-run-n">· ${n} Tage</span>`;
+      const body = same ? evHtml(first) : r.evs.map(x => `<div class="pj-event-sub" style="margin-top:6px"><b>${esc(dl(x.date, { weekday: 'short', day: 'numeric' }))}</b> ${x.start_time ? esc(x.start_time) + (x.end_time ? '–' + esc(x.end_time) + (nextDay(x) ? ' (+1 Tag)' : '') : '') : 'ganztägig'}${x.people ? ' · ' + esc(x.people) : ''}</div>`).join('');
+      const head2 = same ? '' : `<div class="pj-event ${k ? k[1] : ''}" role="button" tabindex="0" onclick="editProjEvent(${jsStr(first.id)})"><div style="min-width:0;flex:1"><div style="font-weight:600">${esc(k ? k[0] : first.title)}</div>${body}</div></div>`;
+      return `<div class="pj-day pj-run ${r.to < today ? 'is-past' : ''} ${r.from <= today && today <= r.to ? 'is-today' : ''}">
+        <div class="pj-day-head">${head}${r.from <= today && today <= r.to ? ' <span class="badge badge-success">Heute</span>' : ''}</div>
+        ${same ? body : head2}
+        <div class="pj-run-days">${r.evs.map(x => `<button type="button" class="pj-run-d" onclick="editProjEvent(${jsStr(x.id)})" title="Tag bearbeiten">${esc(dl(x.date, { weekday: 'short', day: 'numeric' }))}</button>`).join('')}</div>
+      </div>`; };
+    box.innerHTML = '<div class="pj-days">' + cards.map(c => c.run ? runHtml(c.run) : `
+      <div class="pj-day ${c.date < today ? 'is-past' : ''} ${c.date === today ? 'is-today' : ''}">
+        <div class="pj-day-head">${esc(dl(c.date, { weekday: 'short', day: 'numeric', month: 'short' }))}${c.date === today ? ' <span class="badge badge-success">Heute</span>' : ''}</div>
+        ${c.day.items.map(evHtml).join('')}
+      </div>`).join('') + '</div>';
+  }
+  function editProjEvent(id) {
+    const ev = (currentProject.events || []).find(x => x.id === id);
+    if (ev) openEventModal({ event: ev, onDone: loadProjectDetails });
+  }
+
+  // ── Equipment ──
+  const RETURN_BADGES = {
+    pending: '<span class="badge badge-info">Ausstehend</span>',
+    returned: '<span class="badge badge-success">✓ Zurück</span>',
+    missing: '<span class="badge badge-danger">Fehlt</span>',
+    damaged: '<span class="badge badge-warning">Defekt</span>'
+  };
+
+  // Packen / Zurückbuchen: eine Auswahlleiste für alles (Teilrückgabe = nur einen Teil auswählen)
+  const myId = () => { const u = getCurrentUser() || {}; return u.userId || u.id; };
+  const canPack = pi => pi.return_status === 'pending' && !pi.out_by && !pi.away_by && !pi.item_bulk && (pi.item_id || pi.case_id);
+  const canBack = pi => pi.return_status === 'pending' && !!pi.out_by && !pi.item_bulk && (pi.item_id || pi.case_id);
+  const piById = id => (currentProject.items || []).find(x => x.id === id);
+  const piName = pi => pi.item_name || pi.case_name || 'Eintrag';
+  async function packRequest(pi) {
+    await api.post(pi.item_id ? `/api/items/${pi.item_id}/checkout` : `/api/cases/${pi.case_id}/checkout`, { user_id: myId(), project_id: projectId });
+  }
+  let selPi = new Set(), itemFilter = 'all';
+  const FILTERS = { all: ['Alle', () => true], open: ['Zu packen', pi => canPack(pi) || (pi.item_bulk && pi.return_status === 'pending' && (pi.packed_qty || 0) < pi.qty)], out: ['Unterwegs', pi => canBack(pi) || (pi.item_bulk && (pi.packed_qty || 0) > 0 && pi.return_status === 'pending')], done: ['Erledigt', pi => pi.return_status !== 'pending'] };
+  function setFilter(f) { itemFilter = f; renderItems(currentProject.items || []); }
+  function togglePi(id, on) { on ? selPi.add(id) : selPi.delete(id); renderItems(currentProject.items || []); }
+  // Gleiche Geräte (derselbe Artikel im selben Zustand) werden zu einer Zeile gebündelt; die Menge wählt man mit + und −
+  function pjGroups(L) {
+    const m = new Map(), out = [];
+    L.forEach(pi => {
+      const k = pi.item_id && pi.item_product_id ? ['p', pi.item_product_id, pi.return_status, pi.out_by || '', pi.away_by || '', pi.is_extra ? 1 : 0, pi.is_external ? 1 : 0].join('|') : 'u|' + pi.id;
+      let g = m.get(k); if (!g) { g = { key: k, units: [] }; m.set(k, g); out.push(g); } g.units.push(pi);
+    });
+    return out;
+  }
+  function bulkRow(pi) {
+    const q = pi.qty || 1, pk = pi.packed_qty || 0, done = pi.return_status !== 'pending';
+    const st = done ? '<span class="badge badge-success">Zurück</span>' : pk >= q ? '<span class="badge badge-info">Gepackt</span>' : pk ? `<span class="badge badge-warning">${pk} von ${q}</span>` : '<span class="badge badge-subtle">Zu packen</span>';
+    return `<div class="pj-row"><span class="pj-row-icon">${icon('box')}</span>
+      <div style="min-width:0;flex:1"><a href="/item-detail.html?id=${esc(pi.item_id)}" class="link-plain" style="font-weight:600">${esc(pi.item_name || 'Artikel')}</a>
+        <div class="pj-row-sub">Soll ${q}× · gepackt ${pk}× · Bestand ${pi.qty_total}</div></div>
+      ${done || pi.return_status !== 'pending' ? '' : `<span class="pj-step" style="display:flex;gap:4px;align-items:center"><button type="button" class="btn btn-secondary btn-sm" ${pk ? '' : 'disabled'} onclick="bulkPack(${jsStr(pi.item_id)}, -1)" aria-label="Eines zurück">−1</button><button type="button" class="btn btn-primary btn-sm" onclick="bulkPack(${jsStr(pi.item_id)}, 1)" aria-label="Eines packen">+1</button>${pk < q ? `<button type="button" class="btn btn-ghost btn-sm" onclick="bulkPack(${jsStr(pi.item_id)}, ${q - pk})">Alle</button>` : ''}</span>`}
+      <button type="button" class="btn btn-ghost btn-sm" onclick="bulkSoll(${jsStr(pi.id)}, ${q}, ${pk})" aria-label="Soll ändern">${icon('edit')}</button>${st}</div>`;
+  }
+  async function bulkPack(itemId, d) {
+    try {
+      await api.post(`/api/items/${encodeURIComponent(itemId)}/bulk/move`, d > 0 ? { action: 'out', qty: d, project_id: projectId } : { action: 'return', qty: -d, ref: projectId });
+      loadProjectDetails();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  function bulkSoll(piId, q, pk) {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Soll-Menge</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form"><input class="form-input" id="bs-q" type="number" inputmode="numeric" min="${Math.max(1, pk)}" value="${q}" style="text-align:center;font-size:22px;font-weight:700;margin:8px 0"><div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" type="submit">Speichern</button></div></form>`);
+    m.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); try { await api.put(`/api/projects/${projectId}/items/${encodeURIComponent(piId)}/qty`, { qty: parseInt(m.querySelector('#bs-q').value, 10) }); close(); loadProjectDetails(); } catch (err) { showToast(err.message, 'error'); } });
+    setTimeout(() => m.querySelector('#bs-q').select(), 60);
+  }
+  function stepPi(key, delta) {
+    const g = pjGroups((currentProject.items || []).filter(FILTERS[itemFilter][1])).find(x => x.key === key); if (!g) return;
+    const n = Math.max(0, Math.min(g.units.length, g.units.filter(u => selPi.has(u.id)).length + delta));
+    g.units.forEach((u, i) => { i < n ? selPi.add(u.id) : selPi.delete(u.id); });
+    renderItems(currentProject.items || []);
+  }
+  function selAllPi(on) { const L = (currentProject.items || []).filter(FILTERS[itemFilter][1]); L.forEach(pi => on ? selPi.add(pi.id) : selPi.delete(pi.id)); renderItems(currentProject.items || []); }
+  function selected() { return (currentProject.items || []).filter(pi => selPi.has(pi.id)); }
+  async function packSel() {
+    const list = selected().filter(canPack); let ok = 0; const bad = [];
+    for (const pi of list) { try { await packRequest(pi); ok++; } catch (e) { bad.push(`${piName(pi)}: ${e.message}`); } }
+    showToast(`${ok} gepackt${bad.length ? ' – ' + bad.length + ' nicht möglich: ' + bad[0] : ''}`, bad.length ? 'info' : 'success', bad.length ? 8000 : undefined);
+    selPi.clear(); loadProjectDetails();
+  }
+  async function backSel() {
+    const list = selected().filter(canBack); let ok = 0;
+    for (const pi of list) { try { if (!(await returnWithCheck(pi.item_id ? 'item' : 'case', pi.item_id || pi.case_id, piName(pi)))) break; ok++; } catch (e) { showToast(`${piName(pi)}: ${e.message}`, 'error'); } }
+    if (ok) showToast(`${ok} zurückgebucht${(currentProject.items || []).some(i => i.return_status === 'pending' && !selPi.has(i.id)) ? ' – Projekt bleibt offen' : ''}`, 'success');
+    selPi.clear(); loadProjectDetails();
+  }
+  async function removeSel() {
+    const list = selected(); if (!list.length || !await askConfirm(`${list.length} ${list.length === 1 ? 'Eintrag' : 'Einträge'} aus dem Projekt entfernen?`)) return;
+    try { for (const pi of list) await api.del(`/api/projects/${projectId}/items/${pi.id}`); showToast('Aus dem Projekt entfernt', 'success'); } catch (e) { showToast(e.message, 'error'); }
+    selPi.clear(); loadProjectDetails();
+  }
+
+  function renderItems(items) {
+    const list = document.getElementById('project-items-list');
+    selPi.forEach(id => { if (!items.some(i => i.id === id)) selPi.delete(id); });
+    if (!items.length) {
+      if ((currentProject.entries || []).some(e => e.kind === 'material')) { list.innerHTML = ''; return; }
+      list.innerHTML = `<div class="pj-empty">Noch kein Equipment zugeordnet.<br><button class="btn btn-secondary btn-sm" style="margin-top:8px" onclick="openAdd('equipment')">+ Artikel oder Case</button></div>`;
+      return;
+    }
+    const cnt = k => items.filter(FILTERS[k][1]).length, L = items.filter(FILTERS[itemFilter][1]);
+    const sel = selected(), nP = sel.filter(canPack).length, nB = sel.filter(canBack).length;
+    const allOn = L.length && L.every(pi => selPi.has(pi.id));
+    const badge = pi => pi.return_status === 'pending' ? (pi.out_by ? `<span class="badge badge-warning" title="Gepackt von ${esc(pi.out_by_name || '')}">Unterwegs${pi.out_by_name ? ' · ' + esc(pi.out_by_name) : ''}</span>` : pi.away_by ? `<span class="badge badge-danger">Noch woanders · ${esc(pi.away_by)}</span>` : '<span class="badge badge-info">Zu packen</span>') : (RETURN_BADGES[pi.return_status] || '');
+    list.innerHTML = `
+      <div class="pj-chips">${Object.keys(FILTERS).map(k => (k === 'all' || cnt(k)) ? `<button class="occ-chip${itemFilter === k ? ' on' : ''}" onclick="setFilter('${k}')">${FILTERS[k][0]} ${cnt(k)}</button>` : '').join('')}
+        <button type="button" class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="selAllPi(${allOn ? 'false' : 'true'})">${allOn ? 'Keine' : 'Alle'} auswählen</button></div>
+      <div class="pj-rows">${pjGroups(L).map(g => { const pi = g.units[0], n = g.units.length; if (pi.item_bulk) return bulkRow(pi); const k = g.units.filter(u => selPi.has(u.id)).length; return `
+      <div class="pj-row${k ? ' pj-sel' : ''}">
+        <span class="pj-step" role="group" aria-label="${esc(piName(pi))}: Menge wählen"><button type="button" class="btn btn-secondary btn-sm" aria-label="Eines weniger" ${k ? '' : 'disabled'} onclick="stepPi(${jsStr(g.key)}, -1)">−</button><b>${k}${n > 1 ? '<small style="font-weight:400;color:var(--text-muted)">/' + n + '</small>' : ''}</b><button type="button" class="btn btn-secondary btn-sm" aria-label="Eines mehr" ${k < n ? '' : 'disabled'} onclick="stepPi(${jsStr(g.key)}, 1)">+</button></span>
+        <span class="pj-row-icon ${(pi.item_id ? pi.item_image : pi.case_image) ? 'has-img' : ''}">${pjImg(pi.item_id ? pi.item_image : pi.case_image) || (pi.category_icon ? catIcon(pi.category_icon) : (pi.case_name && !pi.item_name ? icon('case') : icon('box')))}</span>
+        <div style="min-width:0;flex:1">
+          ${pi.item_id
+            ? `<a href="/item-detail.html?id=${esc(pi.item_id)}" class="link-plain" style="font-weight:600">${n > 1 ? n + '× ' : ''}${esc(pi.item_name || 'Gelöschter Artikel')}</a>`
+            : `<a href="/case-detail.html?id=${esc(pi.case_id)}" class="link-plain" style="font-weight:600">${esc(pi.case_name || 'Eintrag')}</a>`}
+          ${pi.is_external ? `<div class="pj-row-sub"><span class="badge badge-info" title="Gehört nicht uns – wird nicht berechnet, steht nur auf der Packliste">Fremd</span> ${esc(pi.external_owner || '')}</div>` : ''}
+          ${pi.is_extra ? `<div class="pj-row-sub"><span class="badge badge-warning" title="Nicht im Angebot / auf der ursprünglichen Packliste">Nachtrag</span> ${esc([pi.extra_by_name, pi.extra_at && formatDate(pi.extra_at), pi.extra_note].filter(Boolean).join(' · '))}</div>` : ''}
+          <div class="pj-row-sub">${n > 1 ? esc(g.units.map(u => u.serial_number || '').filter(Boolean).slice(0, 4).join(', ') + (g.units.filter(u => u.serial_number).length > 4 ? ' …' : '')) : [pi.serial_number && 'SN ' + esc(pi.serial_number), pi.location_name && esc(pi.location_name)].filter(Boolean).join(' · ')}${pi.return_notes ? `${pi.serial_number || pi.location_name ? ' · ' : ''}<span style="color:var(--orange-text)">${esc(pi.return_notes)}</span>` : ''}</div>
+        </div>
+        ${badge(pi)}
+      </div>`; }).join('') || '<div class="pj-empty">Hier ist nichts in dieser Ansicht.</div>'}</div>
+      ${sel.length ? `<div class="pj-selbar"><strong>${sel.length} ausgewählt</strong>
+        ${nP ? `<button class="btn btn-primary btn-sm" onclick="packSel()">Packen (${nP})</button>` : ''}${nB ? `<button class="btn btn-primary btn-sm" onclick="backSel()">Zurückbuchen (${nB})</button>` : ''}
+        <button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="removeSel()">Entfernen</button><button class="btn btn-ghost btn-sm" onclick="selPi.clear();renderItems(currentProject.items)">Aufheben</button></div>` : ''}`;
+  }
+
+  // Was im Zeitraum nicht aufgeht: Fehlmengen, Defektes, doppelt Verplantes
+  async function loadShort() {
+    const el = gid('pj-short'); if (!el) return; let L = [];
+    try { L = (await api.get(`/api/projects/${projectId}/shortages`)).problems; } catch (e) { /* nur Hinweis */ }
+    if (!L.length) { el.innerHTML = ''; return; }
+    const open = el.querySelector('details') ? el.querySelector('details').open : L.length <= 4;
+    el.innerHTML = `<details class="notice notice-warning" style="margin-bottom:12px" ${open ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">${L.length === 1 ? '1 Problem mit dem Equipment' : L.length + ' Probleme mit dem Equipment'}</summary>
+      ${L.map(x => `<div style="margin-top:8px;overflow-wrap:anywhere"><a class="link-plain" style="font-weight:600" href="${x.item_id ? '/item-detail.html?id=' + esc(x.item_id) : '/case-detail.html?id=' + esc(x.case_id)}">${esc(x.name)}</a><div style="color:var(--text)">${esc(x.label.charAt(0).toUpperCase() + x.label.slice(1))}</div></div>`).join('')}</details>`;
+  }
+
+  // Passt das zusammen? Hinweise zur Packliste (seit 3.411.27)
+  let PL = { hints: [], hidden: 0 };
+  async function loadPlaus() { if (!gid('pj-plaus') || (currentProject || {}).status !== 'active') return; try { PL = await api.get(`/api/projects/${projectId}/plaus`); } catch (e) { PL = { hints: [], hidden: 0 }; } drawPlaus(); }
+  function drawPlaus() {
+    const el = gid('pj-plaus'), L = PL.hints, may = canWrite('projects'), d0 = el.querySelector('details'), open = d0 ? d0.open : L.length <= (matchMedia('(max-width: 640px)').matches ? 1 : 3);
+    const back = PL.hidden ? `<button type="button" class="link-btn" onclick="plausOk(-1)">${PL.hidden === 1 ? '1 ausgeblendeten Hinweis' : `${PL.hidden} ausgeblendete Hinweise`} zeigen</button>` : '';
+    if (!L.length) { el.innerHTML = back && may ? `<div class="form-hint" style="margin:0 0 10px">${back}</div>` : ''; return; }
+    el.innerHTML = `<details class="notice" style="margin-bottom:12px" ${open ? 'open' : ''}><summary style="cursor:pointer;font-weight:600">${L.length === 1 ? 'Passt das zusammen? 1 Hinweis' : `Passt das zusammen? ${L.length} Hinweise`}</summary>
+      ${L.map((h, i) => `<div style="margin-top:12px;overflow-wrap:anywhere"><b>${esc(h.title)}</b><div>${esc(h.text)}</div>${may ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${h.help.map((x, j) => `<button type="button" class="btn btn-secondary btn-sm" style="white-space:normal;height:auto;text-align:left" onclick="plausAdd(${i}, ${j})">+ ${esc(x.name)}</button>`).join('')}${h.cable ? '<button type="button" class="btn btn-secondary btn-sm" onclick="openCablePicker()">Kabel planen</button>' : ''}<button type="button" class="btn btn-ghost btn-sm" onclick="plausOk(${i})">Passt so</button></div>` : ''}</div>`).join('')}
+      <div class="form-hint" style="margin:12px 0 0">${back && may ? back + ' · ' : ''}<a href="/rules.html">Regeln</a></div></details>`;
+  }
+  async function plausOk(i) { try { PL = await api.post(`/api/projects/${projectId}/plaus/ok`, i < 0 ? { all: false } : { key: PL.hints[i].key }); drawPlaus(); } catch (e) { showToast(e.message, 'error'); } }
+  async function plausAdd(i, j) {
+    const x = PL.hints[i].help[j], items = [x.bulk ? { item_id: x.item_id, qty: x.qty || 1, more: true } : { item_id: x.item_id }];
+    try { const more = await pickCompanions(projectId, items); if (!more) return; items.push(...more); if (!await confirmBooking(items, currentProject.start_date, currentProject.end_date, { project_id: projectId })) return; await api.post(`/api/projects/${projectId}/items/bulk`, { items }); pickCache = null; showToast(`${x.name} ist auf der Packliste`, 'success'); loadProjectDetails(); } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // Abschluss: unten im Equipment, nur wenn es etwas zu schließen gibt
+  function renderFinish(p) {
+    const el = gid('pj-finish'); if (!el) return;
+    const begun = !p.start_date || String(p.start_date).slice(0, 10) <= new Date().toLocaleDateString('sv-SE') || (p.items || []).some(i => i.out_by || i.packed_at || i.return_status !== 'pending');
+    el.innerHTML = p.status === 'active' && begun && ((p.items || []).length || (p.entries || []).some(e => e.kind === 'material')) ? `<div class="pj-close"><div class="form-hint" style="margin:0;min-width:0">Alles wieder da? Dann Projekt abschließen.</div><button class="btn btn-secondary" onclick="openReturnModal()">Projekt abschließen …</button></div>` : '';
+  }
+
+  async function removeItem(projectItemId, name) {
+    if (!await askConfirm(`„${name}“ aus dem Projekt entfernen?`)) return;
+    try {
+      await api.del(`/api/projects/${projectId}/items/${projectItemId}`);
+      showToast('Aus dem Projekt entfernt', 'success');
+      loadProjectDetails();
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  // ── Dateien: Ordner „Projekte › <Name>“ der Dateiablage ──
+  const fmtSize = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  let pjFolder = null;
+  async function loadFolder() {
+    const el = gid('project-files');
+    try {
+      const f = await api.get(`/api/projects/${projectId}/folder`); pjFolder = f.id;
+      const d = await api.get('/api/files?folder=' + encodeURIComponent(f.id));
+      renderFolder(d, f.legacy);
+    } catch (e) { el.innerHTML = `<div class="pj-empty">${esc(/Berechtigung/.test(e.message) ? 'Für die Dateiablage fehlt dir das Recht „Dateien“. Bitte einen Admin fragen.' : e.message)}</div>`; }
+  }
+  function renderFolder(d, legacy) {
+    const el = gid('project-files'), legacyFiles = (currentProject.entries || []).filter(e => e.kind === 'file');
+    const all = d.files.length + d.folders.length, shown = d.files.slice(0, 5);
+    gid('card-files').classList.toggle('is-empty', !all && !legacyFiles.length);
+    el.innerHTML = `
+      <div class="pj-card-head"><h2 class="section-title">Dateien ${all ? `<span class="pj-count">${all}</span>` : ''}</h2><div style="display:flex;gap:6px">
+        <a class="btn btn-ghost btn-sm" title="Ordner in der Dateiablage öffnen" href="/files.html#${esc(pjFolder)}">Ordner</a>
+        <button class="btn btn-secondary btn-sm" onclick="pickFiles()">+ Datei</button></div></div>
+      ${all ? `<div class="pj-rows">${d.folders.slice(0, 3).map(f => `<a class="pj-row link-plain" href="/files.html#${esc(f.id)}"><span class="pj-ext">${icon('project')}</span><div style="min-width:0;flex:1"><strong>${esc(f.name)}</strong></div></a>`).join('')}
+        ${shown.map(f => { const ext = (f.name.split('.').pop() || '').toUpperCase().slice(0, 4); return `<div class="pj-row"><span class="pj-ext">${esc(ext)}</span>
+          <div style="min-width:0;flex:1"><a class="link-plain" href="#" style="font-weight:600;overflow-wrap:anywhere" onclick="dlFile(${jsStr(f.id)}, ${jsStr(f.name)});return false">${esc(f.name)}</a><div class="pj-row-sub">${fmtSize(f.size || 0)}</div></div>
+          <button class="btn btn-ghost btn-sm btn-icon" aria-label="Löschen" onclick="delFile(${jsStr(f.id)}, ${jsStr(f.name)})">${icon('x')}</button></div>`; }).join('')}</div>
+        ${d.files.length > 5 ? `<a class="link" style="font-size:12.5px;display:inline-block;margin-top:6px" href="/files.html#${esc(pjFolder)}">Alle ${d.files.length} Dateien in der Dateiablage</a>` : ''}`
+        : `<div class="pj-drop" id="pj-drop">Dateien hierher ziehen oder <button class="link-btn" onclick="pickFiles()">auswählen</button></div>`}
+      ${legacyFiles.length ? `<div class="notice notice-info" style="margin-top:12px"><div class="notice-text">${legacyFiles.length} Datei${legacyFiles.length === 1 ? '' : 'en'} in der alten Projektablage <button class="btn btn-secondary btn-sm" style="margin-left:6px" onclick="migrateFiles()">In die Dateiablage übernehmen</button></div></div>` : ''}`;
+    hydrateIcons(el);
+  }
+  async function migrateFiles() { try { const r = await api.post(`/api/projects/${projectId}/folder/migrate`, {}); showToast(`${r.count} Datei(en) übernommen`, 'success'); loadProjectDetails(); } catch (e) { showToast(e.message, 'error'); } }
+  async function dlFile(id, name) {
+    try { const r = await fetch(`/api/files/${encodeURIComponent(id)}/download`, { headers: { ...getAuthHeader() } }); if (!r.ok) throw new Error('Download fehlgeschlagen'); const u = URL.createObjectURL(await r.blob()); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function delFile(id, name) {
+    if (!await askConfirm(`„${name}“ löschen? Die Datei landet im Papierkorb der Dateiablage.`)) return;
+    try { await api.del('/api/files/' + encodeURIComponent(id)); loadFolder(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function uploadFiles(fileList) {
+    const files = [...fileList]; if (!files.length) return;
+    try {
+      if (!pjFolder) pjFolder = (await api.get(`/api/projects/${projectId}/folder`)).id;
+      const fd = new FormData(); files.forEach(f => fd.append('files', f)); fd.append('folder_id', pjFolder);
+      showToast(`${files.length} ${files.length === 1 ? 'Datei wird' : 'Dateien werden'} hochgeladen …`, 'info', 2000);
+      const r = await fetch('/api/files/upload', { method: 'POST', headers: { ...getAuthHeader() }, body: fd });
+      const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Upload fehlgeschlagen');
+      showToast(`${files.length} ${files.length === 1 ? 'Datei' : 'Dateien'} gespeichert`, 'success');
+      loadFolder();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  function pickFiles() { document.getElementById('pj-file-input').click(); }
+  document.getElementById('pj-file-input').addEventListener('change', e => { uploadFiles(e.target.files); e.target.value = ''; });
+  (function () {
+    const veil = document.getElementById('pj-dropveil'); let depth = 0;
+    const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+    window.addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; veil.classList.add('on'); } });
+    window.addEventListener('dragleave', e => { if (hasFiles(e) && --depth <= 0) { depth = 0; veil.classList.remove('on'); } });
+    window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+    window.addEventListener('drop', e => { if (!hasFiles(e)) return; e.preventDefault(); depth = 0; veil.classList.remove('on'); uploadFiles(e.dataTransfer.files); });
+  })();
+
+
+  // ── Notizen, Links, Material ──
+  function renderNotes(list) {
+    const notes = list.filter(n => n.kind === 'note'), links = list.filter(n => n.kind === 'link');
+    const draw = (elId, cardId, arr) => {
+      const el = document.getElementById(elId);
+      if (el.contains(document.activeElement) && document.activeElement.classList.contains('pj-note-ta')) return;
+      gid(cardId).classList.toggle('is-empty', !arr.length);
+      const st = el.scrollTop;
+      el.innerHTML = arr.length ? '<div class="pj-rows">' + arr.map(n => n.kind === 'link' ? `
+      <div class="pj-row"><span class="pj-row-icon" style="color:var(--accent-text)">${icon('external')}</span>
+        <div style="min-width:0;flex:1"><a class="link" style="font-weight:600;overflow-wrap:anywhere" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title || n.url)}</a>
+          <div class="pj-row-sub" style="overflow-wrap:anywhere">${esc(n.title ? n.url : '')}${n.body ? (n.title ? ' · ' : '') + esc(n.body) : ''}</div></div>
+        <button class="btn btn-ghost btn-sm" onclick="openAdd('link', ${jsStr(n.id)})">Bearbeiten</button></div>` : `
+      <div class="pj-row pj-note" style="align-items:flex-start"><textarea class="pj-note-ta" data-id="${esc(n.id)}" rows="1" maxlength="5000" placeholder="Notiz schreiben …" aria-label="Notiz">${esc(n.body)}</textarea>
+        <button class="btn btn-ghost btn-sm btn-icon" title="Notiz löschen" aria-label="Notiz löschen" onclick="delNote(${jsStr(n.id)})">×</button></div>`).join('') + '</div>' : '';
+      el.scrollTop = st;
+    };
+    draw('project-notes', 'card-notes', notes.concat(links));
+    document.querySelectorAll('.pj-note-ta').forEach(noteInit);
+  }
+  // Notizen direkt bearbeiten: Autosave, Auto-Höhe, Aufzählung mit Enter
+  const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  function noteInit(t) {
+    grow(t); let tm;
+    const save = async () => { clearTimeout(tm); if (t.dataset.v === t.value) return; t.dataset.v = t.value;
+      try { await api.put(`/api/projects/${projectId}/entries/${t.dataset.id}`, { kind: 'note', body: t.value }); } catch (e) { showToast(e.message, 'error'); } };
+    t.dataset.v = t.value;
+    t.addEventListener('input', () => { grow(t); clearTimeout(tm); tm = setTimeout(save, 700); });
+    t.addEventListener('blur', save);
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      const v = t.value, a = t.selectionStart, ls = v.lastIndexOf('\n', a - 1) + 1, line = v.slice(ls, a);
+      const m = line.match(/^(\s*)([-•*–]|\d+\.)\s(.*)$/); if (!m) return;
+      e.preventDefault();
+      if (!m[3].trim()) { t.setRangeText('', ls, a, 'end'); }
+      else { const mk = /^\d/.test(m[2]) ? (parseInt(m[2], 10) + 1) + '.' : m[2]; t.setRangeText('\n' + m[1] + mk + ' ', a, t.selectionEnd, 'end'); }
+      grow(t); t.dispatchEvent(new Event('input'));
+    });
+  }
+  async function addNote() {
+    try { await api.post(`/api/projects/${projectId}/entries`, { kind: 'note', body: '', blank: 1 }); await loadProjectDetails();
+      const l = document.querySelectorAll('.pj-note-ta'); if (l.length) l[l.length - 1].focus(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function delNote(id) {
+    const t = document.querySelector(`.pj-note-ta[data-id="${id}"]`);
+    if (t && t.value.trim() && !await askConfirm('Notiz löschen?')) return;
+    try { if (t) t.blur(); await api.del(`/api/projects/${projectId}/entries/${id}`); if (t && t.closest('.pj-row')) t.closest('.pj-row').remove(); else loadProjectDetails(); } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ── Belege (Angebote, Rechnungen) des Projekts ──
+  async function renderDocs() {
+    const el = gid('project-docs');
+    try {
+      const list = await api.get('/api/billing/documents?project_id=' + encodeURIComponent(projectId));
+      gid('card-docs').classList.toggle('is-empty', !list.length);
+      el.innerHTML = list.length ? '<div class="pj-rows">' + list.map(d => `
+        <div class="pj-row" role="button" tabindex="0" style="cursor:pointer" onclick="location.href='/document.html?id=${encodeURIComponent(d.id)}'">
+          <div style="min-width:0;flex:1"><div style="font-weight:600">${esc(d.label)} ${esc(d.number || 'Entwurf')}</div>
+            <div class="pj-row-sub">${esc(formatDate(d.doc_date || (d.created_at || '').slice(0, 10)))}${d.gross_cents ? ' · ' + esc(Billing.money(d.gross_cents)) : ''}</div></div>
+          ${Billing.stateBadge(d.state)}</div>`).join('') + '</div>' : '';
+    } catch (e) { el.innerHTML = `<div class="pj-empty">${esc(e.message)}</div>`; }
+  }
+  async function newDoc(type) {
+    try { const d = await api.post('/api/billing/from-project', { project_id: projectId, type }); location.href = `/document.html?id=${encodeURIComponent(d.id)}`; }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  function renderMaterial(list) {
+    const el = document.getElementById('project-material');
+    gid('pj-material-wrap').hidden = !list.length;
+    if (!list.length) { el.innerHTML = ''; return; }
+    el.innerHTML = '<div class="pj-rows">' + list.map(m => `
+      <div class="pj-row"><span class="pj-qty">${m.qty}×</span>
+        <div style="min-width:0;flex:1"><div style="font-weight:600;overflow-wrap:anywhere">${esc(m.title)}</div>${m.is_extra ? '<div class="pj-row-sub"><span class="badge badge-warning">Nachtrag</span></div>' : ''}${m.body ? `<div class="pj-row-sub">${esc(m.body)}</div>` : ''}${m.state_note ? `<div class="pj-row-sub" style="color:var(--orange-text)">${esc(m.state_note)}</div>` : ''}</div>
+        ${m.assigned_user_name ? `<span class="badge" title="Verantwortlich">${esc(m.assigned_user_name)}</span>` : ''}
+        ${m.state === 'out' ? `<span class="badge badge-warning"${m.packed_by_name ? ` title="Gepackt von ${esc(m.packed_by_name)}"` : ''}>Unterwegs</span>` : m.state ? ({ used: '<span class="badge badge-subtle">Verbraucht</span>' }[m.state] || RETURN_BADGES[m.state] || '') : '<span class="badge badge-info">Zu packen</span>'}
+        ${!m.state ? `<button class="btn btn-primary btn-sm" onclick="matState(${jsStr(m.id)}, 'out')">Packen</button>` : m.state === 'out' ? `<button class="btn btn-primary btn-sm" onclick="matState(${jsStr(m.id)}, 'returned')">Zurück</button>` : `<button class="btn btn-ghost btn-sm" onclick="matState(${jsStr(m.id)}, 'open')" title="Status zurücksetzen">Zurücksetzen</button>`}
+        <button class="btn btn-ghost btn-sm" onclick="openAdd('material', ${jsStr(m.id)})" aria-label="Bearbeiten" title="Bearbeiten">${icon('edit')}</button></div>`).join('') + '</div>';
+  }
+  async function matState(id, state) {
+    try { await api.post(`/api/projects/${projectId}/entries/${encodeURIComponent(id)}/state`, { state }); loadProjectDetails(); } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ── Ein Dialog für alles: Equipment · Material · Notiz · Link · Datei · Termin ──
+  let pickCache = null;
+  const TABS = [['equipment', 'Equipment'], ['material', 'Freie Position'], ['note', 'Notiz'], ['link', 'Link']];
+  async function openAdd(tab, editId) {
+    if (tab === 'event') return openEventModal({ project_id: projectId, onDone: loadProjectDetails });
+    const entry = editId ? (currentProject.entries || []).find(e => e.id === editId) : null;
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${entry ? 'Eintrag bearbeiten' : 'Zum Projekt hinzufügen'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        ${entry ? '' : `<div class="segmented pj-tabs" role="tablist">${TABS.filter(([k]) => (k !== 'note' || hasMod('notes')) && (k !== 'link' || hasMod('notes'))).map(([k, l]) => `<button type="button" class="segmented-item" data-tab="${k}" role="tab">${l}</button>`).join('')}</div>`}
+        <div id="add-body"></div>
+      </div>`);
+    m.querySelector('.modal').style.maxWidth = '520px';
+    const body = m.querySelector('#add-body');
+    const show = t => {
+      m.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+      if (t === 'event') { close(); return openEventModal({ project_id: projectId, onDone: loadProjectDetails }); }
+      ({ equipment: tabEquipment, material: tabMaterial, note: tabNote, link: tabLink, file: tabFile })[t](body, close, entry);
+    };
+    m.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+    show(tab);
+  }
+
+  async function saveEntry(entry, data, close, okMsg) {
+    try {
+      if (entry) await api.put(`/api/projects/${projectId}/entries/${entry.id}`, data);
+      else await api.post(`/api/projects/${projectId}/entries`, data);
+      close(); showToast(okMsg, 'success'); loadProjectDetails();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  const delBtn = entry => entry ? '<button type="button" class="btn btn-ghost" id="e-del" style="margin-right:auto;color:var(--danger)">Löschen</button>' : '';
+  function bindDel(body, entry, close) {
+    const b = body.querySelector('#e-del'); if (!b) return;
+    b.addEventListener('click', async () => { if (!await askConfirm('Eintrag löschen?')) return; try { await api.del(`/api/projects/${projectId}/entries/${entry.id}`); close(); loadProjectDetails(); } catch (e) { showToast(e.message, 'error'); } });
+  }
+
+  function tabNote(body, close, entry) {
+    body.innerHTML = `<div class="form-group"><label class="form-label" for="n-body">Notiz</label><textarea class="form-textarea" id="n-body" rows="5" maxlength="5000" placeholder="z. B. Zugang über Hintereingang, Ansprechpartner vor Ort …">${esc(entry ? entry.body : '')}</textarea></div>
+      <div class="modal-footer">${delBtn(entry)}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" id="n-ok">Speichern</button></div>`;
+    body.querySelector('[data-close]').addEventListener('click', close); bindDel(body, entry, close);
+    setTimeout(() => body.querySelector('#n-body').focus(), 30);
+    body.querySelector('#n-ok').addEventListener('click', () => saveEntry(entry, { kind: 'note', body: body.querySelector('#n-body').value }, close, 'Notiz gespeichert'));
+  }
+  function tabLink(body, close, entry) {
+    body.innerHTML = `<div class="form-group"><label class="form-label" for="l-url">Link *</label><input class="form-input" id="l-url" inputmode="url" placeholder="https://… (Gebäudeplan, Ablaufplan, Karte)" value="${esc(entry ? entry.url : '')}" /></div>
+      <div class="form-group"><label class="form-label" for="l-title">Beschriftung</label><input class="form-input" id="l-title" maxlength="150" placeholder="z. B. Gebäudeplan EG" value="${esc(entry ? entry.title : '')}" /></div>
+      <div class="modal-footer">${delBtn(entry)}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" id="l-ok">Speichern</button></div>`;
+    body.querySelector('[data-close]').addEventListener('click', close); bindDel(body, entry, close);
+    setTimeout(() => body.querySelector('#l-url').focus(), 30);
+    body.querySelector('#l-ok').addEventListener('click', () => saveEntry(entry, { kind: 'link', url: body.querySelector('#l-url').value, title: body.querySelector('#l-title').value }, close, 'Link gespeichert'));
+  }
+  function tabMaterial(body, close, entry) {
+    body.innerHTML = `${entry ? '' : '<div class="form-hint" style="margin:0 0 10px">Für alles, was nicht als Artikel im System steht. Wird mit gepackt und zurückgebucht.</div>'}<div class="form-grid" style="grid-template-columns:1fr 90px"><div class="form-group"><label class="form-label" for="m-title">Bezeichnung *</label><input class="form-input" id="m-title" maxlength="150" placeholder="z. B. Nebelmaschine von Tom, Gaffer schwarz" value="${esc(entry ? entry.title : '')}" /></div>
+      <div class="form-group"><label class="form-label" for="m-qty">Anzahl</label><input class="form-input" id="m-qty" type="number" min="1" max="9999" value="${entry ? entry.qty : 1}" /></div></div>
+      <div class="form-group"><label class="form-label" for="m-body">Hinweis</label><input class="form-input" id="m-body" maxlength="300" placeholder="Optional" value="${esc(entry ? entry.body : '')}" /></div>
+      <div class="form-group"><label class="form-label" for="m-user">Verantwortlich</label><select class="form-input" id="m-user"><option value="">Niemand</option></select></div>
+      <div class="modal-footer">${delBtn(entry)}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" id="m-ok">${entry ? 'Speichern' : 'Hinzufügen'}</button></div>`;
+    body.querySelector('[data-close]').addEventListener('click', close); bindDel(body, entry, close);
+    setTimeout(() => body.querySelector('#m-title').focus(), 30);
+    api.get('/api/users').then(users => { const sel = body.querySelector('#m-user'); if (!sel) return; sel.innerHTML = '<option value="">Niemand</option>' + users.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join(''); sel.value = (entry && entry.assigned_user_id) || ''; }).catch(() => {});
+    const go = () => saveEntry(entry, { kind: 'material', title: body.querySelector('#m-title').value, qty: body.querySelector('#m-qty').value, body: body.querySelector('#m-body').value, assigned_user_id: body.querySelector('#m-user').value || null }, close, 'Freie Position gespeichert');
+    body.querySelector('#m-ok').addEventListener('click', go);
+    body.querySelectorAll('input').forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }));
+  }
+  function tabFile(body, close) {
+    body.innerHTML = `<div class="pj-drop pj-drop-big" id="m-drop">Datei hierher ziehen oder <button class="link-btn" id="m-pick">auswählen</button><div class="pj-drop-sub">Pläne, PDFs, Fotos, Office-Dateien – bis 40 MB, Bilder werden verkleinert</div></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Schließen</button></div>`;
+    body.querySelector('[data-close]').addEventListener('click', close);
+    body.querySelector('#m-pick').addEventListener('click', pickFiles);
+    document.getElementById('pj-file-input').addEventListener('change', () => close(), { once: true });
+  }
+
+  const pjImg = src => src ? `<img src="${esc(src)}" alt="" loading="lazy" />` : '';
+  let extraMode = false;
+  // Nachtrag: Artikel, die zusätzlich zur Packliste/zum Angebot mitgenommen wurden
+  function openExtra() { extraMode = true; openAdd('equipment'); }
+  async function extraDocument() {
+    const type = await askPrompt('Beleg nur aus den Nachträgen erstellen.\nTyp eingeben: Rechnung oder Angebot', 'Rechnung');
+    if (type === null) return;
+    try {
+      const d = await api.post('/api/billing/from-project', { project_id: projectId, type: /angebot/i.test(type) ? 'offer' : 'invoice', only_extras: true });
+      location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function saveAsSet() {
+    if (!(currentProject.items || []).length && !(currentProject.entries || []).some(e => e.kind === 'material')) return showToast('Die Packliste ist noch leer.', 'info');
+    const name = await askPrompt('Wie soll das Set heißen?', currentProject.name, { label: 'Speichern' }); if (name === null || !name.trim()) return;
+    try { const r = await api.post('/api/sets', { name, project_id: projectId }); pickCache = null; if (await askConfirm(`Set „${name.trim()}“ mit ${r.count} Positionen gespeichert.\n\nMöchtest du es noch anpassen?`, { label: 'Anpassen', no: 'Fertig', danger: false })) location.href = '/sets.html?id=' + r.id; } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function tabEquipment(body, close) {
+    const extra = extraMode; extraMode = false;
+    body.innerHTML = '<div class="loading-overlay"><div class="loading-spinner"></div></div>';
+    try {
+      if (!pickCache) { const [items, cases, st] = await Promise.all([api.get('/api/items'), api.get('/api/cases'), api.get(`/api/projects/${projectId}/sets`).catch(() => ({ sets: [] }))]); pickCache = { items, cases, sets: st.sets }; }
+    } catch (e) { body.innerHTML = `<div style="color:var(--danger)">${esc(e.message)}</div>`; return; }
+    const inItems = new Set((currentProject.items || []).map(pi => pi.item_id).filter(Boolean));
+    const inCases = new Set((currentProject.items || []).filter(pi => !pi.item_id).map(pi => pi.case_id));
+    const rows = [
+      ...pickCache.cases.filter(c => !inCases.has(c.id)).map(c => ({ key: 'case:' + c.id, name: c.name, icon: pjImg(c.image_path) || icon('case'), img: !!c.image_path, sub: CL().s, q: c.name })),
+      ...pickCache.items.filter(i => !inItems.has(i.id) && !(i.case_id && inCases.has(i.case_id))).map(i => ({ key: 'item:' + i.id, name: i.name, icon: pjImg(i.image_path) || catIcon(i.category_icon), img: !!i.image_path, sub: [i.condition === 'defekt' && 'defekt', i.serial_number && 'SN ' + i.serial_number, i.is_fixed_installed && 'Fest verbaut / Privatgerät' + (i.installed_contact_name ? ' (' + i.installed_contact_name + ')' : ''), i.checked_out_by && 'unterwegs'].filter(Boolean).join(' · '), q: i.name + ' ' + (i.serial_number || '') + ' ' + (i.manufacturer || '') + ' ' + (i.model || '') }))
+    ];
+    // Artikel mit mehreren Exemplaren: eine Zeile mit + und −
+    const byProd = new Map(); pickCache.items.filter(i => i.product_id && !inItems.has(i.id) && !(i.case_id && inCases.has(i.case_id))).forEach(i => { const a = byProd.get(i.product_id) || []; a.push(i); byProd.set(i.product_id, a); });
+    const groups = new Map(); byProd.forEach((us, pid) => { if (us.length > 1) groups.set(pid, us.slice().sort((a, b) => ((a.condition === 'defekt') - (b.condition === 'defekt')) || (!!a.checked_out_by - !!b.checked_out_by) || (!!a.is_fixed_installed - !!b.is_fixed_installed))); });
+    const gDone = new Set();
+    for (let k = 0; k < rows.length; k++) { const r = rows[k]; if (!r.key.startsWith('item:')) continue; const it = pickCache.items.find(x => x.id === r.key.slice(5)); const us = it && it.product_id && groups.get(it.product_id); if (!us) continue; if (gDone.has(it.product_id)) { rows.splice(k, 1); k--; continue; } gDone.add(it.product_id); const free = us.filter(u => !u.checked_out_by && !u.is_fixed_installed && u.condition !== 'defekt').length; rows[k] = { key: 'prod:' + it.product_id, name: it.name, icon: r.icon, img: r.img, sub: `${us.length} Exemplare${free < us.length ? ', ' + free + ' frei' : ''}`, q: r.q, units: us, max: us.length }; }
+    rows.forEach(r => { const it = r.key.startsWith('item:') && pickCache.items.find(x => x.id === r.key.slice(5)); if (it && it.bulk) Object.assign(r, { bulkId: it.id, units: true, max: 9999, sub: `Bestand ${it.qty_total || 0}${it.qty_defect ? ', ' + it.qty_defect + ' defekt' : ''}` }); }); // Mengenartikel: Stückzahl gleich mitgeben
+    // Sets (seit 3.411.26) stehen ganz oben
+    rows.unshift(...pickCache.sets.map(s => ({ key: 'set:' + s.id, setId: s.id, name: s.name, icon: icon('layers'), units: true, max: 20, q: 'set ' + s.name + ' ' + s.rows.map(r => r.name).join(' '), sub: `Set${s.times === null ? '' : s.times ? `, noch ${s.times}× komplett frei` : ', nicht komplett frei'}: ${s.rows.map(r => (r.qty > 1 ? r.qty + '× ' : '') + r.name).join(', ')}` })));
+    const qty = new Map();
+
+    const picked = new Set();
+    body.innerHTML = `${extra ? '<div class="notice notice-warning" style="margin-bottom:10px"><div class="notice-text">Nachtrag: Diese Artikel wurden zusätzlich zur Packliste mitgenommen und sind nicht im Angebot enthalten. Sie erscheinen mit Markierung „Nachtrag“.</div></div><input class="form-input" id="p-note" maxlength="200" placeholder="Bemerkung (optional), z. B. „spontan vom Kunden gewünscht“" aria-label="Bemerkung" style="margin-bottom:10px" />' : ''}<input class="form-input" id="p-q" type="search" placeholder="Suchen oder frei eintragen …" aria-label="Suchen oder frei eintragen" maxlength="150" />
+      <div class="form-hint" id="p-sel" aria-live="polite" style="margin:8px 0 0"></div><div class="pj-pick" id="p-list"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" id="p-ok" disabled>Hinzufügen</button></div>`;
+    body.querySelector('[data-close]').addEventListener('click', close);
+    const list = body.querySelector('#p-list'), ok = body.querySelector('#p-ok');
+    const free = []; // freie Positionen: [{ name, n }], nicht als Artikel im System
+    const freeRow = (f, i) => `<div class="pj-pick-row"><span class="pj-step" data-f="${i}"><button type="button" class="btn btn-secondary btn-sm" data-m aria-label="Eines weniger">−</button><b>${f.n}</b><button type="button" class="btn btn-secondary btn-sm" data-p aria-label="Eines mehr">+</button></span><span class="pj-row-icon">${icon('edit')}</span><span style="min-width:0;flex:1"><span style="font-weight:600;overflow-wrap:anywhere">${esc(f.name)}</span><span class="pj-row-sub" style="display:block">Freie Position, nicht im System</span></span></div>`;
+    const addFree = () => { const i = body.querySelector('#p-q'), name = i.value.trim(); if (!name) return; const h = free.find(f => f.name.toLowerCase() === name.toLowerCase()); h ? h.n++ : free.push({ name, n: 1 }); i.value = ''; draw(); upd(); list.scrollTop = 0; i.focus(); };
+    const draw = () => {
+      const q = body.querySelector('#p-q').value.toLowerCase().trim();
+      const vis = rows.filter(r => !q || r.q.toLowerCase().includes(q)).slice(0, 150);
+      const raw = body.querySelector('#p-q').value.trim();
+      list.innerHTML = free.map(freeRow).join('') + (raw && !vis.length ? '<div class="pj-empty">Kein Artikel mit diesem Namen.</div>' : '') + (vis.length ? vis.map(r => `<${r.units ? 'div' : 'label'} class="pj-pick-row">${r.units ? `<span class="pj-step" data-g="${esc(r.key)}"><button type="button" class="btn btn-secondary btn-sm" data-m aria-label="Eines weniger">−</button>${r.bulkId ? `<input class="form-input" data-qn type="number" inputmode="numeric" min="0" max="9999" value="${qty.get(r.key) || 0}" aria-label="Anzahl ${esc(r.name)}" style="width:62px;text-align:center;padding:4px" />` : `<b>${qty.get(r.key) || 0}</b>`}<button type="button" class="btn btn-secondary btn-sm" data-p aria-label="Eines mehr">+</button></span>` : `<input type="checkbox" value="${esc(r.key)}" ${picked.has(r.key) ? 'checked' : ''} />`}<span class="pj-row-icon ${r.img ? 'has-img' : ''}">${r.icon}</span><span style="min-width:0;flex:1"><span style="font-weight:600;overflow-wrap:anywhere">${esc(r.name)}</span>${r.sub ? `<span class="pj-row-sub" style="${r.setId ? 'display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden' : 'display:block'}">${esc(r.sub)}</span>` : ''}</span></${r.units ? 'div' : 'label'}>`).join('') : raw || free.length ? '' : '<div class="pj-empty">Nichts gefunden.</div>') + (raw ? `<div class="pj-pick-row"><button type="button" class="btn btn-secondary btn-sm" data-free style="white-space:normal;text-align:left;overflow-wrap:anywhere">+ „${esc(raw)}“ frei eintragen</button></div>` : '');
+    };
+    const total = () => free.reduce((a, f) => a + f.n, 0) + picked.size + [...qty.values()].reduce((a, v) => a + v, 0);
+    const upd = () => { const n = total(); ok.disabled = !n; ok.textContent = n ? `${n} hinzufügen` : 'Hinzufügen'; const nm = k => (rows.find(r => r.key === k) || {}).name || '', L = [...[...qty].map(([k, v]) => (v > 1 ? v + '× ' : '') + nm(k)), ...[...picked].map(nm), ...free.map(f => (f.n > 1 ? f.n + '× ' : '') + f.name)]; body.querySelector('#p-sel').textContent = L.length ? 'Gewählt: ' + L.join(', ') : ''; };
+    body.querySelector('#p-q').addEventListener('focus', e => e.target.select());
+    list.addEventListener('change', e => { if (e.target.type !== 'checkbox') return; e.target.checked ? picked.add(e.target.value) : picked.delete(e.target.value); upd(); });
+    list.addEventListener('click', e => { if (e.target.closest('[data-free]')) return addFree(); const b = e.target.closest('[data-m],[data-p]'); if (!b) return; const fr = b.closest('[data-f]'); if (fr) { const f = free[+fr.dataset.f]; f.n = Math.min(9999, f.n + (b.hasAttribute('data-p') ? 1 : -1)); if (f.n < 1) free.splice(+fr.dataset.f, 1); draw(); return upd(); } const g = b.closest('[data-g]').dataset.g, r = rows.find(x => x.key === g), n = Math.max(0, Math.min(r.max, (qty.get(g) || 0) + (b.hasAttribute('data-p') ? 1 : -1))); n ? qty.set(g, n) : qty.delete(g); const nx = b.parentElement.querySelector('[data-qn]'); if (nx) nx.value = n; else b.parentElement.querySelector('b').textContent = n; upd(); });
+    list.addEventListener('input', e => { if (!e.target.matches('[data-qn]')) return; const g = e.target.closest('[data-g]').dataset.g, n = Math.max(0, Math.min(9999, parseInt(e.target.value, 10) || 0)); n ? qty.set(g, n) : qty.delete(g); upd(); });
+    body.querySelector('#p-q').addEventListener('input', draw); draw();
+    body.querySelector('#p-q').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); const q = e.target.value.toLowerCase().trim(); if (q && !rows.some(r => r.q.toLowerCase().includes(q))) addFree(); });
+    setTimeout(() => body.querySelector('#p-q').focus(), 30);
+    ok.addEventListener('click', async () => {
+      ok.disabled = true;
+      try {
+        const items = [...picked].map(k => k.startsWith('case:') ? { case_id: k.slice(5) } : { item_id: k.slice(5) }), sets = [], groups = [];
+        qty.forEach((n, g) => { const r = rows.find(x => x.key === g); if (r.setId) return sets.push({ id: r.setId, n }); if (r.bulkId) return items.push({ item_id: r.bulkId, qty: n }); groups.push({ key: g.slice(5), n }); });
+        let extraFree = [];
+        if (sets.length || groups.length) {
+          const x = await api.post(`/api/projects/${projectId}/sets/resolve`, { sets, items, units: groups });
+          if (x.missing.length && !await askConfirm('So viele habt ihr nicht:\n' + x.missing.map(f => `• ${f.qty}× ${f.name}`).join('\n') + '\n\nDas Fehlende kommt als freie Position auf die Packliste, damit ihr es besorgen könnt.', { label: 'Trotzdem hinzufügen', danger: false })) { ok.disabled = false; return; }
+          items.push(...x.items); extraFree = [...x.free.map(f => ({ name: f.name, n: f.qty })), ...x.missing.map(f => ({ name: f.name, n: f.qty, body: 'Fehlt im Bestand, noch besorgen' }))];
+        }
+        const more = items.length ? await pickCompanions(projectId, items) : []; if (!more) { ok.disabled = false; return; } items.push(...more);
+        if (items.length && !await confirmBooking(items, (currentProject || {}).start_date, (currentProject || {}).end_date, { project_id: projectId })) { ok.disabled = false; return; }
+        const note = extra ? (body.querySelector('#p-note') || {}).value : undefined;
+        const r = items.length ? await api.post(`/api/projects/${projectId}/items/bulk`, { items, extra, note }) : { added: 0, skipped: [] };
+        free.push(...extraFree); picked.clear(); qty.clear(); // Artikel sind drin: bei einem Fehler unten nicht doppelt senden
+        while (free.length) { await api.post(`/api/projects/${projectId}/entries`, { kind: 'material', title: free[0].name, qty: free[0].n, body: note || free[0].body || '', extra }); r.added += free.shift().n; }
+        close(); pickCache = null;
+        showToast(`${r.added} hinzugefügt${r.skipped.length ? ' · übersprungen: ' + r.skipped.join(', ') : ''}`, r.skipped.length ? 'warning' : 'success', r.skipped.length ? 7000 : 3200);
+        loadProjectDetails();
+      } catch (e) { showToast(e.message, 'error'); ok.disabled = false; }
+    });
+  }
+
+
+  // ── Aufgaben & Fristen (seit 3.411.16) ──
+  let TK = [], tkUsers = null;
+  const tkDate = d => d.split('-').reverse().join('.');
+  async function loadTasks() { if (!hasMod('tasks')) return; try { TK = (await api.get(`/api/projects/${projectId}/tasks`)).tasks; drawTasks(); } catch (e) { gid('tk-list').innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; } }
+  function drawTasks() {
+    const open = TK.filter(t => !t.done_at), done = TK.filter(t => t.done_at), t0 = new Date().toLocaleDateString('sv-SE'), soon = new Date(Date.now() + 7 * DAY).toLocaleDateString('sv-SE'), may = canWrite('projects'), me = (getCurrentUser() || {}).id;
+    gid('tk-n').textContent = open.length || '';
+    const row = t => `<div style="display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)"><input type="checkbox" style="width:22px;height:22px;flex:none;margin-top:1px" ${t.done_at ? 'checked' : ''} ${may || t.user_id === me ? '' : 'disabled'} aria-label="Erledigt: ${esc(t.title)}" onchange="tkDone('${t.id}', this.checked)">
+      <div style="flex:1;min-width:0;overflow-wrap:anywhere;${may ? 'cursor:pointer' : ''}" ${may ? `role="button" tabindex="0" onclick="tkEdit('${t.id}')" onkeydown="if(event.key==='Enter')tkEdit('${t.id}')"` : ''}><div style="font-weight:600;${t.done_at ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(t.title)}</div>
+        <div class="form-hint" style="margin:2px 0 0">${[t.user_name || t.ext_name ? esc(t.user_name || t.ext_name) : t.done_at ? '' : '<span style="color:var(--orange-text, #b86e00)">noch niemand zuständig</span>', t.law ? 'Frist nach ' + esc(t.law) : t.rule ? 'Richtwert' : '', t.done_at ? 'erledigt' + (t.done_name ? ' von ' + esc(t.done_name) : '') : ''].filter(Boolean).join(' · ')}</div></div>
+      ${t.due && !t.done_at ? `<span class="badge ${t.due < t0 ? 'badge-danger' : t.due <= soon ? 'badge-warning' : 'badge-subtle'}" style="flex:none">${t.due < t0 ? 'überfällig ' : ''}${tkDate(t.due)}</span>` : ''}</div>`;
+    gid('tk-list').innerHTML = (open.map(row).join('') || `<div class="form-hint" style="margin:0">${TK.length ? 'Alles erledigt.' : 'Noch keine Aufgaben. „Fristen vorschlagen“ fragt kurz ab, was geplant ist, und legt Anmeldungen mit Datum an.'}</div>`) + (done.length ? `<details style="margin-top:10px"><summary class="form-label" style="cursor:pointer">Erledigt (${done.length})</summary>${done.map(row).join('')}</details>` : '');
+  }
+  async function tkDone(id, on) { try { TK = (await api.post(`/api/tasks/${id}/done`, { on })).tasks; } catch (e) { showToast(e.message, 'error'); } drawTasks(); }
+  async function tkEdit(id) {
+    const t = TK.find(x => x.id === id) || {}; if (!tkUsers) { try { tkUsers = await api.get('/api/users'); } catch (e) { tkUsers = []; } }
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">
+      <div class="form-group"><label class="form-label" for="tk-t">Was ist zu tun?</label><input class="form-input" id="tk-t" maxlength="200" required value="${esc(t.title || '')}"></div>
+      <div class="form-group"><label class="form-label" for="tk-u">Wer kümmert sich?</label><select class="form-select" id="tk-u"><option value="">Noch offen</option>${tkUsers.map(u => `<option value="${esc(u.id)}" ${t.user_id === u.id ? 'selected' : ''}>${esc([u.name, u.last_name].filter(Boolean).join(' '))}</option>`).join('')}<option value="-" ${t.ext_name ? 'selected' : ''}>Jemand anderes …</option></select><input class="form-input" id="tk-x" maxlength="60" placeholder="Name, z. B. Musikverein" aria-label="Name" value="${esc(t.ext_name || '')}" style="margin-top:8px;${t.ext_name ? '' : 'display:none'}"></div>
+      <div class="form-group"><label class="form-label" for="tk-d">Bis wann?</label><input class="form-input" id="tk-d" type="date" value="${esc(t.due || '')}"></div>
+      <div class="form-group"><label class="form-label" for="tk-b">Notiz (optional)</label><textarea class="form-input" id="tk-b" rows="3" maxlength="2000">${esc(t.note || '')}</textarea></div>
+      <div class="modal-footer">${id ? '<button type="button" class="btn btn-ghost" id="tk-del" style="color:var(--red-text)">Löschen</button>' : '<button type="button" class="btn btn-secondary" data-close>Abbrechen</button>'}<button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    const q = s => m.querySelector(s); q('#tk-u').addEventListener('change', e => { q('#tk-x').style.display = e.target.value === '-' ? '' : 'none'; if (e.target.value === '-') q('#tk-x').focus(); }); if (!id) setTimeout(() => q('#tk-t').focus(), 60);
+    if (id) q('#tk-del').addEventListener('click', async () => { if (!(await askConfirm(`Aufgabe „${t.title}“ löschen?`))) return; try { TK = (await api.del(`/api/projects/${projectId}/tasks/${id}`)).tasks; close(); drawTasks(); } catch (e) { showToast(e.message, 'error'); } });
+    q('form').addEventListener('submit', async e => { e.preventDefault(); const u = q('#tk-u').value, b = { title: q('#tk-t').value, note: q('#tk-b').value, due: q('#tk-d').value, user_id: u === '-' ? '' : u, ext_name: u === '-' ? q('#tk-x').value : '' }; try { TK = (await (id ? api.put(`/api/projects/${projectId}/tasks/${id}`, b) : api.post(`/api/projects/${projectId}/tasks`, b))).tasks; close(); drawTasks(); } catch (x) { showToast(x.message, 'error'); } });
+  }
+  function tkSuggest() {
+    const Q = [['public', 'Öffentliche Veranstaltung'], ['first', 'Findet zum ersten Mal statt'], ['street', 'Auf Straße oder öffentlichem Platz'], ['tent', 'Zelt, Bühne oder Tribüne'], ['alcohol', 'Ausschank von Alkohol'], ['food', 'Speisen werden verkauft'], ['music', 'Musik'], ['live', 'Davon Livemusik'], ['fire', 'Feuerwerk oder Pyrotechnik'], ['big', 'Viele Besucher oder erhöhtes Risiko']];
+    const ev = (currentProject.events || []).filter(e => !e.kind).map(e => e.date).sort()[0] || currentProject.start_date || '';
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Fristen vorschlagen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">
+      <div class="form-group"><label class="form-label" for="ts-d">Tag der Veranstaltung</label><input class="form-input" id="ts-d" type="date" required value="${esc(ev)}"></div>
+      <div class="form-group"><div class="form-label">Was trifft zu?</div>${Q.map(([k, l]) => `<label class="check-row" style="font-size:15px"><input type="checkbox" data-on="${k}"> ${l}</label>`).join('')}</div><div id="ts-r"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary" id="ts-ok" disabled>Übernehmen</button></div></form>`);
+    const q = s => m.querySelector(s), on = () => [...m.querySelectorAll('[data-on]:checked')].map(x => x.dataset.on), off = new Set(); let R = [], n = 0;
+    const draw = async () => {
+      const my = ++n; if (!q('#ts-d').value || !on().length) { R = []; q('#ts-r').innerHTML = ''; q('#ts-ok').disabled = true; return; }
+      try { const r = await api.post(`/api/projects/${projectId}/tasks/suggest`, { day: q('#ts-d').value, on: on() }); if (my !== n) return; R = r.rows; const t0 = new Date().toLocaleDateString('sv-SE');
+        q('#ts-r').innerHTML = `<div class="form-label">Vorschläge</div>${R.map(x => `<label class="check-row" style="align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)"><input type="checkbox" data-k="${x.key}" ${off.has(x.key) ? '' : 'checked'}><span style="min-width:0"><b style="font-size:15px">${esc(x.title)}</b><span class="form-hint" style="display:block;margin:2px 0 0"><b style="${x.due < t0 ? 'color:var(--red-text)' : ''}">${x.due < t0 ? 'war am ' + tkDate(x.due) + ' fällig, jetzt direkt klären' : 'bis ' + tkDate(x.due)}</b> · ${x.law ? 'Frist nach ' + esc(x.law) : 'Richtwert'}${x.exists ? ' · schon angelegt, Datum wird angepasst' : ''}${x.note ? '<br>' + esc(x.note) : ''}</span></span></label>`).join('')}<div class="form-hint" style="margin-top:8px">${esc(r.stand)}. Keine Rechtsberatung und nicht vollständig: Maßgeblich ist, was eure Gemeinde verlangt.</div>`; q('#ts-ok').disabled = !R.length; } catch (e) { showToast(e.message, 'error'); }
+    };
+    m.addEventListener('change', e => { if (e.target.dataset.k) { e.target.checked ? off.delete(e.target.dataset.k) : off.add(e.target.dataset.k); return; } if (e.target.dataset.on === 'live' && e.target.checked) m.querySelector('[data-on=music]').checked = true; draw(); });
+    q('form').addEventListener('submit', async e => { e.preventDefault(); const keys = R.map(r => r.key).filter(k => !off.has(k)); if (!keys.length) return showToast('Bitte mindestens einen Vorschlag wählen.', 'error'); try { TK = (await api.post(`/api/projects/${projectId}/tasks/adopt`, { day: q('#ts-d').value, on: on(), keys })).tasks; close(); drawTasks(); showToast('Aufgaben angelegt. Trag jetzt ein, wer sich kümmert.', 'success'); } catch (x) { showToast(x.message, 'error'); } });
+  }
+
+  // ── Vorprüfung & Kapazität, Live-Tag (seit 3.411.21) ──
+  async function renderSafety() {
+    const el = gid('project-safety'); gid('sf-open').href = '/safety.html?project=' + encodeURIComponent(projectId); let d; try { d = await api.get(`/api/projects/${projectId}/safety`); } catch (e) { el.innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; return; }
+    const row = (k, v) => `<div class="pj-row"><span style="flex:1">${k}</span><span style="text-align:right">${v}</span></div>`, c = d.check, n = c ? c.docs.filter(x => x.done).length : 0;
+    el.innerHTML = (c ? row('Voraussichtlich nötig', `<span class="badge ${c.level === 3 ? 'badge-danger' : c.level === 2 ? 'badge-warning' : 'badge-success'}">${esc(c.title)}</span>`) + row('Unterlagen', `${n} von ${c.docs.length} liegen vor`) : '') + (d.calc.max != null ? row('Rechnerisch höchstens', `${d.calc.max.toLocaleString('de-DE')} Personen`) : '') + d.calc.warn.filter(w => w.l === 2).map(w => `<div class="notice notice-danger" style="margin-top:8px">${esc(w.t)}</div>`).join('') || '<div class="form-hint" style="margin:0">Ort und Besucherzahl eintragen, dann siehst du die nötigen Unterlagen und die Personenzahl.</div>';
+  }
+  async function renderLive() {
+    const el = gid('project-live'); gid('lv-open').href = '/live.html?project=' + encodeURIComponent(projectId); let d; try { d = await api.get(`/api/projects/${projectId}/live`); } catch (e) { el.innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; return; }
+    const L = d.rows.filter(r => r.kind !== 'auto' && !r.void_at); gid('lv-n').textContent = d.open.length ? `${d.open.length} offen` : ''; gid('lv-n').hidden = !d.open.length;
+    el.innerHTML = [...d.open.slice(0, 3), ...L.filter(r => !d.open.some(o => o.id === r.id)).slice(0, 3)].map(r => `<div class="pj-row"><span style="flex:none;font-variant-numeric:tabular-nums">${esc(r.hm)}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(r.text)}</span>${d.open.some(o => o.id === r.id) ? '<span class="badge badge-warning">offen</span>' : ''}</div>`).join('') || '<div class="form-hint" style="margin:0">Am Veranstaltungstag öffnen und mitschreiben, was passiert.</div>';
+  }
+  // ── Kanalliste und Bühnen-Timer (seit 3.411.22) ──
+  async function renderPatch() {
+    const el = gid('project-patch'); gid('pt-open').href = '/patch.html?project=' + encodeURIComponent(projectId); let d; try { d = await api.get(`/api/projects/${projectId}/patch`); } catch (e) { el.innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; return; }
+    const row = (k, v) => `<div class="pj-row"><span style="flex:1">${k}</span><span style="text-align:right">${v}</span></div>`, i = d.rows.filter(r => r.kind === 'in').length, n = d.plan.reduce((s, p) => s + p.rows.length, 0), ok = d.rows.filter(r => r.stage_at && r.desk_at && !r.trouble).length, bad = d.rows.filter(r => r.trouble);
+    el.innerHTML = (i ? row('Eingänge', i) : '') + (d.rows.length - i ? row('Monitorwege', d.rows.length - i) : '') + (ok || bad.length ? row('Linecheck', `${ok} von ${d.rows.length} fertig`) : '') + bad.map(r => `<div class="notice notice-danger" style="margin-top:8px">Kanal ${r.ch}, ${esc(r.name)}: ${esc(r.trouble)}</div>`).join('') + (n ? `<div class="form-hint" style="margin:8px 0 0">${n === 1 ? 'Ein neuer Vorschlag' : n + ' neue Vorschläge'} aus dem Bühnenplan.</div>` : '') || '<div class="form-hint" style="margin:0">Entsteht aus dem Bühnenplan oder von Hand.</div>';
+  }
+  // ── Verkabelung (seit 3.411.33) ──
+  async function renderSignal() {
+    const el = gid('project-signal'); gid('sg-open').href = '/signal.html?project=' + encodeURIComponent(projectId); let d; try { d = await api.get(`/api/projects/${projectId}/signal-brief`); } catch (e) { el.innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; return; }
+    const row = (k, v) => `<div class="pj-row"><span style="flex:1">${k}</span><span style="text-align:right">${v}</span></div>`;
+    el.innerHTML = (d.n ? row('Verbindungen', d.n) + row('Stecken schon', `${d.done} von ${d.n}`) : '') + (d.bad ? `<div class="notice notice-danger" style="margin-top:8px">${d.bad === 1 ? 'Eine Verbindung passt' : d.bad + ' Verbindungen passen'} so nicht.</div>` : d.warn ? `<div class="notice notice-warning" style="margin-top:8px">${d.warn === 1 ? 'Ein Hinweis' : d.warn + ' Hinweise'} zum Prüfen.</div>` : '') + (d.open ? `<div class="form-hint" style="margin:${d.n ? 8 : 0}px 0 0">${d.open === 1 ? 'Ein Vorschlag wartet' : d.open + ' Vorschläge warten'}.</div>` : '') || '<div class="form-hint" style="margin:0">Entsteht aus der Packliste oder von Hand.</div>';
+  }
+  function renderTimer() { gid('tm-open').href = '/timer.html?project=' + encodeURIComponent(projectId); gid('project-timer').innerHTML = '<div class="form-hint" style="margin:0">Restzeit für die Bühne, mit den Zeiten aus dem Ablauf.</div>'; }
+  // ── Strom-Check (seit 3.411.19) ──
+  async function renderPower() {
+    const el = gid('project-power'); gid('pw-open').href = '/power.html?project=' + encodeURIComponent(projectId); let d; try { d = await api.get(`/api/projects/${projectId}/power`); } catch (e) { el.innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; return; }
+    const kw = w => (w / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' kW', row = (k, v) => `<div class="pj-row"><span style="flex:1">${k}</span><span style="text-align:right">${v}</span></div>`;
+    gid('pw-n').textContent = d.sum ? kw(d.sum) : '';
+    el.innerHTML = (d.sum ? row('Es reicht', esc(d.best.name)) + (d.plan ? row('Eure Anschlüsse', d.plan.level === 2 ? '<span class="badge badge-danger">überlastet</span>' : d.plan.level ? '<span class="badge badge-warning">knapp</span>' : '<span class="badge badge-success">passt</span>') : '') : '') + (d.open ? `<div class="notice notice-warning" style="margin-top:8px">${d.open === 1 ? 'Bei einem Gerät fehlt' : `Bei ${d.open} Geräten fehlt`} die Wattzahl. Der echte Bedarf liegt höher.</div>` : d.sum ? '' : '<div class="form-hint" style="margin:0">In der Packliste ist noch nichts mit Strombedarf.</div>');
+  }
+  // ── Wetter & Wind (seit 3.411.18) ──
+  async function renderWeather() {
+    const el = gid('project-weather'); gid('wx-open').href = '/weather.html?project=' + encodeURIComponent(projectId); let d; try { d = await api.get(`/api/projects/${projectId}/weather`); } catch (e) { el.innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; return; }
+    const c = d.cfg, dd = x => new Date(x + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' }), hint = t => `<div class="form-hint" style="margin:0">${t}</div>`;
+    if (c.lat == null) { el.innerHTML = hint('Öffnen und den Veranstaltungsort wählen. Dann kommen Vorhersage und amtliche Warnungen von selbst.'); return; }
+    if (!d.fc) { el.innerHTML = hint(d.error ? esc(d.error) : d.first ? `Die Vorhersage erscheint ab etwa ${d.horizon} Tage vorher.` : 'Das Projekt hat keinen kommenden Tag.'); return; }
+    el.innerHTML = d.fc.alerts.map(a => `<div class="notice notice-warning" style="margin-bottom:8px">${esc(a.head || a.event)}</div>`).join('') + d.fc.days.slice(0, 4).map(x => `<div class="pj-row"><span style="flex:1;white-space:nowrap">${dd(x.day)}</span><span style="font-variant-numeric:tabular-nums">${x.gust == null ? 'keine Böenwerte' : 'Böen ' + x.gust + ' km/h'}</span>${x.level ? `<span class="badge ${x.level > 1 ? 'badge-danger' : 'badge-warning'}">${esc(c.stages[x.level - 1].name)}</span>` : ''}</div>`).join('') + (c.weak ? '' : hint('Noch keine Windgrenze eingetragen. Ohne sie gibt es keine Stufen.'));
+  }
+  // ── Auslagen & Fahrten (seit 3.411.18) ──
+  let EX = null; const exEur = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  async function loadExpenses() { try { EX = await api.get('/api/expenses/project/' + projectId); drawExpenses(); } catch (e) { gid('project-expenses').innerHTML = `<div class="form-hint">${esc(e.message)}</div>`; } }
+  function drawExpenses() {
+    const open = EX.rows.filter(r => r.status === 'open'), rest = EX.rows.filter(r => r.status !== 'open'); gid('ex-n').textContent = open.length ? exEur(open.reduce((a, r) => a + r.amount_cents, 0)) + ' offen' : '';
+    const st = { paid: '<span class="badge badge-success">erstattet</span>', declined: '<span class="badge badge-danger">abgelehnt</span>', open: '' };
+    const row = r => `<button type="button" onclick="exShow('${r.id}')" style="display:flex;width:100%;gap:12px;align-items:flex-start;padding:10px 0;border:0;border-bottom:1px solid var(--border);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b style="font-weight:600">${esc(r.text)}</b><span class="form-hint" style="display:block;margin:2px 0 0">${[tkDate(r.day), EX.all ? esc(r.user_name || '') : '', r.kind === 'trip' ? `${String(r.km).replace('.', ',')} km` : esc(r.cat), r.kind === 'cost' && !r.file ? 'ohne Beleg' : '', r.reason ? esc(r.reason) : ''].filter(Boolean).join(' · ')}</span></span><span style="flex:none;text-align:right;font-variant-numeric:tabular-nums;font-weight:600">${exEur(r.amount_cents)}${st[r.status] ? `<span style="display:block;margin-top:2px">${st[r.status]}</span>` : ''}</span></button>`;
+    const per = EX.all ? Object.entries(open.reduce((a, r) => { a[r.user_name || '?'] = (a[r.user_name || '?'] || 0) + r.amount_cents; return a; }, {})) : [];
+    gid('project-expenses').innerHTML = (per.length > 1 ? `<div class="form-hint" style="margin:0 0 6px">Offen: ${per.map(([n, c]) => `${esc(n)} ${exEur(c)}`).join(', ')}</div>` : '') + (open.map(row).join('') || (rest.length ? '' : `<div class="form-hint" style="margin:0">Noch keine Auslagen. ${EX.all ? 'Jeder im Team kann seine eigenen eintragen.' : 'Du siehst hier nur deine eigenen.'}</div>`)) + (rest.length ? `<details style="margin-top:10px"><summary class="form-label" style="cursor:pointer">Erledigt (${rest.length})</summary>${rest.map(row).join('')}</details>` : '') + (EX.pay ? `<div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="/team.html?project=${encodeURIComponent(projectId)}">Über die Team-Kasse abrechnen</a></div>` : '');
+  }
+  async function exSet(fn, close, msg) { try { EX = await fn(); if (close) close(); drawExpenses(); if (msg) showToast(msg, 'success'); if (hasMod('controlling') && (getPerm('finances') || getPerm('documents'))) renderControlling(); } catch (e) { showToast(e.message, 'error'); } }
+  function exShow(id) {
+    const r = EX.rows.find(x => x.id === id), line = (k, v) => v ? `<div class="pj-row"><span style="flex:1;color:var(--text-muted)">${k}</span><span style="text-align:right;overflow-wrap:anywhere">${v}</span></div>` : '';
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${esc(r.text)}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      ${line('Betrag', exEur(r.amount_cents))}${line('Datum', tkDate(r.day))}${line('Von', esc(r.user_name || ''))}${r.kind === 'trip' ? line('Fahrt', `${String(r.km).replace('.', ',')} km × ${exEur(r.rate_cents)}`) : line('Art', esc(r.cat))}${line('Erstattet', r.paid_at ? new Date(r.paid_at).toLocaleDateString('de-DE') + ' durch ' + esc(r.paid_name || '') : '')}${line('Abgelehnt', esc(r.reason || ''))}<div id="ex-file" style="margin-top:12px"></div>
+      <div class="modal-footer" style="flex-wrap:wrap">${r.status !== 'paid' && (r.mine || EX.pay) ? '<button class="btn btn-ghost" data-a="del" style="color:var(--red-text)">Löschen</button>' : ''}${r.mine && r.status !== 'paid' ? '<button class="btn btn-secondary" data-a="edit">Bearbeiten</button>' : ''}${EX.pay ? (r.status === 'open' ? '<button class="btn btn-secondary" data-a="no">Ablehnen</button><button class="btn btn-primary" data-a="paid">Erstattet</button>' : '<button class="btn btn-secondary" data-a="open">Wieder öffnen</button>') : ''}</div>`);
+    const st = b => api.post(`/api/expenses/${id}/status`, b);
+    m.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', async () => { const a = b.dataset.a; if (a === 'edit') { close(); return exEdit(id, r.kind); } if (a === 'del') { if (await askConfirm(`„${r.text}“ löschen?`)) exSet(() => api.del('/api/expenses/' + id), close); return; } if (a === 'no') { const w = await askPrompt('Warum wird das abgelehnt?', '', { label: 'Ablehnen' }); if (w) exSet(() => st({ status: 'declined', reason: w }), close); return; } exSet(() => st({ status: a }), close); }));
+    if (r.file) fetch(`/api/expenses/${id}/receipt`, { headers: { ...getAuthHeader() } }).then(x => x.ok ? x.blob() : Promise.reject()).then(b => { const u = URL.createObjectURL(b), f = m.querySelector('#ex-file'); f.innerHTML = b.type === 'application/pdf' ? `<a class="btn btn-secondary btn-sm" href="${u}" download="Beleg.pdf">Beleg (PDF) speichern</a>` : `<img src="${u}" alt="Beleg" style="width:100%;border-radius:12px">`; }).catch(() => { m.querySelector('#ex-file').textContent = 'Beleg konnte nicht geladen werden.'; });
+  }
+  function exEdit(id, kind) {
+    const r = EX.rows.find(x => x.id === id) || {}, trip = kind === 'trip', c = v => v == null ? '' : (v / 100).toFixed(2).replace('.', ',');
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${trip ? 'Fahrt' : 'Auslage'}${id ? ' bearbeiten' : ''}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">
+      ${trip ? '' : `<div class="form-group"><label class="form-label" for="x-f">Beleg${r.file ? ' ersetzen' : ''}</label><input class="form-input" type="file" id="x-f" accept="image/*,application/pdf"></div>`}
+      <div class="form-group"><label class="form-label" for="x-t">${trip ? 'Strecke' : 'Wofür?'}</label><input class="form-input" id="x-t" maxlength="160" required placeholder="${trip ? 'z. B. Lager – Festhalle und zurück' : 'z. B. Gaffa und Kabelbinder'}" value="${esc(r.text || '')}"></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">${trip ? `<div class="form-group"><label class="form-label" for="x-k">Kilometer gesamt</label><input class="form-input" id="x-k" inputmode="decimal" required value="${r.km ? String(r.km).replace('.', ',') : ''}"></div><div class="form-group"><label class="form-label" for="x-r">Euro je km</label><input class="form-input" id="x-r" inputmode="decimal" required value="${c(r.rate_cents || EX.rate_cents)}"></div>` : `<div class="form-group"><label class="form-label" for="x-a">Betrag (€)</label><input class="form-input" id="x-a" inputmode="decimal" required value="${c(r.amount_cents)}"></div><div class="form-group"><label class="form-label" for="x-c">Art</label><select class="form-select" id="x-c">${EX.cats.map(k => `<option ${k === r.cat ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select></div>`}</div>
+      <div class="form-group"><label class="form-label" for="x-d">Datum</label><input class="form-input" type="date" id="x-d" required value="${esc(r.day || new Date().toLocaleDateString('sv-SE'))}"></div>${trip ? '<div class="form-hint" id="x-s" style="margin-bottom:10px"></div>' : ''}
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    const q = s => m.querySelector(s), n = s => parseFloat(q(s).value.replace(',', '.')); if (trip) { const s = () => { const v = n('#x-k') * n('#x-r'); q('#x-s').textContent = v > 0 ? `Ergibt ${exEur(Math.round(v * 100))}. Den Satz legt ihr selbst fest.` : 'Den Satz legt ihr selbst fest.'; }; m.addEventListener('input', s); s(); }
+    q('form').addEventListener('submit', e => { e.preventDefault(); const f = new FormData(), b = q('[type=submit]'); f.set('kind', kind); f.set('text', q('#x-t').value); f.set('day', q('#x-d').value); if (trip) { f.set('km', q('#x-k').value); f.set('rate', q('#x-r').value); } else { f.set('amount', q('#x-a').value); f.set('cat', q('#x-c').value); if (q('#x-f').files[0]) f.set('file', q('#x-f').files[0]); } b.disabled = true; exSet(() => api.upload(id ? `/api/expenses/${id}/edit` : '/api/expenses/project/' + projectId, f), close, 'Gespeichert').finally(() => { b.disabled = false; }); });
+  }
+
+  // ── Pläne (Beta) ──
+  let planAll = false;
+  async function loadPlans() {
+    const el = document.getElementById('project-plans'); if (!el) return;
+    try {
+      const plans = await api.get(`/api/projects/${projectId}/plans`);
+      const shown = planAll ? plans : plans.slice(0, 3);
+      el.innerHTML = plans.length ? shown.map(p => `<div class="pj-plan"><a class="pj-plan-main" href="/planner.html?id=${encodeURIComponent(p.id)}"><span class="pj-plan-kind">${p.kind === 'truss' ? 'Truss' : 'Site'}</span><span class="pj-plan-name">${esc(p.name)}</span><span class="muted" style="font-size:12px">${p.updated_at ? formatDate(p.updated_at) : ''}${p.updated_by ? ' · ' + esc(p.updated_by) : ''}</span></a>
+        <button class="btn btn-ghost btn-sm" onclick="dupPlan('${p.id}')" title="Duplizieren">Kopie</button><button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="delPlan('${p.id}', this)" title="Löschen">Löschen</button></div>`).join('')
+        + (plans.length > 3 ? `<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="planAll=!planAll;loadPlans()">${planAll ? 'Weniger anzeigen' : 'Alle ' + plans.length + ' anzeigen'}</button>` : '') : '';
+      gid('card-plans').classList.toggle('is-empty', !plans.length);
+      const ac = plans.filter(p => p.ac && p.kind !== 'truss'), ael = gid('project-acoustics');
+      if (ael) {
+        ael.innerHTML = ac.length ? ac.map(p => `<div class="pj-plan"><a class="pj-plan-main" href="/acoustics.html?id=${encodeURIComponent(p.id)}"><span class="pj-plan-kind">PA</span><span class="pj-plan-name">${esc(p.name)}</span><span class="muted" style="font-size:12px">${p.updated_at ? formatDate(p.updated_at) : ''}</span></a></div>`).join('')
+          : '<div class="muted" style="font-size:13px">Noch keine Beschallung. Öffne einen Site-Plan und klicke dort auf „Beschallung“.</div>'
+          + plans.filter(p => p.kind !== 'truss').slice(0, 3).map(p => `<div class="pj-plan"><a class="pj-plan-main" href="/acoustics.html?id=${encodeURIComponent(p.id)}"><span class="pj-plan-kind">Site</span><span class="pj-plan-name">${esc(p.name)}</span></a></div>`).join('');
+        gid('card-acoustics').classList.toggle('is-empty', !ac.length);
+      }
+      if (!hasMod('light') && plans.some(p => p.lx && p.kind !== 'truss')) { try { modInfo = await api.post(`/api/projects/${projectId}/modules`, { module: 'light' }); applyModules(); } catch (e) { } }
+      const lel = gid('project-light');
+      if (lel) {
+        const lx = plans.filter(p => p.lx && p.kind !== 'truss');
+        lel.innerHTML = lx.length ? lx.map(p => `<div class="pj-plan"><a class="pj-plan-main" href="/lighting.html?id=${encodeURIComponent(p.id)}"><span class="pj-plan-kind">Licht</span><span class="pj-plan-name">${esc(p.name)}</span><span class="muted" style="font-size:12px">${p.updated_at ? formatDate(p.updated_at) : ''}</span></a></div>`).join('')
+          : '<div class="muted" style="font-size:13px">Noch kein Lichtplan. Öffne einen Site-Plan und klicke dort auf „Licht“.</div>' + plans.filter(p => p.kind !== 'truss').slice(0, 3).map(p => `<div class="pj-plan"><a class="pj-plan-main" href="/lighting.html?id=${encodeURIComponent(p.id)}"><span class="pj-plan-kind">Site</span><span class="pj-plan-name">${esc(p.name)}</span></a></div>`).join('');
+        gid('card-light').classList.toggle('is-empty', !lx.length);
+      }
+      const tn = gid('project-tuning');
+      if (tn) {
+        tn.innerHTML = ac.length ? ac.map(p => `<div class="pj-plan"><a class="pj-plan-main" href="/tuning.html?id=${encodeURIComponent(p.id)}"><span class="pj-plan-kind">Mess</span><span class="pj-plan-name">${esc(p.name)}</span><span class="muted" style="font-size:12px">${p.tn ? 'gemessen' : 'noch nicht gemessen'}</span></a></div>`).join('')
+          : '<div class="muted" style="font-size:13px">Zuerst in der Beschallung Lautsprecher planen, dann einmessen.</div>';
+        gid('card-tuning').classList.toggle('is-empty', !ac.length);
+      }
+    } catch (e) { el.innerHTML = ''; }
+  }
+  async function newPlan(kind) {
+    const create = async (preset) => { try { const r = await api.post(`/api/projects/${projectId}/plans`, { kind, preset_id: preset || undefined }); location.href = '/planner.html?id=' + encodeURIComponent(r.id); } catch (e) { showToast(e.message, 'error'); } };
+    let presets = [];
+    try { presets = (await api.get('/api/plan-presets')).filter(p => p.kind === kind); } catch (e) { }
+    if (!presets.length) return create();
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${kind === 'truss' ? 'Neuer Truss-Plan' : 'Neuer Site-Plan'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form cb-modal"><button class="btn btn-secondary" style="width:100%;justify-content:flex-start;margin-bottom:10px" data-p="">Leerer Plan</button>
+      <div class="form-hint" style="margin:14px 0 8px">Oder mit einer gespeicherten Location starten:</div>
+      ${presets.map(p => `<button class="btn btn-secondary" style="width:100%;justify-content:space-between;margin-bottom:8px" data-p="${esc(p.id)}"><span>${esc(p.name)}</span><span class="muted" style="font-size:12px">${p.objects} Objekte</span></button>`).join('')}</div>`);
+    m.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) { close(); create(b.dataset.p); } });
+  }
+  async function dupPlan(id) { try { await api.post(`/api/plans/${id}/duplicate`, {}); loadPlans(); } catch (e) { showToast(e.message, 'error'); } }
+  async function delPlan(id) { if (!await askConfirm('Plan endgültig löschen?')) return; try { await api.del(`/api/plans/${id}`); loadPlans(); } catch (e) { showToast(e.message, 'error'); } }
+
+  async function fillCustomers(sel, row, current) {
+    if (!(getCurrentUser() || {}).can_invoice) return;
+    try {
+      const list = await api.get('/api/billing/customers');
+      sel.innerHTML = '<option value="">Kein Kunde</option>' + list.map(c => `<option value="${esc(c.id)}">${esc(Billing.customerName(c))}</option>`).join('');
+      sel.value = current || ''; row.style.display = '';
+    } catch (e) { /* ohne Kundenrecht kein Feld */ }
+  }
+  function openEditProject() {
+    if (!currentProject) return;
+    fillCustomers(document.getElementById('edit-proj-customer'), document.getElementById('edit-proj-customer-row'), currentProject.customer_id);
+    document.getElementById('edit-proj-name').value = currentProject.name || '';
+    document.getElementById('edit-proj-lead').value = currentProject.lead || '';
+    document.getElementById('edit-proj-start').value = currentProject.start_date || '';
+    document.getElementById('edit-proj-end').value = currentProject.end_date || '';
+    document.getElementById('edit-proj-status').value = currentProject.status || 'active';
+    document.getElementById('edit-proj-desc').value = currentProject.description || '';
+    document.getElementById('edit-project-modal').classList.add('open');
+  }
+
+  function closeEditProject() { document.getElementById('edit-project-modal').classList.remove('open'); }
+
+  async function saveEditProject(e) {
+    e.preventDefault();
+    try {
+      await api.put(`/api/projects/${projectId}`, {
+        name: document.getElementById('edit-proj-name').value,
+        start_date: document.getElementById('edit-proj-start').value || null,
+        end_date: document.getElementById('edit-proj-end').value || null,
+        status: document.getElementById('edit-proj-status').value,
+        lead: document.getElementById('edit-proj-lead').value,
+        customer_id: document.getElementById('edit-proj-customer-row').style.display === 'none' ? undefined : (document.getElementById('edit-proj-customer').value || null),
+        description: document.getElementById('edit-proj-desc').value
+      });
+      closeEditProject();
+      showToast('Projekt gespeichert', 'success');
+      loadProjectDetails();
+    } catch (err) { showToast(err.message, 'error'); }
+  }
+
+  function openReturnModal() {
+    const mats = ((currentProject || {}).entries || []).filter(e => e.kind === 'material');
+    if (!currentProject || !((currentProject.items || []).length + mats.length)) {
+      showToast('Keine Artikel im Projekt zum Zurückgeben', 'warning');
+      return;
+    }
+    const container = document.getElementById('checklist-container');
+    container.innerHTML = currentProject.items.map(pi => `
+      <div style="background:var(--surface2);padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--border)">
+        <div style="font-weight:600;font-size:14px;margin-bottom:6px">${catIcon(pi.category_icon)} ${esc(pi.item_name || pi.case_name || 'Artikel')}</div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <select class="form-select" id="status-${pi.id}" aria-label="Stand ${esc(pi.item_name || pi.case_name || '')}" style="flex:1 1 190px;width:auto">
+            <option value="returned" ${pi.return_status === 'returned' || (pi.return_status !== 'missing' && !pi.out_by) ? 'selected' : ''}>Zurückgegeben</option>
+            <option value="missing" ${pi.return_status === 'missing' ? 'selected' : ''}>Fehlt</option>
+            <option value="damaged" ${pi.return_status === 'damaged' ? 'selected' : ''}>Defekt</option>
+            <option value="pending" ${pi.return_status === 'pending' && pi.out_by ? 'selected' : ''}>Noch nicht zurück</option>
+          </select>
+          <input class="form-input" id="notes-${pi.id}" placeholder="Optional: Bemerkung..." value="${esc(pi.return_notes || '')}" style="flex:1 1 160px;width:auto" />
+        </div>
+      </div>
+    `).join('') + mats.map(m => `
+      <div style="background:var(--surface2);padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--border)">
+        <div style="font-weight:600;font-size:14px;margin-bottom:6px;overflow-wrap:anywhere">${m.qty > 1 ? m.qty + '× ' : ''}${esc(m.title)} <span class="badge badge-subtle">Freie Position</span></div>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <select class="form-select" id="mstate-${m.id}" aria-label="Stand ${esc(m.title)}" style="flex:1 1 190px;width:auto">
+            ${[['returned', 'Zurückgegeben'], ['used', 'Verbraucht'], ['missing', 'Fehlt'], ['damaged', 'Defekt'], ['pending', 'Noch nicht zurück']].map(([k, l]) => `<option value="${k}" ${m.state === k ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+          <input class="form-input" id="mnote-${m.id}" maxlength="300" placeholder="Optional: Bemerkung..." value="${esc(m.state_note || '')}" style="flex:1 1 160px;width:auto" />
+        </div>
+      </div>`).join('');
+    // Ein Tipp für den Normalfall; was als „Fehlt“ oder „Defekt“ markiert ist, bleibt so
+    const S = () => [...container.querySelectorAll('select')], open = () => S().filter(x => x.value === 'pending').length, upd = () => { const n = open(), box = gid('return-all'); gid('return-ok').textContent = n ? 'Zwischenstand speichern' : 'Projekt abschließen';
+      box.innerHTML = n ? `<div class="notice notice-warning" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span style="flex:1 1 160px">${n === 1 ? '1 Teil ist noch unterwegs.' : n + ' Teile sind noch unterwegs.'}</span><button type="button" class="btn btn-primary btn-sm">Alles ist wieder da</button></div>` : ''; const b = box.querySelector('button'); if (b) b.onclick = () => { S().forEach(x => { if (x.value === 'pending') x.value = 'returned'; }); upd(); }; };
+    container.onchange = upd; upd();
+
+    document.getElementById('return-modal').classList.add('open');
+  }
+
+  function closeReturnModal() { document.getElementById('return-modal').classList.remove('open'); }
+
+  async function saveProjectReturn(e) {
+    e.preventDefault();
+    const entries_status = (currentProject.entries || []).filter(m => m.kind === 'material' && document.getElementById(`mstate-${m.id}`)).map(m => ({ id: m.id, state: document.getElementById(`mstate-${m.id}`).value, note: document.getElementById(`mnote-${m.id}`).value }));
+    const items_status = (currentProject.items || []).map(pi => ({
+      id: pi.id,
+      return_status: document.getElementById(`status-${pi.id}`).value,
+      return_notes: document.getElementById(`notes-${pi.id}`).value
+    }));
+
+    try {
+      const res = await api.post(`/api/projects/${projectId}/return`, { items_status, entries_status });
+      closeReturnModal();
+      showToast(res.message, 'success');
+      loadProjectDetails();
+    } catch(err) { showToast(err.message, 'error'); }
+  }
+
+  async function deleteProject() {
+    const reason = await askPrompt(`Projekt „${currentProject.name}“ in den Papierkorb verschieben?\n\nOptionaler Grund (z.B. Abgesagt, Falsch angelegt):`);
+    if (reason === null) return;
+    try {
+      await api.del(`/api/projects/${projectId}`, { reason: reason.trim() });
+      showToast('Projekt liegt jetzt im Papierkorb', 'success');
+      setTimeout(() => location.href = '/projects.html', 500);
+    } catch(err) { showToast(err.message, 'error'); }
+  }
+
+  // Projekt teilen: Link für Externe (Ansehen oder Mitarbeiten, befristet oder bis Projektende)
+  async function openShare() {
+    const p = currentProject; if (!p) return;
+    const base = `/api/projects/${encodeURIComponent(projectId)}/shares`;
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Projekt teilen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="sh-body" id="sh-body"><div class="form-hint">Lädt …</div></div>`);
+    m.querySelector('.modal').style.maxWidth = '520px';
+    m.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+    const body = m.querySelector('#sh-body');
+    const url = t => location.origin + '/p/' + t;
+    const privateHost = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$|.*\.lan$)/i.test(location.hostname) || !location.hostname.includes('.');
+    const SEC = [['events', 'Termine'], ['run', 'Ablauf'], ['items', 'Geräte'], ['notes', 'Notizen'], ['files', 'Pläne und Dateien']];
+    const DUR = [['1', '1 Tag'], ['3', '3 Tage'], ['7', '7 Tage'], ['30', '30 Tage'], ['end', 'Bis Projektende'], ['0', 'Unbegrenzt']];
+    let data = { shares: [], has_dates: false }, view = 'list', edit = null, f = {};
+    const copy = async (t) => { try { await navigator.clipboard.writeText(t); } catch (e) { const i = document.createElement('input'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); } showToast('Link kopiert', 'success'); };
+    const when = s => s.valid ? 'Gültig ' + s.until : s.until;
+    async function load() { try { data = await api.get(base); } catch (e) { showToast(e.message, 'error'); } view = data.shares.length ? 'list' : 'form'; if (view === 'form') startForm(null); else draw(); }
+    function startForm(sh) {
+      edit = sh;
+      f = sh ? { label: sh.label, mode: sh.mode, sections: sh.sections.slice(), dur: sh.valid ? null : '7' } : { label: '', mode: 'view', sections: SEC.map(x => x[0]), dur: data.has_dates ? 'end' : '7' };
+      view = 'form'; draw();
+    }
+    function draw() {
+      if (view === 'list') {
+        body.innerHTML = `${privateHost ? `<div class="sh-warn">Du hast TechWaWi über <b>${esc(location.host)}</b> geöffnet. Externe erreichen diesen Link nur, wenn der Server von außen erreichbar ist (z. B. über deine Domain).</div>` : ''}
+          <div class="sh-list">${data.shares.map(s => `<div class="sh-card${s.valid ? '' : ' sh-dead'}">
+            <div class="sh-top"><b>${esc(s.label || 'Link ohne Namen')}</b><span class="sh-chip${s.mode === 'edit' ? ' sh-edit' : ''}">${s.mode === 'edit' ? 'Mitarbeiten' : 'Nur ansehen'}</span></div>
+            <div class="sh-sub">${esc(when(s))} · ${s.views} Aufruf${s.views === 1 ? '' : 'e'}${s.last_seen_at ? ' · zuletzt ' + esc(new Date(s.last_seen_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })) : ''}</div>
+            <div class="sh-act">${s.valid ? `<button class="btn btn-primary btn-sm" data-copy="${esc(s.token)}">Link kopieren</button>` : ''}<button class="btn btn-secondary btn-sm" data-edit="${esc(s.token)}">${s.valid ? 'Ändern' : 'Neu aktivieren'}</button><button class="btn btn-secondary btn-sm" data-end="${esc(s.token)}">Beenden</button></div></div>`).join('')}</div>
+          <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Schließen</button><button type="button" class="btn btn-primary" id="sh-new">Neuer Link</button></div>`;
+        body.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+        body.querySelector('#sh-new').addEventListener('click', () => startForm(null));
+        body.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => copy(url(b.dataset.copy))));
+        body.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => startForm(data.shares.find(x => x.token === b.dataset.edit))));
+        body.querySelectorAll('[data-end]').forEach(b => b.addEventListener('click', async () => {
+          if (!await askConfirm('Diesen Link beenden? Wer ihn hat, sieht danach nichts mehr.', { label: 'Beenden' })) return;
+          try { await api.del(`${base}/${encodeURIComponent(b.dataset.end)}`); showToast('Link beendet', 'success'); load(); } catch (e) { showToast(e.message, 'error'); }
+        }));
+        return;
+      }
+      const durs = (edit && edit.valid ? [['', 'Unverändert']] : []).concat(DUR);
+      body.innerHTML = `<div class="sh-form">
+        <label class="sh-l">Für wen? <span class="sh-opt">(nur für dich, z. B. „Stagehands Aufbau“)</span><input class="form-input" id="sh-label" maxlength="60" value="${esc(f.label)}" placeholder="Name des Links"></label>
+        <div class="sh-l">Was dürfen sie?</div>
+        <div class="sh-seg" id="sh-mode">
+          <button type="button" data-v="view" class="${f.mode === 'view' ? 'on' : ''}"><b>Nur ansehen</b><small>Plan, Termine, Geräte lesen und Dateien laden</small></button>
+          <button type="button" data-v="edit" class="${f.mode === 'edit' ? 'on' : ''}"><b>Mitarbeiten</b><small>zusätzlich Notizen schreiben und Fotos oder Dateien hochladen</small></button>
+        </div>
+        <div class="sh-l">Wie lange gilt der Link?</div>
+        <div class="sh-chips" id="sh-dur">${durs.map(([v, l]) => { const dis = v === 'end' && !data.has_dates; return `<button type="button" data-v="${v}" class="${(f.dur === null ? '' : f.dur) === v ? 'on' : ''}" ${dis ? 'disabled title="Das Projekt hat noch kein Datum"' : ''}>${l}</button>`; }).join('')}</div>
+        <div class="sh-l">Was sehen sie?</div>
+        <div class="sh-chips" id="sh-sec">${SEC.map(([k, l]) => `<button type="button" data-v="${k}" class="${f.sections.includes(k) ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <p class="sh-hint">Rechnungen, Angebote und der Projektbericht bleiben immer verborgen. Preise und Kundendaten erscheinen nie.</p>
+        <div class="modal-footer">${data.shares.length ? '<button type="button" class="btn btn-secondary" id="sh-back">Zurück</button>' : '<button type="button" class="btn btn-secondary" data-close>Abbrechen</button>'}<button type="button" class="btn btn-primary" id="sh-go">${edit ? 'Speichern' : 'Link erstellen'}</button></div></div>`;
+      body.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+      const bk = body.querySelector('#sh-back'); if (bk) bk.addEventListener('click', () => { view = 'list'; draw(); });
+      body.querySelector('#sh-label').addEventListener('input', e => { f.label = e.target.value; });
+      body.querySelectorAll('#sh-mode button').forEach(b => b.addEventListener('click', () => { f.mode = b.dataset.v; body.querySelectorAll('#sh-mode button').forEach(x => x.classList.toggle('on', x === b)); }));
+      body.querySelectorAll('#sh-dur button').forEach(b => b.addEventListener('click', () => { f.dur = b.dataset.v === '' ? null : b.dataset.v; body.querySelectorAll('#sh-dur button').forEach(x => x.classList.toggle('on', x === b)); }));
+      body.querySelectorAll('#sh-sec button').forEach(b => b.addEventListener('click', () => { const k = b.dataset.v, i = f.sections.indexOf(k); if (i >= 0) f.sections.splice(i, 1); else f.sections.push(k); b.classList.toggle('on', i < 0); }));
+      body.querySelector('#sh-go').addEventListener('click', async (ev) => {
+        if (!f.sections.length) return showToast('Wähle mindestens einen Bereich, den sie sehen sollen.', 'warning');
+        const btn = ev.currentTarget; btn.disabled = true;
+        try {
+          const payload = { label: f.label, mode: f.mode, sections: f.sections };
+          if (f.dur !== null) payload.expires = f.dur;
+          if (edit) { await api.put(`${base}/${encodeURIComponent(edit.token)}`, payload); showToast('Gespeichert', 'success'); await load(); }
+          else { const r = await api.post(base, payload); await copy(url(r.token)); await load(); }
+        } catch (e) { showToast(e.message, 'error'); btn.disabled = false; }
+      });
+    }
+    load();
+  }
+
+  // PDF-Export: Nutzer wählt, welche Abschnitte ins Dokument kommen
+  function openExport() {
+    const p = currentProject; if (!p) return;
+    const en = p.entries || [];
+    const imgs = en.filter(e => e.kind === 'file' && e.is_image).length;
+    const S = [
+      ['overview', 'Übersicht', 'Beschreibung, Zeitraum, Kunde, Kennzahlen', true],
+      ['schedule', 'Zeitplan', `${(p.events || []).length} Termine`, (p.events || []).length],
+      ['packlist', 'Packliste', `${(p.items || []).length} Artikel / Cases, mit Zubehör und Case-Inhalt`, (p.items || []).length],
+      ['material', 'Freie Positionen (nicht im System)', `${en.filter(e => e.kind === 'material').length} Einträge, mit Verantwortlichen`, en.some(e => e.kind === 'material')],
+      ['notes', 'Notizen', `${en.filter(e => e.kind === 'note').length} Notizen`, en.some(e => e.kind === 'note')],
+      ['links', 'Links', `${en.filter(e => e.kind === 'link').length} Links`, en.some(e => e.kind === 'link')],
+      ['files', 'Dateiliste', `${en.filter(e => e.kind === 'file').length} Dateien (Name, Typ, Größe)`, en.some(e => e.kind === 'file')],
+      ['images', 'Bilder einbetten', `${imgs} Bilder, je eine Seite`, imgs]
+    ];
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Projekt als PDF exportieren</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        <p class="form-hint" style="margin:0 0 12px">Wähle, was ins Dokument soll. Es wird druckfertig im A4-Format erstellt. Angehängte PDFs und Office-Dateien erscheinen in der Dateiliste, nur Bilder werden eingebettet.</p>
+        <div id="exp-list" style="display:flex;flex-direction:column;gap:8px">
+          ${S.map(([k, l, d, on]) => `<label style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;background:var(--surface2);border-radius:var(--radius-sm);cursor:pointer"><input type="checkbox" value="${k}" ${on ? 'checked' : ''} style="margin-top:3px" /><span><strong style="font-size:14px">${l}</strong><br><span style="font-size:12px;color:var(--text-muted)">${esc(d)}</span></span></label>`).join('')}
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="exp-go">PDF erstellen</button></div>
+      </div>`);
+    m.querySelector('.modal').style.maxWidth = '480px';
+    m.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+    m.querySelector('#exp-go').addEventListener('click', async (ev) => {
+      const sections = [...m.querySelectorAll('#exp-list input:checked')].map(i => i.value);
+      if (!sections.length) return showToast('Bitte mindestens einen Abschnitt auswählen.', 'warning');
+      const btn = ev.currentTarget; btn.disabled = true; btn.textContent = 'Wird erstellt …';
+      const win = window.open('', '_blank'); // vor dem Laden öffnen, damit der Browser das Fenster nicht blockiert
+      try {
+        const r = await fetch(`/api/projects/${encodeURIComponent(projectId)}/export`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-auth-token': localStorage.getItem('wawi_token') || '' }, body: JSON.stringify({ sections }) });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'PDF konnte nicht erstellt werden');
+        const url = URL.createObjectURL(await r.blob());
+        if (win) win.location.href = url;
+        else { const a = document.createElement('a'); a.href = url; a.download = decodeURIComponent(((r.headers.get('content-disposition') || '').match(/filename\*=UTF-8''([^;]+)/i) || [])[1] || '') || ((p.name || 'Projekt') + '.pdf'); document.body.appendChild(a); a.click(); a.remove(); }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        close();
+      } catch (e) { if (win) win.close(); showToast(e.message, 'error'); btn.disabled = false; btn.textContent = 'PDF erstellen'; }
+    });
+  }
+
+  function printPackliste() {
+    if (!currentProject) return;
+    const p = currentProject;
+    const items = p.items || [];
+
+    // Group items by location
+    const groups = {};
+    items.forEach(pi => {
+      const loc = pi.location_name || 'Kein Lagerort';
+      if (!groups[loc]) groups[loc] = [];
+      groups[loc].push(pi);
+    });
+
+    const startStr = formatDate(p.start_date);
+    const endStr = formatDate(p.end_date);
+    const today = new Date().toLocaleDateString('de-DE');
+
+    let groupsHtml = '';
+    Object.entries(groups).sort(([a],[b]) => a.localeCompare(b)).forEach(([loc, locItems]) => {
+      groupsHtml += `
+        <div class="location-group">
+          <h2 class="location-title">${esc(loc)}</h2>
+          <table>
+            <thead><tr><th style="width:28px">✓</th><th>Artikel</th><th>Kategorie</th><th>Seriennummer</th><th>Rückgabe-Status</th></tr></thead>
+            <tbody>
+              ${locItems.map(pi => `
+                <tr>
+                  <td><input type="checkbox" ${pi.return_status === 'returned' ? 'checked' : ''}></td>
+                  <td><strong>${esc(pi.item_name || pi.case_name || 'Artikel')}</strong>${pi.is_extra ? ' <em style="font-size:11px;color:#b86e00">(Nachtrag)</em>' : ''}${pi.is_external ? ` <em style="font-size:11px;color:#555">(Fremd${pi.external_owner ? ' · ' + esc(pi.external_owner) : ''})</em>` : ''}</td>
+                  <td>${catIcon(pi.category_icon)} ${esc(pi.category_name || '–')}</td>
+                  <td style="font-size:12px;color:#666">${esc(pi.serial_number || '–')}</td>
+                  <td>${pi.return_status === 'returned' ? 'Zurückgegeben' : pi.return_status === 'missing' ? 'Fehlt' : pi.return_status === 'damaged' ? 'Defekt' : 'Ausstehend'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>`;
+    });
+
+    const mats = (p.entries || []).filter(e => e.kind === 'material');
+    const matHtml = mats.length ? `<div class="location-group"><h2 class="location-title">Freie Positionen (nicht im System)</h2><table><thead><tr><th style="width:28px">✓</th><th>Bezeichnung</th><th style="width:70px">Anzahl</th><th>Hinweis</th><th>Verantwortlich</th></tr></thead><tbody>${mats.map(m => `<tr><td><input type="checkbox" ${m.state === 'returned' ? 'checked' : ''}></td><td><strong>${esc(m.title)}</strong></td><td>${m.qty}×</td><td style="font-size:12px;color:#666">${esc(m.body || '')}</td><td>${esc(m.assigned_user_name || '')}</td></tr>`).join('')}</tbody></table></div>` : '';
+
+    const html = `<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8">
+      <title>Packliste – ${esc(p.name)}</title>
+      <style>
+        body { font-family: -apple-system, Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 24px; color: #1a1a1a; }
+        h1 { font-size: 22px; margin-bottom: 4px; }
+        .meta { font-size: 13px; color: #666; margin-bottom: 24px; }
+        .location-group { margin-bottom: 32px; page-break-inside: avoid; }
+        .location-title { font-size: 16px; font-weight: 700; background: #f0f0f0; padding: 8px 12px; border-radius: 6px; margin-bottom: 8px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background: #f8f8f8; text-align: left; padding: 8px; font-size: 12px; border-bottom: 2px solid #ddd; }
+        td { padding: 8px; border-bottom: 1px solid #eee; font-size: 13px; vertical-align: middle; }
+        input[type=checkbox] { width: 16px; height: 16px; }
+        .footer { margin-top: 40px; font-size: 11px; color: #999; border-top: 1px solid #ddd; padding-top: 12px; }
+        @media print { body { padding: 0; } }
+      </style>
+    </head><body>
+      <h1>Packliste: ${esc(p.name)}</h1>
+      <div class="meta">
+        Zeitraum: ${startStr} bis ${endStr}${p.description ? ' &nbsp;|&nbsp; ' + esc(p.description) : ''}<br>
+        Erstellt am: ${today} &nbsp;|&nbsp; ${items.length} Artikel${(p.entries||[]).some(e=>e.kind==='material')?' + freie Positionen':''}
+      </div>
+      ${groupsHtml || '<p style="color:#999">Keine Artikel im Projekt.</p>'}
+      ${matHtml}
+      <div class="footer">Packliste automatisch erstellt<span style="float:right">${(window.TWBrand ? TWBrand.inline(4.2) : 'TechWaWi')}</span></div>
+      <script>window.print();<\/script>
+    </body></html>`;
+
+    const w = window.open('', '_blank');
+    if (w) { w.document.write(html); w.document.close(); }
+    else showToast('Popup wurde blockiert. Bitte Popup-Blocker deaktivieren.', 'error');
+  }
+
+  Billing.bindMenu(document.getElementById('add-btn'), document.getElementById('add-menu'));
+  loadProjectDetails().then(() => { const t = (location.hash || '').slice(1); if (CARD[t]) setTimeout(() => showTab(t), 200); });
+</script>
+</body>
+</html>

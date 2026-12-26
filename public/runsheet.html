@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Ablauf – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .rs-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 14px; } .rs-days { overflow-x: auto; max-width: 100%; }
+  .rs-r { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); width: 100%; text-align: left; } .rs-r:last-child { border-bottom: 0; } button.rs-r { background: none; border-width: 0 0 1px; border-style: solid; border-color: var(--border); font: inherit; color: inherit; cursor: pointer; }
+  .rs-t { font-weight: 600; font-variant-numeric: tabular-nums; font-size: 16px; } .rs-t span { display: block; font-weight: 400; font-size: 13px; color: var(--text-muted); } .rs-m { overflow-wrap: anywhere; min-width: 0; } .rs-m b { font-weight: 600; font-size: 15.5px; } .rs-s { font-size: 13px; color: var(--text-muted); margin-top: 2px; white-space: pre-line; }
+  .rs-now { background: var(--accent-soft, var(--fill)); border-radius: 12px; padding-left: 12px; padding-right: 12px; margin: 0 -12px; } .rs-past { opacity: .5; }
+  .rs-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .rs-foot { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; } .rs-print { display: none; }
+  @media print { .rs-ext .rs-int, .modal-overlay { display: none !important; } .sidebar, .hamburger, .breadcrumb, .rs-top, .rs-foot, .bottom-nav, .mobile-nav, nav, .page-subtitle, .topbar { display: none !important; } .rs-print { display: block; } body, .main-content, .card { background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; } .rs-r { break-inside: avoid; border-color: #bbb !important; padding: 7px 0; } .rs-past { opacity: 1; } .rs-now { background: none; margin: 0; padding-left: 0; padding-right: 0; } .rs-s, .rs-t span { color: #444 !important; } @page { size: A4; margin: 14mm; } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="#" id="up" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Ablauf</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const $ = id => document.getElementById(id), pid = new URLSearchParams(location.search).get('project') || '', url = p => `/api/projects/${encodeURIComponent(pid)}/schedule${p || ''}`, may = canWrite('projects');
+  $('up').href = '/project-detail.html?id=' + encodeURIComponent(pid);
+  let D = null, day = '', who = '';
+  const key = t => t ? (+t.slice(0, 2) * 60 + +t.slice(3) - 300 + 1440) % 1440 : -1, iso = d => d.toLocaleDateString('sv-SE'), nowDay = () => iso(new Date(Date.now() - 5 * 3600e3)); // der Tag läuft bis 5 Uhr früh
+  const dl = (d, o) => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', o || { weekday: 'short', day: 'numeric', month: 'numeric' });
+  function days() { const S = new Set(D.rows.map(r => r.day)), a = D.project.start_date, b = D.project.end_date || a; if (a) { let d = new Date(a + 'T12:00:00'), n = 0; while (iso(d) <= b && n++ < 31) { S.add(iso(d)); d.setDate(d.getDate() + 1); } } if (day) S.add(day); return [...S].sort(); }
+  async function load() { try { D = await api.get(url()); $('sub').textContent = D.project.name; const L = days(), t = nowDay(); day = day || (L.includes(t) ? t : L.find(d => d > t) || L[0] || t); draw(); } catch (e) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  setInterval(async () => { if (!D || document.hidden || document.querySelector('.modal-overlay')) return; try { const n = await api.get(url()); if (!document.querySelector('.modal-overlay')) { D = n; draw(); } } catch (e) { /* nächster Versuch */ } }, 30000);
+  const people = () => [...new Set(D.rows.filter(r => r.src === 'run').flatMap(r => r.who.split(',').map(x => x.trim())).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+  function draw() {
+    const all = D.rows.filter(r => r.day === day), P = people(); if (who && !P.includes(who)) who = '';
+    const L = all.filter(r => !who || r.src !== 'run' || !r.who || r.who.split(',').map(x => x.trim()).includes(who)), isNow = day === nowDay(), k = key(new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
+    const T = L.filter(r => r.t_from), end = r => { if (r.t_to) { const e = key(r.t_to); return e > key(r.t_from) ? e : 1440; } const nx = T.find(x => key(x.t_from) > key(r.t_from)); return nx ? key(nx.t_from) : key(r.t_from) + 60; };
+    const cls = r => !isNow || !r.t_from ? '' : k >= key(r.t_from) && k < end(r) ? 'rs-now' : k >= end(r) ? 'rs-past' : '';
+    const tag = { event: 'Termin', shift: 'Schicht' };
+    $('root').innerHTML = `<div class="rs-top"><div class="segmented rs-days" role="tablist">${days().map(d => `<button type="button" role="tab" aria-selected="${d === day}" class="segmented-item ${d === day ? 'active' : ''}" onclick="day='${d}';draw()">${dl(d)}</button>`).join('')}</div>${P.length > 1 ? `<select class="form-select" style="width:auto;padding-right:36px" aria-label="Filter" onchange="who=this.value;draw()"><option value="">Alle Beteiligten</option>${P.map(p => `<option ${p === who ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>` : ''}</div>
+      <div class="rs-print"><h1 style="font-size:20px;margin:0">${esc(D.project.name)}</h1><p style="margin:2px 0 14px">Ablauf ${esc(dl(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${who ? ', ' + esc(who) : ''} · Stand ${esc(new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }))}</p></div>
+      <section class="card">${L.map(r => { const ed = may && r.src === 'run', el = ed ? 'button type="button"' : 'div'; return `<${el} class="rs-r ${cls(r)}${r.internal ? ' rs-int' : ''}" ${ed ? `onclick="edit('${r.id}')"` : ''}><span class="rs-t">${esc(r.t_from || '–')}${r.t_to ? `<span>bis ${esc(r.t_to)}</span>` : ''}</span><span class="rs-m"><b>${esc(r.title)}</b>${tag[r.src] ? ` <span class="badge badge-subtle">${tag[r.src]}</span>` : ''}${r.internal ? ' <span class="badge badge-warning">intern</span>' : ''}${r.place || r.who ? `<div class="rs-s">${esc([r.place, r.who].filter(Boolean).join(' · '))}</div>` : ''}${r.note ? `<div class="rs-s">${esc(r.note)}</div>` : ''}</span></${ed ? 'button' : 'div'}>`; }).join('') || `<p class="muted" style="margin:0">Für diesen Tag steht noch nichts im Ablauf.${may ? ' Trag den ersten Punkt ein oder füge eine Liste aus Excel oder einer Mail ein.' : ''}</p>`}</section>
+      <div class="rs-foot">${may ? '<button type="button" class="btn btn-primary" onclick="edit()">+ Programmpunkt</button><button type="button" class="btn btn-secondary" onclick="paste()">Liste einfügen</button>' : ''}<button type="button" class="btn btn-secondary" onclick="doPrint()">Drucken</button></div>`;
+  }
+  function doPrint() { // interne Punkte nie ungefragt aufs Papier
+    const go = hide => { document.body.classList.toggle('rs-ext', hide); print(); };
+    if (!D.rows.some(r => r.day === day && r.internal)) return go(false);
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Ablauf drucken</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-form"><p style="margin:0 0 14px">An diesem Tag gibt es interne Punkte. Sollen sie mit aufs Papier?</p><div class="modal-footer"><button type="button" class="btn btn-secondary" id="p1">Mit internen</button><button type="button" class="btn btn-primary" id="p0">Ohne interne</button></div></div>`);
+    [['#p1', false], ['#p0', true]].forEach(([s, h]) => m.querySelector(s).addEventListener('click', () => { close(); setTimeout(() => go(h), 350); }));
+  }
+  function edit(id) {
+    const r = D.rows.find(x => x.src === 'run' && x.id === id) || { day }, last = D.rows.filter(x => x.day === day && x.src === 'run' && x.t_from).pop();
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${id ? 'Programmpunkt' : 'Neuer Programmpunkt'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">
+      <div class="form-group"><label class="form-label" for="r-t">Was passiert?</label><input class="form-input" id="r-t" maxlength="150" required placeholder="z. B. Soundcheck Musikverein" value="${esc(r.title || '')}"></div>
+      <div class="rs-2"><div class="form-group"><label class="form-label" for="r-a">Von</label><input class="form-input" type="time" id="r-a" value="${esc(r.t_from || (!id && last ? last.t_to || last.t_from : ''))}"></div><div class="form-group"><label class="form-label" for="r-b">Bis (optional)</label><input class="form-input" type="time" id="r-b" value="${esc(r.t_to || '')}"></div></div>
+      <div class="rs-2"><div class="form-group"><label class="form-label" for="r-p">Wo?</label><input class="form-input" id="r-p" maxlength="80" list="r-pl" value="${esc(r.place || '')}"></div><div class="form-group"><label class="form-label" for="r-w">Wen betrifft es?</label><input class="form-input" id="r-w" maxlength="120" list="r-wl" placeholder="z. B. Ton, Licht" value="${esc(r.who || '')}"></div></div>
+      <datalist id="r-pl">${[...new Set(D.rows.map(x => x.place).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="r-wl">${[...new Set([...people(), 'Ton', 'Licht', 'Bühne', 'Fahrer', 'Catering', 'Helfer'])].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+      <div class="form-group"><label class="form-label" for="r-d">Tag</label><input class="form-input" type="date" id="r-d" required value="${esc(r.day)}"></div>
+      <div class="form-group"><label class="form-label" for="r-n">Notiz (optional)</label><textarea class="form-input" id="r-n" rows="2" maxlength="1000">${esc(r.note || '')}</textarea></div>
+      <label class="check-row" style="font-size:15px"><input type="checkbox" id="r-i" ${r.internal ? 'checked' : ''}> Nur intern, nicht für Helfer und Externe zeigen</label>
+      ${id && r.t_from ? `<div class="form-group" style="margin-top:14px"><div class="form-label">Diesen und alle späteren Punkte verschieben</div><div style="display:flex;gap:6px;flex-wrap:wrap">${[-15, -5, 5, 10, 15, 30].map(n => `<button type="button" class="btn btn-secondary btn-sm" data-sh="${n}">${n > 0 ? '+' : '−'}${Math.abs(n)} min</button>`).join('')}</div></div>` : ''}
+      <div class="modal-footer">${id ? '<button type="button" class="btn btn-ghost" id="r-x" style="color:var(--red-text)">Löschen</button>' : '<button type="button" class="btn btn-secondary" data-close>Abbrechen</button>'}<button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    const v = i => m.querySelector(i).value, run = async (fn, t) => { try { D = await fn(); close(); draw(); if (t) showToast(t, 'success'); } catch (e) { showToast(e.message, 'error'); } }; if (!id) setTimeout(() => m.querySelector('#r-t').focus(), 60);
+    m.querySelectorAll('[data-sh]').forEach(b => b.addEventListener('click', () => run(() => api.post(url('/shift'), { from_id: id, minutes: +b.dataset.sh }), 'Verschoben')));
+    if (id) m.querySelector('#r-x').addEventListener('click', async () => { if (await askConfirm(`„${r.title}“ löschen?`)) run(() => api.del(url('/' + id))); });
+    m.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const b = { title: v('#r-t'), t_from: v('#r-a'), t_to: v('#r-b'), place: v('#r-p'), who: v('#r-w'), day: v('#r-d'), note: v('#r-n'), internal: m.querySelector('#r-i').checked }; run(async () => { const n = await (id ? api.put(url('/' + id), b) : api.post(url(), b)); day = b.day; return n; }); });
+  }
+  function paste() {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Liste einfügen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form"><div class="form-group"><label class="form-label" for="pa">Aus Excel, Word oder einer Mail</label><textarea class="form-input" id="pa" rows="7" placeholder="17:00 Aufbau fertig&#10;18:00–18:30 Soundcheck | Bühne | Ton&#10;19 Uhr Einlass"></textarea><div class="form-hint">Eine Zeile je Punkt, die Uhrzeit zuerst. Bei Spalten gilt: Zeit, Was, Wo, Wer.</div></div><div id="pr"></div><div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary" id="pk" disabled>Übernehmen</button></div></form>`);
+    const a = m.querySelector('#pa'); let R = [], t;
+    a.addEventListener('input', () => { clearTimeout(t); t = setTimeout(async () => { try { const r = await api.post(url('/parse'), { text: a.value }); R = r.rows; m.querySelector('#pk').disabled = !R.length; m.querySelector('#pk').textContent = R.length ? `${R.length} übernehmen` : 'Übernehmen'; m.querySelector('#pr').innerHTML = `${R.map(x => `<div class="rs-s" style="color:var(--text)"><b>${esc(x.t_from)}${x.t_to ? '–' + esc(x.t_to) : ''}</b> ${esc([x.title, x.place, x.who].filter(Boolean).join(' · '))}</div>`).join('')}${r.skipped.length ? `<div class="notice notice-warning" style="margin-top:10px">Ohne erkennbare Uhrzeit, wird nicht übernommen: ${esc(r.skipped.join(' / '))}</div>` : ''}`; } catch (e) { showToast(e.message, 'error'); } }, 300); }); setTimeout(() => a.focus(), 60);
+    m.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); try { D = await api.post(url('/import'), { day, rows: R }); close(); draw(); } catch (x) { showToast(x.message, 'error'); } });
+  }
+  load();
+</script>
+</body>
+</html>

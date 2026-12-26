@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Rechnungseinstellungen – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:1100px">
+    <div class="breadcrumb">
+      <a href="/documents.html">Belege</a><span class="breadcrumb-sep">›</span><span class="breadcrumb-current">Einstellungen</span>
+    </div>
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Rechnungseinstellungen</h1>
+        <p class="page-subtitle">Firmendaten, Logo, Steuern, Nummern und Archiv</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="save-btn" onclick="saveProfile()" disabled>Speichern</button>
+      </div>
+    </div>
+
+    <div class="tabs-scroll">
+      <div class="segmented" role="tablist" id="tabs">
+        <button class="segmented-item active" data-tab="profile" role="tab">Firmenprofil</button>
+        <button class="segmented-item" data-tab="numbers" role="tab">Nummern & Texte</button>
+        <button class="segmented-item" data-tab="general" role="tab">Allgemein</button>
+        <button class="segmented-item" data-tab="archive" role="tab">Export & Archiv</button>
+      </div>
+    </div>
+    <div id="content" style="margin-top:16px"><div class="loading-overlay"><div class="loading-spinner"></div> Laden …</div></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/cable-cfg.js"></script>
+<script>
+  initSidebar('documents');
+  let data = null, profileId = null, form = {}, dirty = false, tab = new URLSearchParams(location.search).get('tab') || 'profile';
+  const P = () => data.profiles.find(p => p.id === profileId) || data.profiles[0];
+
+  function setDirty(v = true) {
+    dirty = v;
+    const b = document.getElementById('save-btn');
+    b.disabled = !v;
+    b.style.visibility = tab === 'profile' || tab === 'numbers' ? '' : 'hidden';
+  }
+  window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  onBeforeIdleLogout(() => { dirty = false; });
+  document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && dirty) { e.preventDefault(); saveProfile(); } });
+
+  async function load(keepId) {
+    try {
+      data = await api.get('/api/billing/settings');
+      profileId = keepId && data.profiles.some(p => p.id === keepId) ? keepId : (data.profiles.find(p => p.is_default) || data.profiles[0]).id;
+      form = {};
+      render();
+      setDirty(false);
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  const val = (k) => form[k] !== undefined ? form[k] : (P()[k] ?? '');
+  const input = (k, label, opts = {}) => `<div class="form-group" ${opts.span ? 'style="grid-column:1/-1"' : ''}><label class="form-label">${label}</label>
+    <input class="form-input" data-k="${k}" value="${esc(val(k))}" ${opts.ph ? `placeholder="${esc(opts.ph)}"` : ''} ${opts.mode ? `inputmode="${opts.mode}"` : ''} ${opts.type ? `type="${opts.type}"` : ''} autocomplete="off" />
+    ${opts.hint ? `<div class="form-hint">${opts.hint}</div>` : ''}</div>`;
+  const area = (k, label, rows = 2, hint) => `<div class="form-group"><label class="form-label">${label}</label><textarea class="form-textarea" data-k="${k}" rows="${rows}">${esc(val(k))}</textarea>${hint ? `<div class="form-hint">${hint}</div>` : ''}</div>`;
+
+  function profileBar() {
+    if (data.profiles.length < 2) return `<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-ghost btn-sm" onclick="addProfile()"><i data-icon="plus"></i> Weiteres Profil</button></div>`;
+    return `<div class="toolbar" style="margin-bottom:12px">
+      <select class="filter-select" id="profile-sel" aria-label="Firmenprofil">${data.profiles.map(p => `<option value="${esc(p.id)}" ${p.id === profileId ? 'selected' : ''}>${esc(p.label)}${p.is_default ? ' (Standard)' : ''}</option>`).join('')}</select>
+      <div style="flex:1"></div>
+      ${P().is_default ? '' : '<button class="btn btn-secondary btn-sm" onclick="makeDefault()">Als Standard</button>'}
+      <button class="btn btn-ghost btn-sm" onclick="addProfile()"><i data-icon="plus"></i> Profil</button>
+      ${P().document_count ? '' : '<button class="btn btn-ghost btn-sm" style="color:var(--red-text)" onclick="deleteProfile()">Löschen</button>'}
+    </div>`;
+  }
+
+  function render() {
+    document.querySelectorAll('#tabs .segmented-item').forEach(x => x.classList.toggle('active', x.dataset.tab === tab));
+    const el = document.getElementById('content');
+    const p = P();
+    if (tab === 'profile') {
+      const ku = val('tax_mode') !== 'regel';
+      el.innerHTML = profileBar() + `
+        ${p.warnings.length ? `<div class="notice notice-warning" style="margin-bottom:16px"><strong>Für rechtssichere Rechnungen fehlt noch:</strong> ${p.warnings.map(esc).join(' · ')}</div>` : ''}
+        <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="user"></i> Rechnungssteller</h2></div>
+          <div class="form-grid">
+            ${input('label', 'Profilname (nur intern)', { ph: 'z. B. Verleih GbR' })}
+            ${input('company_name', 'Firma / Name auf der Rechnung', { ph: 'z. B. Mustermann & Partner Veranstaltungstechnik GbR' })}
+            ${input('owner_name', 'Inhaber / Gesellschafter', { ph: 'Vor- und Nachname, bei GbR alle' })}
+            ${input('street', 'Straße und Hausnummer')}
+            <div class="form-grid" style="grid-template-columns:110px 1fr;gap:12px">${input('zip', 'PLZ', { mode: 'numeric' })}${input('city', 'Ort')}</div>
+            ${input('country', 'Land')}
+            ${input('email', 'E-Mail', { type: 'email' })}
+            ${input('phone', 'Telefon', { type: 'tel' })}
+            ${input('website', 'Website')}
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="info"></i> Steuern</h2></div>
+          <div class="segmented" id="tax-mode" style="margin-bottom:12px">
+            <button type="button" class="segmented-item ${ku ? 'active' : ''}" data-m="kleinunternehmer">Kleinunternehmer (§ 19 UStG)</button>
+            <button type="button" class="segmented-item ${ku ? '' : 'active'}" data-m="regel">Mit Umsatzsteuer</button>
+          </div>
+          <p class="form-hint" style="margin-bottom:14px">${ku
+            ? 'Auf den Belegen steht keine Umsatzsteuer, dafür der Hinweis „Gemäß § 19 UStG wird keine Umsatzsteuer berechnet.“ Grenzen: Vorjahr höchstens 25.000 €, laufendes Jahr höchstens 100.000 € – die Statistik zeigt euren Stand.'
+            : 'Jede Position bekommt einen Steuersatz (19 %, 7 % oder 0 %). Netto, Steuer je Satz und Brutto werden getrennt ausgewiesen.'}</p>
+          <div class="form-grid">
+            ${input('tax_number', 'Steuernummer', { ph: '123/456/78901', hint: 'Steuernummer <em>oder</em> USt-IdNr. ist Pflicht auf jeder Rechnung.' })}
+            ${input('vat_id', 'USt-IdNr.', { ph: 'DE123456789' })}
+            ${ku ? '' : `<div class="form-group"><label class="form-label">Standard-Steuersatz</label><select class="form-select" data-k="default_tax_rate">${[19, 7, 0].map(r => `<option value="${r}" ${Number(val('default_tax_rate')) === r ? 'selected' : ''}>${r} %</option>`).join('')}</select></div>`}
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="euro"></i> Bank & Zahlung</h2></div>
+          <div class="form-grid">
+            ${input('account_holder', 'Kontoinhaber')}
+            ${input('bank_name', 'Bank')}
+            ${input('iban', 'IBAN', { ph: 'DE00 0000 0000 0000 0000 00', hint: 'Wird für den QR-Code („GiroCode“) zum Bezahlen per Banking-App genutzt.' })}
+            ${input('bic', 'BIC')}
+            ${input('payment_terms_days', 'Zahlungsziel (Tage)', { mode: 'numeric' })}
+          </div>
+          <label class="check-row" style="margin-top:12px;font-size:13.5px"><input type="checkbox" data-k="einvoice" data-on="zugferd" data-off="off" ${val('einvoice') !== 'off' ? 'checked' : ''} /> Rechnungen als E-Rechnung (ZUGFeRD) erstellen</label>
+          <p class="form-hint" style="margin:4px 0 0 26px">Das PDF sieht aus wie bisher, enthält aber zusätzlich die Rechnungsdaten nach EN 16931. Firmen können es direkt in ihre Buchhaltung übernehmen. Für Behörden gibt es im Beleg zusätzlich „XRechnung (XML)“ – dafür braucht der Kunde eine Leitweg-ID, und im Profil müssen E-Mail und Telefon stehen.</p>
+          <label class="check-row" style="margin-top:12px;font-size:13.5px"><input type="checkbox" data-k="b2c_default_notice" ${Number(val('b2c_default_notice')) ? 'checked' : ''} /> Bei Privatkunden automatisch auf Verzug nach 30 Tagen hinweisen (§ 286 BGB)</label>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="image"></i> Logo & Farbe</h2></div>
+          <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:center">
+            <div class="logo-preview">${p.logo_url ? `<img id="logo-img" alt="Logo" />` : '<span class="muted" style="font-size:12px">Kein Logo</span>'}</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer"><i data-icon="upload"></i> Logo hochladen<input type="file" accept="image/png,image/jpeg" hidden onchange="uploadLogo(this)" /></label>
+                ${p.logo_url ? '<button class="btn btn-ghost btn-sm" onclick="removeLogo()">Entfernen</button>' : ''}
+              </div>
+              <div class="form-hint">PNG oder JPG, max. 3 MB. Am besten breit und mit transparentem Hintergrund.</div>
+            </div>
+            <div class="form-group" style="margin-left:auto"><label class="form-label">Akzentfarbe im PDF</label>
+              <div style="display:flex;gap:8px;align-items:center"><input type="color" data-k="accent_color" value="${esc(val('accent_color') || '#1d1d1f')}" style="width:44px;height:34px;border:none;background:none;padding:0;cursor:pointer" /><span class="muted mono" style="font-size:12px" id="accent-hex">${esc(val('accent_color') || '#1d1d1f')}</span></div>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-top:16px">
+            <div class="form-group"><label class="form-label">Logo-Position</label><select class="form-input" data-k="logo_pos"><option value="right" ${val('logo_pos') !== 'left' ? 'selected' : ''}>Rechts oben</option><option value="left" ${val('logo_pos') === 'left' ? 'selected' : ''}>Links oben</option></select></div>
+            <div class="form-group"><label class="form-label">Logo-Breite (mm)</label><input class="form-input" type="number" min="20" max="100" step="5" data-k="logo_width_mm" value="${esc(val('logo_width_mm') || 60)}" /></div>
+            <div class="form-group"><label class="form-label">Belegnummer</label><select class="form-input" data-k="title_number"><option value="inline" ${val('title_number') !== 'small' ? 'selected' : ''}>In der Überschrift („Rechnung RE-2026-0001“)</option><option value="small" ${val('title_number') === 'small' ? 'selected' : ''}>Klein über der Überschrift (links) – nur bei Angeboten und Auftragsbestätigungen</option></select></div>
+            <div class="form-group"><label class="form-label">GiroCode-Größe (mm)</label><input class="form-input" type="number" min="15" max="50" step="1" data-k="qr_size_mm" value="${esc(val('qr_size_mm') || 26)}" /></div>
+          </div>
+          <label class="check-row" style="margin-top:12px;font-size:13.5px"><input type="checkbox" data-k="show_salutation" ${val('show_salutation') === '' || Number(val('show_salutation')) ? 'checked' : ''} /> Anrede anzeigen („Sehr geehrte Damen und Herren,“)</label>
+          <label class="check-row" style="margin-top:8px;font-size:13.5px"><input type="checkbox" data-k="show_qr" ${val('show_qr') === '' || Number(val('show_qr')) ? 'checked' : ''} /> GiroCode auf Rechnungen und Erinnerungen anzeigen</label>
+          <div style="margin-top:14px"><a class="btn btn-ghost btn-sm" href="#" onclick="samplePdf(event)"><i data-icon="printer"></i> Musterbeleg ansehen</a></div>
+        </section>
+        </div>`;
+      document.querySelectorAll('#tax-mode .segmented-item').forEach(b => b.addEventListener('click', () => { form.tax_mode = b.dataset.m; setDirty(); render(); }));
+      const logoImg = document.getElementById('logo-img');
+      if (logoImg) Billing.loadImage(logoImg, p.logo_url);
+      const sel = document.getElementById('profile-sel');
+      if (sel) sel.addEventListener('change', async () => { if (dirty && !await askConfirm('Ungespeicherte Änderungen verwerfen?')) { sel.value = profileId; return; } profileId = sel.value; form = {}; setDirty(false); render(); });
+    } else if (tab === 'numbers') {
+      const SER = [['invoice', 'Rechnungen', 'pattern_invoice'], ['offer', 'Angebote', 'pattern_offer'], ['order', 'Auftragsbestätigungen', 'pattern_order']];
+      el.innerHTML = profileBar() + `
+        <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="list"></i> Nummernkreise</h2></div>
+          <p class="form-hint" style="margin-bottom:6px">Platzhalter: <span class="mono">{JAHR}</span> 2026 · <span class="mono">{JJ}</span> 26 · <span class="mono">{MONAT}</span> 10 · <span class="mono">{NR}</span> bzw. <span class="mono">{NR:4}</span> 0001. Mit Jahr im Format beginnt die Zählung jedes Jahr neu. Stornorechnungen laufen im Rechnungskreis mit.</p>
+          ${p.sequences.map(sq => {
+            const [, label, key] = SER.find(x => x[0] === sq.series);
+            return `<div class="seq-row">
+              ${input(key, label, { hint: `Zuletzt vergeben: ${sq.last ? sq.last : 'noch keine'} · Nächste: <strong>${esc(sq.next)}</strong>` })}
+              <div class="form-group"><label class="form-label">Nächste laufende Nummer</label><input class="form-input" id="next-${sq.series}" inputmode="numeric" value="${sq.last + 1}" /></div>
+              <button class="btn btn-secondary btn-sm" onclick="setStart('${sq.series}')" style="margin-bottom:2px">Übernehmen</button>
+            </div>`;
+          }).join('')}
+          <p class="form-hint" style="margin-top:8px">Startnummer festlegen geht nur, solange im aktuellen Zeitraum noch nichts vergeben wurde – so bleibt die Reihe lückenlos. Nützlich, wenn ihr bisher mit einem anderen Programm geschrieben habt.</p>
+        </section>
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="user"></i> Kundennummern</h2></div>
+          <div class="seq-row">
+            <div class="form-group"><label class="form-label">Format</label><input class="form-input" id="cust-pattern" value="${esc(data.customer_sequence.pattern)}" maxlength="40" /><div class="form-hint">Zuletzt vergeben: ${data.customer_sequence.last || 'noch keine'} · Nächste: <strong>${esc(data.customer_sequence.next)}</strong></div></div>
+            <div class="form-group"><label class="form-label">Nächste laufende Nummer</label><input class="form-input" id="cust-next" inputmode="numeric" value="${data.customer_sequence.last + 1}" /></div>
+            <button class="btn btn-secondary btn-sm" onclick="setCustSeq()" style="margin-bottom:2px">Übernehmen</button>
+          </div>
+          <p class="form-hint" style="margin-top:8px">Gilt für neue Kunden. Beim Anlegen oder Bearbeiten eines Kunden lässt sich die Nummer auch von Hand ändern; die automatische Vergabe überspringt bereits belegte Nummern. Bereits festgeschriebene Belege behalten die alte Kundennummer.</p>
+        </section>
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="edit"></i> Standardtexte</h2></div>
+          <p class="form-hint" style="margin-bottom:12px">Werden in neue Belege übernommen und lassen sich dort anpassen.</p>
+          <div class="form-grid">
+            ${area('text_offer_intro', 'Angebot – Einleitung')}${area('text_offer_outro', 'Angebot – Schluss')}
+            ${area('text_order_intro', 'Auftrag – Einleitung')}${area('text_order_outro', 'Auftrag – Schluss')}
+            ${area('text_invoice_intro', 'Rechnung – Einleitung')}${area('text_invoice_outro', 'Rechnung – Schluss', 2, 'Der Satz mit Zahlungsziel und Bankverbindung wird automatisch ergänzt.')}
+          </div>
+          <div style="margin-top:12px">${area('text_footer', 'Zusatz in der Fußzeile (optional)', 2, 'Z. B. Hinweis auf eure Mietbedingungen. Firmendaten, Bank und Steuernummer stehen ohnehin in der Fußzeile.')}</div>
+        </section>
+        </div>`;
+      const sel = document.getElementById('profile-sel');
+      if (sel) sel.addEventListener('change', () => { profileId = sel.value; form = {}; setDirty(false); render(); });
+    } else if (tab === 'general') {
+      const s = data.settings;
+      el.innerHTML = `
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="settings"></i> Allgemein</h2></div>
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label">Angebote gültig (Tage)</label><input class="form-input" id="g-offer" inputmode="numeric" value="${esc(s.offer_valid_days)}" /></div>
+            <div class="form-group"><label class="form-label">Neue Frist bei Zahlungserinnerung (Tage)</label><input class="form-input" id="g-rem" inputmode="numeric" value="${esc(s.reminder_days)}" /></div>
+            <div class="form-group"><label class="form-label">Basiszinssatz (%)</label><input class="form-input" id="g-base" inputmode="decimal" value="${esc(Billing.num(s.base_interest_rate))}" />
+              <div class="form-hint">Halbjährlich von der Bundesbank festgelegt (1. Januar / 1. Juli). Wird ab Version 3.1 für Verzugszinsen im Mahnwesen genutzt.</div></div>
+            <div class="form-group"><label class="form-label">gültig seit</label><input class="form-input" id="g-base-from" type="date" value="${esc(s.base_interest_valid_from || '')}" /></div>
+          </div>
+          <label class="check-row" style="margin-top:14px;font-size:13.5px"><input type="checkbox" id="g-reserve" ${s.auto_reserve_on_order ? 'checked' : ''} /> Beim Festschreiben einer Auftragsbestätigung das Equipment im Kalender vormerken</label>
+          <div class="modal-footer" style="padding:0;margin-top:16px;border:none"><button class="btn btn-primary" onclick="saveGeneral()">Speichern</button></div>
+        </section>
+        <div id="cable-cfg" style="margin-top:16px"></div>`;
+      if (window.CableCfg) CableCfg.mount(document.getElementById('cable-cfg'));
+    } else {
+      const y = data.today.slice(0, 4);
+      el.innerHTML = `
+        <div style="display:flex;flex-direction:column;gap:16px">
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="download"></i> Export für Steuerberater / Finanzamt</h2></div>
+          <p class="form-hint" style="margin-bottom:12px">ZIP mit allen festgeschriebenen Belegen (archivierte Original-PDFs), Zahlungserinnerungen, einer Belegliste und den Zahlungseingängen als CSV (Excel-tauglich, mit Prüfsummen).</p>
+          <div class="field-row" style="align-items:end">
+            <div class="form-group"><label class="form-label">Von</label><input type="date" class="form-input" id="ex-from" value="${y}-01-01" /></div>
+            <div class="form-group"><label class="form-label">Bis</label><input type="date" class="form-input" id="ex-to" value="${data.today}" /></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-ghost btn-sm" onclick="exRange('q')">Letztes Quartal</button>
+              <button class="btn btn-ghost btn-sm" onclick="exRange('y')">Vorjahr</button>
+            </div>
+            <button class="btn btn-primary" onclick="doExport()"><i data-icon="download"></i> ZIP herunterladen</button>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="lock"></i> Archiv prüfen</h2><button class="btn btn-secondary btn-sm" onclick="checkIntegrity()">Jetzt prüfen</button></div>
+          <p class="form-hint">Festgeschriebene Belege werden mit einer SHA-256-Prüfsumme archiviert und sind 8 Jahre aufzubewahren (§ 147 AO). Die Prüfung zeigt, ob jede Datei noch vorhanden und unverändert ist und ob die Nummernkreise lückenlos sind. Das Archiv ist Teil der normalen Sicherungen.</p>
+          <div id="integrity" style="margin-top:12px"></div>
+        </section>
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="history"></i> Protokoll</h2></div>
+          <div id="audit"><div class="loading-overlay" style="padding:16px"><div class="loading-spinner"></div></div></div>
+        </section>
+        </div>`;
+      loadAudit();
+    }
+    bindInputs();
+    setDirty(dirty);
+  }
+
+  function bindInputs() {
+    document.querySelectorAll('#content [data-k]').forEach(el => {
+      const ev = el.type === 'checkbox' || el.tagName === 'SELECT' || el.type === 'color' ? 'change' : 'input';
+      el.addEventListener(ev, () => {
+        form[el.dataset.k] = el.type === 'checkbox' ? (el.dataset.on ? (el.checked ? el.dataset.on : el.dataset.off) : (el.checked ? 1 : 0)) : el.value;
+        if (el.type === 'color') { const h = document.getElementById('accent-hex'); if (h) h.textContent = el.value; }
+        setDirty();
+      });
+      if (el.type === 'color') el.addEventListener('input', () => { const h = document.getElementById('accent-hex'); if (h) h.textContent = el.value; });
+    });
+  }
+
+  async function saveProfile() {
+    if (!dirty) return;
+    const url = `/api/billing/profiles/${encodeURIComponent(profileId)}`;
+    try {
+      try { await api.put(url, form); }
+      catch (e) {
+        if (!/^Das Nummernformat: Es gibt bereits/.test(e.message)) throw e;
+        if (!await askConfirm('Es gibt schon Belege mit dem bisherigen Nummernformat. Format trotzdem ändern?\n\nBereits vergebene Nummern bleiben unverändert. Je nach neuem Format beginnt die Zählung neu (z. B. bei {MONAT} jeden Monat bei 1). Prüfe, dass keine Nummer doppelt entsteht.')) return;
+        await api.put(url, { ...form, force: true });
+      }
+      showToast('Gespeichert', 'success');
+      dirty = false;
+      await load(profileId);
+    } catch (e) { showToast(e.message, 'error', 6000); }
+  }
+
+  async function addProfile() {
+    const label = await askPrompt('Name des neuen Profils (z. B. „Admin1 Einzelunternehmen“):');
+    if (!label) return;
+    try { const p = await api.post('/api/billing/profiles', { label }); showToast('Profil angelegt', 'success'); load(p.id); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function makeDefault() {
+    try { await api.post(`/api/billing/profiles/${encodeURIComponent(profileId)}/default`, {}); load(profileId); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function deleteProfile() {
+    if (!await askConfirm(`Profil „${P().label}“ löschen?`)) return;
+    try { await api.del(`/api/billing/profiles/${encodeURIComponent(profileId)}`); load(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function uploadLogo(inp) {
+    const f = inp.files[0]; if (!f) return;
+    try { const fd = new FormData(); fd.append('file', f); await api.upload(`/api/billing/profiles/${encodeURIComponent(profileId)}/logo`, fd); showToast('Logo gespeichert', 'success'); load(profileId); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function removeLogo() {
+    try { await api.del(`/api/billing/profiles/${encodeURIComponent(profileId)}/logo`); load(profileId); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function setCustSeq() {
+    try { await api.post('/api/billing/customer-sequence', { pattern: document.getElementById('cust-pattern').value, next: document.getElementById('cust-next').value }); showToast('Kundennummern gespeichert', 'success'); load(profileId); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function setStart(series) {
+    const n = document.getElementById('next-' + series).value;
+    if (dirty) await saveProfile();
+    const url = `/api/billing/profiles/${encodeURIComponent(profileId)}/sequences/${series}`;
+    try { await api.post(url, { next: n }); showToast('Startnummer gesetzt', 'success'); load(profileId); }
+    catch (e) {
+      if (!/bereits Nummern vergeben/.test(e.message)) return showToast(e.message, 'error');
+      if (!await askConfirm('In diesem Nummernkreis gibt es schon Belege. Trotzdem ändern?\n\nBereits vergebene Nummern bleiben unverändert. Achte selbst darauf, dass keine Nummer doppelt vorkommt.')) return;
+      try { await api.post(url, { next: n, force: true }); showToast('Startnummer gesetzt', 'success'); load(profileId); }
+      catch (e2) { showToast(e2.message, 'error'); }
+    }
+  }
+
+  // Musterbeleg: temporären Entwurf anlegen, PDF zeigen, Entwurf wieder löschen
+  async function samplePdf(e) {
+    e.preventDefault();
+    if (dirty) await saveProfile();
+    const w = window.open('about:blank', '_blank');
+    try {
+      const d = await api.post('/api/billing/documents', { type: 'invoice', profile_id: profileId, title: 'Musterbeleg', service_from: data.today, service_to: data.today,
+        lines: [{ kind: 'free', title: 'Beispielposition Lautsprecher', quantity: 2, unit: 'Stk.', days: 2, factor: 1.5, unit_price_cents: 4500, tax_rate: Number(P().default_tax_rate) || 19 },
+                { kind: 'free', title: 'Transport und Aufbau', quantity: 1, unit: 'Pausch.', unit_price_cents: 8000, tax_rate: Number(P().default_tax_rate) || 19 }] });
+      const res = await fetch(Billing.pdfPath(d.id), { headers: { ...getAuthHeader() } });
+      const blob = await res.blob();
+      await api.del(`/api/billing/documents/${encodeURIComponent(d.id)}`);
+      if (!res.ok) throw new Error('PDF konnte nicht erzeugt werden');
+      const url = URL.createObjectURL(blob);
+      if (w) w.location = url; else location.href = url;
+    } catch (err) { if (w) w.close(); showToast(err.message, 'error'); }
+  }
+
+  async function saveGeneral() {
+    const v = (id) => document.getElementById(id).value;
+    try {
+      await api.put('/api/billing/settings', { offer_valid_days: v('g-offer'), reminder_days: v('g-rem'), base_interest_rate: v('g-base'), base_interest_valid_from: v('g-base-from'), auto_reserve_on_order: document.getElementById('g-reserve').checked });
+      showToast('Gespeichert', 'success'); load(profileId);
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  function exRange(kind) {
+    const t = new Date(data.today);
+    let from, to;
+    if (kind === 'y') { from = `${t.getFullYear() - 1}-01-01`; to = `${t.getFullYear() - 1}-12-31`; }
+    else {
+      const q = Math.floor(t.getMonth() / 3); // aktuelles Quartal 0..3
+      const y = q === 0 ? t.getFullYear() - 1 : t.getFullYear(), pq = q === 0 ? 3 : q - 1;
+      from = `${y}-${String(pq * 3 + 1).padStart(2, '0')}-01`;
+      to = new Date(Date.UTC(y, pq * 3 + 3, 0)).toISOString().slice(0, 10);
+    }
+    document.getElementById('ex-from').value = from; document.getElementById('ex-to').value = to;
+  }
+  function doExport() {
+    const from = document.getElementById('ex-from').value, to = document.getElementById('ex-to').value;
+    Billing.openFile(`/api/billing/export?from=${from}&to=${to}`, { download: true, name: `TechWaWi-Belege_${from}_bis_${to}.zip` });
+    showToast('Export wird erstellt …', 'info', 2500);
+  }
+  async function checkIntegrity() {
+    const el = document.getElementById('integrity');
+    el.innerHTML = '<div class="loading-overlay" style="padding:12px"><div class="loading-spinner"></div></div>';
+    try {
+      const r = await api.get('/api/billing/integrity');
+      const bad = r.missing.length + r.changed.length;
+      el.innerHTML = `<div class="issues">
+        <div class="issue ${bad ? 'error' : 'info'}" ${bad ? '' : 'style="color:var(--green-text)"'}>${icon(bad ? 'x' : 'check')}<span>${r.ok} von ${r.checked} archivierten PDFs unverändert.</span></div>
+        ${r.missing.length ? `<div class="issue error">${icon('x')}<span>Datei fehlt: ${r.missing.map(esc).join(', ')} – aus einer Sicherung wiederherstellen.</span></div>` : ''}
+        ${r.changed.length ? `<div class="issue error">${icon('x')}<span>Datei verändert: ${r.changed.map(esc).join(', ')}</span></div>` : ''}
+        ${r.without_pdf.length ? `<div class="issue warn">${icon('alert')}<span>Noch ohne PDF (wird beim nächsten Öffnen erzeugt): ${r.without_pdf.map(esc).join(', ')}</span></div>` : ''}
+        ${r.gaps.length ? `<div class="issue warn">${icon('alert')}<span>Lücke im Nummernkreis: ${r.gaps.map(esc).join(', ')}</span></div>` : `<div class="issue info" style="color:var(--green-text)">${icon('check')}<span>Nummernkreise lückenlos.</span></div>`}
+      </div>`;
+    } catch (e) { el.innerHTML = ''; showToast(e.message, 'error'); }
+  }
+  async function loadAudit() {
+    try {
+      const rows = await api.get('/api/billing/audit?limit=100');
+      document.getElementById('audit').innerHTML = rows.length ? `<div class="timeline-list">${rows.map(a => `<div class="t"><span class="t-dot"></span><div class="t-main"><div>${esc(a.action)}${a.entity === 'document' && a.entity_id ? ` · <a class="link" href="/document.html?id=${esc(a.entity_id)}">Beleg</a>` : ''}</div><div class="muted" style="font-size:12px">${formatDateTime(a.at)} · ${esc(a.user_name || '')}</div></div></div>`).join('')}</div>` : '<div class="empty-inline">Noch keine Einträge.</div>';
+    } catch (e) { /* ignorieren */ }
+  }
+
+  document.querySelectorAll('#tabs .segmented-item').forEach(b => b.addEventListener('click', async () => {
+    if (dirty && (b.dataset.tab === 'general' || b.dataset.tab === 'archive') && !await askConfirm('Ungespeicherte Änderungen am Profil verwerfen?')) return;
+    if (b.dataset.tab === 'general' || b.dataset.tab === 'archive') { form = {}; dirty = false; }
+    tab = b.dataset.tab; history.replaceState(null, '', `?tab=${tab}`); render();
+  }));
+
+  (async () => { if (await Billing.ensureAccess()) load(); })();
+</script>
+</body>
+</html>

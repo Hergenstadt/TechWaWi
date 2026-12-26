@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Geräteakte – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .card { margin-bottom: 14px; } .af-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 18px; } .af-k b { display: block; font-size: 20px; line-height: 1.2; } .af-k span { font-size: 12.5px; color: var(--text-muted); }
+  .af-c { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; } .af-c button { padding: 5px 12px; border: 1px solid var(--border); border-radius: 99px; font: inherit; font-size: 13px; color: var(--text-muted); background: var(--surface); cursor: pointer; } .af-c button.on { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-color: var(--accent); color: var(--text); font-weight: 600; }
+  .af-y { font-weight: 600; font-size: 15px; margin: 16px 0 2px; } .af-e { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 14px; } .af-e .d { color: var(--text-muted); font-size: 13px; padding-top: 1px; } .af-e .x { overflow-wrap: anywhere; } .af-e .s { white-space: pre-line; color: var(--text-muted); font-size: 13px; margin-top: 2px; } .af-e .r { text-align: right; white-space: nowrap; }
+  .af-h { display: flex; gap: 14px; align-items: center; } .af-h img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 12px; flex: none; }
+  @media (max-width: 560px) { .af-e { grid-template-columns: minmax(0, 1fr) auto; } .af-e .d { grid-column: 1 / -1; } }
+  .af-p { display: none; }
+  @media print { .af-p { display: block; margin-bottom: 10mm; font-size: 13px; } .sidebar, .hamburger, .breadcrumb, .topbar-actions, .af-c, .no-p, .mobile-tabbar, nav { display: none !important; } html, body { background: #fff !important; color: #000 !important; } .main-content { margin: 0 !important; padding: 0 !important; max-width: none !important; } .card { border: 0 !important; box-shadow: none !important; background: #fff !important; padding: 0 !important; color: #000 !important; } .af-e { break-inside: avoid; border-color: #ccc; } .af-e .s, .af-e .d, .af-k span, .page-subtitle { color: #444 !important; } a { color: #000 !important; text-decoration: none; } @page { size: A4; margin: 14mm; } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="/items.html" id="up" class="btn btn-secondary btn-sm">‹ Artikel</a></div>
+    <div class="topbar"><div><h1 class="page-title">Geräteakte</h1><p class="page-subtitle" id="sub"></p></div><div class="topbar-actions" id="act"></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+  const $ = i => document.getElementById(i), P = new URLSearchParams(location.search), id = P.get('id') || '', may = canWrite('items'); let all = P.get('all') === '1', F = null, f = 'main', max = 60;
+  const url = (x = '') => `/api/items/${encodeURIComponent(id)}/file${x}${all ? '?all=1' : ''}`, de = d => d ? d.split('-').reverse().join('.') : '', M = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  const TABS = [['main', 'Alles Wichtige'], ['use', 'Einsätze'], ['repair', 'Schäden'], ['check', 'Prüfungen'], ['log', 'Einträge'], ['change', 'Änderungen']];
+  function draw() {
+    const s = F.stats, k = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`; $('sub').textContent = F.name + (all ? ` (alle ${F.count})` : F.unit ? ' · ' + F.unit : ''); document.title = `Geräteakte ${F.name} – TechWaWi`; $('up').href = '/item-detail.html?id=' + encodeURIComponent(id); $('up').textContent = '‹ Zum Artikel';
+    $('act').innerHTML = `<button type="button" class="btn btn-secondary" id="pr">${icon('printer')} Drucken</button>${may ? `<button type="button" class="btn btn-primary" id="ne">${icon('plus')} Eintrag</button>` : ''}`; $('pr').onclick = () => { max = 1e9; draw(); setTimeout(print, 200); }; if (may) $('ne').onclick = () => edit(null);
+    const w = F.buy.warranty, late = w && w < F.today, N = [];
+    if (s.open) N.push(['danger', s.open === 1 ? 'Ein Schaden ist noch offen.' : `${s.open} Schäden sind noch offen.`]); if (!all && s.year >= 3) N.push(['warning', `${s.year} Schäden in den letzten 12 Monaten.`]); if (s.share !== null && s.share >= 50) N.push(['warning', `Reparaturen und Ersatzteile haben schon ${s.share} % des Neupreises gekostet.`]);
+    const E = F.events.filter(e => f === 'main' ? e.type !== 'change' : e.type === f || (f === 'log' && e.type === 'buy' && e.title === 'Gekauft')), L = E.slice(0, max); let y = '';
+    const range = e => e.type === 'use' || e.type === 'repair' ? e.open ? `seit ${de(e.day)}` : e.end && e.end !== e.day ? `${de(e.day)} bis ${de(e.end)}` : de(e.day) : de(e.day);
+    $('root').innerHTML = `<div class="af-p">Geräteakte, Stand ${de(F.today)}</div>${F.count > 1 ? `<div class="segmented no-p" style="margin-bottom:14px"><button type="button" class="segmented-item ${all ? '' : 'active'}" data-all="0">${F.unit ? esc(F.unit) : 'Dieses Stück'}</button><button type="button" class="segmented-item ${all ? 'active' : ''}" data-all="1">Alle ${F.count}</button></div>` : ''}
+      ${N.map(([c, t]) => `<div class="notice notice-${c}" style="margin-bottom:14px">${t}</div>`).join('')}
+      <section class="card"><div class="af-h" style="margin-bottom:16px">${F.image ? `<img src="${esc(F.image)}" alt="">` : ''}<div style="min-width:0;overflow-wrap:anywhere"><b style="font-size:17px">${esc(F.name)}</b><div class="form-hint" style="margin:2px 0 0">${[[F.maker, F.model].filter(Boolean).join(' '), F.serial ? 'SN ' + F.serial : '', F.place, F.owner ? 'gehört ' + F.owner : ''].filter(Boolean).map(esc).join(' · ')}</div></div></div>
+        <div class="af-k">${k(s.uses, s.uses === 1 ? 'Einsatz' : 'Einsätze')}${s.uses && !F.bulk ? k(s.days, s.days === 1 ? 'Tag unterwegs' : 'Tage unterwegs') : ''}${s.last ? k(de(s.last), 'zuletzt draußen') : ''}${k(s.repairs, s.repairs === 1 ? 'Schaden' : 'Schäden')}${s.cost ? k(M(s.cost), 'Reparaturen und Teile') : ''}${F.money && s.revenue ? k(M(s.revenue), 'Mietumsatz') : ''}${F.next && F.next.next_at ? k(de(F.next.next_at), 'nächste Prüfung: ' + esc(F.next.name)) : ''}</div></section>
+      ${all ? '' : `<section class="card"><div class="section-header"><h2 class="section-title">Kauf und Garantie</h2>${may ? '<button type="button" class="btn btn-secondary btn-sm no-p" id="bu">Bearbeiten</button>' : ''}</div>${F.buy.date || w || F.buy.price ? `<div class="af-k">${F.buy.date ? k(de(F.buy.date), 'gekauft') : ''}${F.buy.price ? k(M(F.buy.price), 'Kaufpreis je Stück') : ''}${w ? k(de(w), late ? 'Garantie abgelaufen' : 'Garantie bis') : ''}</div>` : '<p class="muted" style="margin:0">Noch nichts eingetragen. Mit dem Ende der Garantie erinnert dich TechWaWi 30 Tage vorher per Mail.</p>'}</section>`}
+      <section class="card"><h2 class="section-title" style="margin-bottom:12px">Lebenslauf</h2><div class="af-c" role="group" aria-label="Filter">${TABS.map(([t, l]) => `<button type="button" class="${t === f ? 'on' : ''}" aria-pressed="${t === f}" data-f="${t}">${l}</button>`).join('')}</div>
+        ${L.map(e => { const h = e.day.slice(0, 4) !== y ? `<div class="af-y">${esc(y = e.day.slice(0, 4))}</div>` : ''; return `${h}<div class="af-e"><div class="d">${range(e)}</div><div class="x">${e.unit ? `<span class="badge badge-subtle">${esc(e.unit)}</span> ` : ''}${e.href ? `<a class="link-plain" href="${esc(e.href)}"><b>${esc(e.title)}</b></a>` : `<b${e.bad ? ' style="color:var(--red-text)"' : ''}>${esc(e.title)}</b>`}${e.open ? ` <span class="badge ${e.type === 'use' ? 'badge-info' : 'badge-danger'}">${e.type === 'use' ? 'unterwegs' : 'offen'}</span>` : ''}${e.sub ? `<div class="s">${esc(e.sub)}</div>` : ''}${e.by ? `<div class="s">${esc(e.by)}</div>` : ''}</div><div class="r">${e.cost != null ? M(e.cost) : ''}${e.id && may ? `<button type="button" class="btn btn-ghost btn-icon btn-sm no-p" data-e="${esc(e.id)}" aria-label="Eintrag bearbeiten">${icon('edit')}</button>` : ''}</div></div>`; }).join('') || '<p class="muted" style="margin:12px 0 0">Hier steht noch nichts.</p>'}
+        ${E.length > max ? `<button type="button" class="btn btn-secondary btn-full no-p" id="mr" style="margin-top:12px">Weitere ${E.length - max} zeigen</button>` : ''}${F.guess && (f === 'main' || f === 'use') ? '<p class="form-hint" style="margin:12px 0 0">Ältere Einsätze mit einem Case zählen, weil das Gerät heute in diesem Case liegt. Neue Einsätze werden genau festgehalten.</p>' : ''}</section>`;
+    $('root').querySelectorAll('[data-all]').forEach(b => b.onclick = () => { all = b.dataset.all === '1'; load(); }); $('root').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { f = b.dataset.f; max = 60; draw(); }); $('root').querySelectorAll('[data-e]').forEach(b => b.onclick = () => edit(F.events.find(e => e.id === b.dataset.e))); if ($('mr')) $('mr').onclick = () => { max += 200; draw(); }; if ($('bu')) $('bu').onclick = buy;
+  }
+  const eur = c => c == null ? '' : (c / 100).toFixed(2).replace('.', ',');
+  function edit(e) {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${e ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form">
+      <div class="form-group"><label class="form-label" for="e-k">Art</label><select class="form-select" id="e-k">${[['service', 'Wartung'], ['part', 'Ersatzteil'], ['note', 'Notiz']].map(([k, l]) => `<option value="${k}" ${e && e.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="form-group"><label class="form-label" for="e-t">Was wurde gemacht?</label><textarea class="form-input" id="e-t" rows="3" maxlength="2000" required placeholder="z. B. Lampe getauscht, Firmware 3.1 aufgespielt">${esc(e ? e.text : '')}</textarea></div>
+      <div class="form-grid"><div class="form-group"><label class="form-label" for="e-d">Wann?</label><input class="form-input" type="date" id="e-d" required value="${esc(e ? e.day : F.today)}"></div><div class="form-group"><label class="form-label" for="e-c">Kosten in € (optional)</label><input class="form-input" id="e-c" inputmode="decimal" value="${e ? eur(e.cost) : ''}"></div></div>
+      ${!e && F.count > 1 ? `<div class="form-hint">Wird bei ${esc(F.unit || 'diesem Stück')} eingetragen.</div>` : ''}${e ? '' : '<div class="form-hint">Ein Schaden gehört in die Werkstatt, dann ist das Gerät auch gesperrt.</div>'}<div class="modal-footer">${e ? '<button type="button" class="btn btn-ghost" id="e-x" style="margin-right:auto;color:var(--red-text)">Löschen</button>' : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div></form>`), q = s => m.querySelector(s);
+    if (e) q('#e-x').onclick = async () => { if (await askConfirm('Eintrag löschen?') && await run(() => api.del(url('/log/' + e.id)))) close(); };
+    q('form').onsubmit = async v => { v.preventDefault(); const b = { kind: q('#e-k').value, text: q('#e-t').value, day: q('#e-d').value, cost: q('#e-c').value }; if (await run(() => e ? api.put(url('/log/' + e.id), b) : api.post(url(), b))) { close(); showToast('Gespeichert', 'success'); } };
+  }
+  function buy() {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Kauf und Garantie</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form"><div class="form-grid"><div class="form-group"><label class="form-label" for="b-d">Gekauft am</label><input class="form-input" type="date" id="b-d" value="${esc(F.buy.date)}"></div><div class="form-group"><label class="form-label" for="b-w">Garantie bis</label><input class="form-input" type="date" id="b-w" value="${esc(F.buy.warranty)}"></div></div>
+      <div class="form-hint" style="margin:-4px 0 12px">Das Ende steht auf dem Garantieschein oder der Rechnung.</div>${F.money ? `<div class="form-group"><label class="form-label" for="b-p">Kaufpreis netto je Stück in €</label><input class="form-input" id="b-p" inputmode="decimal" value="${eur(F.buy.price)}">${F.count > 1 ? '<div class="form-hint">Der Preis gilt für alle Exemplare.</div>' : ''}</div>` : ''}${F.count > 1 ? `<label class="check-row"><input type="checkbox" id="b-a"> Datum für alle ${F.count} übernehmen</label>` : ''}<div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div></form>`), q = s => m.querySelector(s);
+    q('form').onsubmit = async v => { v.preventDefault(); const b = { date: q('#b-d').value, warranty: q('#b-w').value, all: !!(q('#b-a') && q('#b-a').checked) }; if (q('#b-p')) b.price = q('#b-p').value; if (await run(() => api.put(url('/buy'), b))) { close(); showToast('Gespeichert', 'success'); } };
+  }
+  async function run(fn) { try { F = await fn(); draw(); return true; } catch (e) { showToast(e.message, 'error'); } }
+  async function load() { try { F = await api.get(url()); draw(); } catch (e) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  load();
+</script>
+</body>
+</html>

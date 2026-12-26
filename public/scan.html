@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Scanner – TechWaWi</title>
+  <meta name="description" content="QR-Code scannen um Artikel ein- oder auszuchecken." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .scan-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      text-align: center;
+    }
+    .scan-title { font-size: 22px; font-weight: 700; }
+    .scan-subtitle { font-size: 14px; color: var(--text-muted); }
+    #reader { width: 100%; max-width: 400px; border-radius: var(--radius) !important; overflow: hidden; }
+    /* Override html5-qrcode styles */
+    #reader__dashboard { display: none !important; }
+    #reader__scan_region { border: none !important; }
+    #reader__scan_region > img { display: none; }
+    #reader video { border-radius: var(--radius); }
+    .scan-result-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: none;
+    }
+    .scan-result-card.show { display: block; }
+    .scan-actions { display: flex; gap: 12px; flex-direction: column; margin-top: 20px; }
+    .scan-user-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .scan-user-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      padding: 12px 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-size: 13px; font-weight: 600;
+      cursor: pointer;
+      transition: transform 120ms var(--ease-out), background var(--transition), border-color var(--transition);
+    }
+    @media (hover: hover) { .scan-user-btn:hover { border-color: var(--accent); background: var(--accent-soft); } }
+    .scan-user-btn:active { transform: scale(0.97); }
+    .scan-user-btn .emoji { font-size: 28px; }
+    .scan-viewfinder {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #000;
+    }
+    .scan-corner {
+      position: absolute;
+      width: 28px; height: 28px;
+      border-color: var(--accent);
+      border-style: solid;
+      z-index: 10;
+    }
+    .scan-corner.tl { top: 12px; left: 12px; border-width: 3px 0 0 3px; border-radius: 4px 0 0 0; }
+    .scan-corner.tr { top: 12px; right: 12px; border-width: 3px 3px 0 0; border-radius: 0 4px 0 0; }
+    .scan-corner.bl { bottom: 12px; left: 12px; border-width: 0 0 3px 3px; border-radius: 0 0 0 4px; }
+    .scan-corner.br { bottom: 12px; right: 12px; border-width: 0 3px 3px 0; border-radius: 0 0 4px 0; }
+    .scan-line {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: scanLine 2s linear infinite;
+      z-index: 10;
+    }
+    @keyframes scanLine { 0% { transform: translateY(0); } 100% { transform: translateY(var(--scan-travel, 320px)); } }
+    .scan-line { top: 10%; }
+    @media (prefers-reduced-motion: reduce) { .scan-line { animation: none; top: 50%; } }
+    .manual-input-area { margin-top: 20px; display: flex; gap: 10px; }
+    #reader { border: none !important; }
+    /* Kamerabild füllt den Rahmen; html5-qrcode-Overlays (eigene Ecken, Abdunklung) entfallen, der App-Rahmen bleibt */
+    #scanner-wrap #reader { position: absolute; inset: 0; width: 100% !important; height: 100% !important; max-width: none; border-radius: 0 !important; }
+    #scanner-wrap #reader video { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; border-radius: 0 !important; }
+    #scanner-wrap #reader div, #scanner-wrap #reader canvas { display: none !important; }
+  </style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Scanner</h1>
+        <p class="page-subtitle">Kamera auf einen QR-Code richten – oder Code bzw. Namen eingeben</p>
+      </div>
+    </div>
+
+    <div class="scan-hero">
+      <!-- Scanner -->
+      <div class="scan-viewfinder" id="scanner-wrap">
+        <div class="scan-corner tl"></div>
+        <div class="scan-corner tr"></div>
+        <div class="scan-corner bl"></div>
+        <div class="scan-corner br"></div>
+        <div class="scan-line" id="scan-line" style="display:none"></div>
+        <div id="reader"></div>
+      </div>
+
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" id="start-btn" onclick="startScan()"><i data-icon="scan"></i> Kamera starten</button>
+        <button class="btn btn-secondary" id="stop-btn" onclick="stopScan()" style="display:none">Kamera stoppen</button>
+      </div>
+
+      <div id="camera-blocked-hint" class="notice notice-danger" style="display:none;max-width:400px;text-align:center">
+        <strong>Kamera-Zugriff blockiert</strong><br>
+        Bitte erlaube den Kamera-Zugriff im Browser (über das Schloss-Symbol in der Adressleiste) und lade die Seite neu.
+      </div>
+
+      <!-- Manual input -->
+      <div style="width:100%;max-width:400px">
+        <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-bottom:10px">oder manuell suchen</p>
+        <div class="manual-input-area">
+          <input class="form-input" id="manual-input" placeholder="QR-Code, Name oder Seriennummer" autocomplete="off" enterkeyhint="search" />
+          <button class="btn btn-primary" onclick="resolveManual()">Suchen</button>
+        </div>
+      </div>
+
+      <!-- Result Card -->
+      <div class="scan-result-card" id="result-card">
+        <div id="result-content"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+
+<script src="/js/app.js"></script>
+<script src="/js/bulk-card.js"></script>
+<script>
+  initSidebar('scan');
+
+  let scanner = null;
+  let scanning = false;
+  let lastScanned = null;
+
+  // Scanner-Bibliothek (375 KB) erst laden, wenn der Scanner wirklich gebraucht wird
+  function loadScannerLib() {
+    if (window.Html5Qrcode) return Promise.resolve();
+    if (!window._h5qp) window._h5qp = new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = '/js/vendor/html5-qrcode.min.js';
+      s.onload = () => res();
+      s.onerror = () => { window._h5qp = null; rej(new Error('Scanner-Komponente nicht geladen')); };
+      document.head.appendChild(s);
+    });
+    return window._h5qp;
+  }
+
+  async function startScan() {
+    // Prevent double-start
+    if (scanning) return;
+    try { await loadScannerLib(); } catch (e) {
+      showToast('Die Scanner-Komponente konnte nicht geladen werden. Bitte Internetverbindung prüfen oder die manuelle Suche nutzen.', 'error', 7000);
+      return;
+    }
+
+    // Kamera nur einmal öffnen: html5-qrcode fragt die Berechtigung selbst ab
+    try {
+      // Clear any stale DOM from a previous session
+      document.getElementById('reader').innerHTML = '';
+      // Always create a fresh instance
+      scanner = new Html5Qrcode('reader');
+      document.getElementById('start-btn').style.display = 'none';
+      document.getElementById('stop-btn').style.display = 'inline-flex';
+      const wrap = document.getElementById('scanner-wrap');
+      wrap.style.setProperty('--scan-travel', Math.round(wrap.clientHeight * 0.8) + 'px');
+      document.getElementById('scan-line').style.display = 'block';
+      document.getElementById('camera-blocked-hint').style.display = 'none';
+      scanning = true;
+
+      await scanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        async (text) => {
+          if (text === lastScanned) return;
+          lastScanned = text;
+          await resolveQR(text);
+          setTimeout(() => { lastScanned = null; }, 3000);
+        },
+        () => {}
+      );
+    } catch(e) {
+      const msg = String((e && (e.name || e.message)) || e);
+      if (/NotAllowed|Permission/i.test(msg)) {
+        showToast('Kamera-Zugriff wurde blockiert', 'error', 7000);
+        document.getElementById('camera-blocked-hint').style.display = 'block';
+      } else if (/NotFound|DevicesNotFound/i.test(msg)) {
+        showToast('Keine Kamera gefunden!', 'error');
+      } else {
+        showToast('Kamera konnte nicht gestartet werden: ' + (e && e.message ? e.message : e), 'error');
+      }
+      scanning = false;
+      scanner = null;
+      document.getElementById('start-btn').style.display = 'inline-flex';
+      document.getElementById('stop-btn').style.display = 'none';
+      document.getElementById('scan-line').style.display = 'none';
+    }
+  }
+
+  async function stopScan() {
+    if (scanner && scanning) {
+      try { await scanner.stop(); } catch(e) {}
+      scanning = false;
+      scanner = null;
+    }
+    document.getElementById('start-btn').style.display = 'inline-flex';
+    document.getElementById('stop-btn').style.display = 'none';
+    document.getElementById('scan-line').style.display = 'none';
+  }
+
+  async function resolveManual() {
+    const val = document.getElementById('manual-input').value.trim();
+    if (!val) return;
+    await resolveQR(val, true);
+  }
+
+  async function showResult(type, id) {
+    if (type === 'location') { location.href = `/station.html?loc=${encodeURIComponent(id)}`; return; }
+    const card = document.getElementById('result-card');
+    if (type === 'item') {
+      renderItemResult(await api.get(`/api/items/${id}`));
+    } else {
+      renderCaseResult(await api.get(`/api/cases/${id}`));
+    }
+    card.classList.add('show');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  async function resolveQR(qrCode, allowSearch = false) {
+    const lm = /station\.html\?loc=([^&#\s]+)/.exec(qrCode); // Lager-QR (Link)
+    if (lm) { location.href = `/station.html?loc=${lm[1]}`; return; }
+    const km = /cables\.html\?box=([^&#\s]+)/.exec(qrCode) || /^KBOX-(.+)$/.exec(qrCode); // Kabelkiste
+    if (km) { location.href = `/cables.html?box=${km[1]}`; return; }
+    const card = document.getElementById('result-card');
+    card.classList.remove('show');
+    try {
+      const result = await api.get(`/api/resolve/${encodeURIComponent(qrCode)}`);
+      await showResult(result.type, result.id);
+      if (navigator.vibrate) navigator.vibrate(60);
+      return;
+    } catch (e) {
+      if (!allowSearch) {
+        showToast('QR-Code nicht erkannt: ' + qrCode, 'error');
+        if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
+        return;
+      }
+    }
+
+    // Manuelle Eingabe: nach Name oder Seriennummer suchen
+    try {
+      const matches = await api.get(`/api/items?search=${encodeURIComponent(qrCode)}`);
+      if (matches.length === 1) {
+        await showResult('item', matches[0].id);
+      } else if (matches.length > 1) {
+        const content = document.getElementById('result-content');
+        content.innerHTML = `
+          <div style="font-weight:700;font-size:16px;margin-bottom:12px">${matches.length} Treffer für „${esc(qrCode)}“</div>
+          <div class="list-group">
+            ${matches.slice(0, 20).map(m => `
+              <button type="button" class="list-row list-row-button" onclick="showResult('item', ${jsStr(m.id)})">
+                <span class="list-row-icon">${catIcon(m.category_icon)}</span>
+                <span style="flex:1;text-align:left;min-width:0">
+                  <span style="display:block;font-weight:600">${esc(m.name)}</span>
+                  ${m.serial_number ? `<span style="display:block;font-size:12px;color:var(--text-muted)">SN: ${esc(m.serial_number)}</span>` : ''}
+                </span>
+                <span class="status-badge ${getItemStatus(m).cls}">${getItemStatus(m).label}</span>
+              </button>`).join('')}
+          </div>`;
+        card.classList.add('show');
+      } else {
+        showToast(`Nichts gefunden für „${qrCode}“`, 'error');
+      }
+    } catch (e) {
+      showToast(e.message, 'error');
+    }
+  }
+
+  function renderItemResult(item) {
+    const st = getItemStatus(item);
+    const content = document.getElementById('result-content');
+    content.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <span style="font-size:32px">${catIcon(item.category_icon)}</span>
+        <div>
+          <div style="font-weight:700;font-size:18px">${esc(item.name)}</div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <span class="status-badge ${st.cls}">${st.label}</span>
+          </div>
+        </div>
+      </div>
+      ${item.description ? `<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">${esc(item.description)}</p>` : ''}
+      <div class="scan-actions">
+        ${item.bulk ? `<div id="scan-bulk"></div>` : item.is_fixed_installed && !item.checked_out_by ? `
+          <div class="notice notice-danger">Fest verbaut / Privatgerät: ${esc(fixedWhere(item))}${item.installed_contact_name ? ' · Ansprechpartner ' + esc(item.installed_contact_name) : ''}</div>
+          <button class="btn btn-warning btn-lg btn-full" data-write onclick="scanEmergency(${jsStr(item.id)})">Notfall-Entnahme</button>
+        ` : item.checked_out_by ? `
+          <button class="btn btn-success btn-lg btn-full" onclick="doReturn('item', ${jsStr(item.id)})">
+            Zurückgeben
+          </button>
+        ` : `
+          <div>
+            <div class="scan-user-grid" id="user-grid-item-${item.id}">
+              <div class="loading-spinner"></div>
+            </div>
+          </div>
+        `}
+        ${!item.bulk && item.condition === 'defekt' ? `<a class="notice notice-danger" style="display:block;text-decoration:none" href="/repairs.html?item=${esc(item.id)}">Als defekt gemeldet. Zur Reparaturliste</a>` : ''}
+        <div id="scan-guide"></div><div style="display:flex;gap:8px"><a href="/item-detail.html?id=${item.id}" class="btn btn-secondary btn-sm" style="flex:1">Details anzeigen</a>${item.bulk ? '' : `<button class="btn btn-secondary btn-sm" style="flex:1" onclick="scanDefect(${jsStr(item.id)}, ${jsStr(item.name)})">${icon('wrench')} Defekt melden</button>`}</div>
+      </div>
+    `;
+
+    api.get(`/api/guides/for/item/${encodeURIComponent(item.id)}`).then(d => { const el = document.getElementById('scan-guide'); if (el && d.guide) el.innerHTML = `<a class="btn btn-secondary btn-sm" style="width:100%;margin-bottom:8px" href="/guide.html?id=${esc(d.guide.id)}">Kurzanleitung</a>`; }).catch(() => {});
+    if (item.bulk) BulkCard.mount('scan-bulk', item.id, { compact: true });
+    else if (!item.checked_out_by && !item.is_fixed_installed) {
+      loadUsersForCheckout('item', item.id, `user-grid-item-${item.id}`);
+    }
+  }
+
+  function renderCaseResult(c) {
+    const st = getCaseStatus(c);
+    const content = document.getElementById('result-content');
+    content.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <span style="font-size:32px">${caseIconHtml(c)}</span>
+        <div>
+          <div style="font-weight:700;font-size:18px">${esc(c.name)}</div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <span class="status-badge ${st.cls}">${st.label}</span>
+            <span style="font-size:12px;color:var(--text-muted)">${c.items?.length || 0} Artikel</span>
+          </div>
+        </div>
+      </div>
+      <div class="scan-actions">
+        ${c.checked_out_by ? `
+          <button class="btn btn-success btn-lg btn-full" onclick="doReturn('case', ${jsStr(c.id)})">
+            Alles zurückgeben
+          </button>
+        ` : `
+          <div>
+            <div class="scan-user-grid" id="user-grid-case-${c.id}">
+              <div class="loading-spinner"></div>
+            </div>
+          </div>
+        `}
+        <a href="/case-detail.html?id=${c.id}" class="btn btn-secondary btn-sm">Case anzeigen →</a>
+      </div>
+    `;
+
+    if (!c.checked_out_by) {
+      loadUsersForCheckout('case', c.id, `user-grid-case-${c.id}`);
+    }
+  }
+
+  // Optional: Ausbuchen direkt auf ein Projekt (Auswahl bleibt für die Sitzung erhalten)
+  let scanProject = '', scanProjects = null;
+  try { scanProject = sessionStorage.getItem('wawi_scan_project') || ''; } catch (e) {}
+  async function loadUsersForCheckout(type, id, gridId) {
+    try {
+      const [users] = await Promise.all([api.get('/api/users'), scanProjects ? 0 : api.get('/api/projects').then(p => { scanProjects = p.filter(x => x.status === 'active'); }).catch(() => { scanProjects = []; })]);
+      const grid = document.getElementById(gridId);
+      if (!grid) return;
+      if (scanProject && !scanProjects.some(p => p.id === scanProject)) scanProject = '';
+      const sel = scanProjects.length ? `<div class="st-opts" style="margin-bottom:10px;display:flex;gap:8px;align-items:center"><label for="scan-proj-${esc(id)}" style="font-size:13px;color:var(--text-muted);font-weight:600">Für Projekt:</label><select class="form-select" id="scan-proj-${esc(id)}" style="flex:1;min-height:44px" onchange="scanProject=this.value;try{sessionStorage.setItem('wawi_scan_project',this.value)}catch(e){}"><option value="">ohne Projekt</option>${scanProjects.map(p => `<option value="${esc(p.id)}" ${p.id === scanProject ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : '';
+      grid.insertAdjacentHTML('beforebegin', sel);
+      // Seit 3.46: Standard ist der angemeldete Nutzer – andere Person nur bei Bedarf
+      const me0 = getCurrentUser() || {}; const me = { id: me0.userId || me0.id, name: me0.name };
+      grid.insertAdjacentHTML('beforebegin', me.id ? `<button class="btn btn-primary btn-lg btn-full" onclick="doCheckout(${jsStr(type)}, ${jsStr(id)}, ${jsStr(me.id)}, ${jsStr(me.name)})">Ausbuchen auf mich (${esc(me.name)})</button>
+        <button type="button" class="btn btn-ghost btn-sm" style="margin:8px auto 0;display:block" onclick="this.nextElementSibling.style.display='';this.remove()">Für jemand anderen ausbuchen …</button>` : '');
+      if (me.id) grid.style.display = 'none';
+      grid.innerHTML = users.map(u => `
+        <button class="scan-user-btn" onclick="doCheckout(${jsStr(type)}, ${jsStr(id)}, ${jsStr(u.id)}, ${jsStr(u.name)})">
+          ${renderAvatar(u, 36)}
+          <span>${esc(u.name)}</span>
+        </button>
+      `).join('');
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  // Checkout-Aufruf mit optionalem Projekt; steht der Artikel nicht auf der Packliste, wird nachgefragt (Nachtrag)
+  async function postCheckout(url, userId) {
+    const body = { user_id: userId };
+    if (scanProject) body.project_id = scanProject;
+    try { return await api.post(url, body); }
+    catch (e) {
+      if (scanProject && /^NACHTRAG:/.test(e.message || '')) {
+        if (await askConfirm(String(e.message).replace('NACHTRAG: ', '') + '\n\nAls Nachtrag mitnehmen?')) return api.post(url, { ...body, add_extra: true });
+        throw new Error('Nicht ausgeliehen.');
+      }
+      throw e;
+    }
+  }
+
+  async function doCheckout(type, id, userId, userName) {
+    try {
+      if (type === 'item') { // liegt der Artikel in einem Case: einzeln oder ganzes Case?
+        const it = await api.get(`/api/items/${id}`);
+        if (it.case_id && !it.checked_out_by && !it.is_fixed_installed) {
+          const mode = await askItemOrCase(it.name, it.case_name || CL().s);
+          if (!mode) return;
+          if (mode === 'case') {
+            await postCheckout(`/api/cases/${it.case_id}/checkout`, userId);
+            showToast(`„${it.case_name}“ komplett ausgeliehen von ${userName}`, 'success');
+            if (navigator.vibrate) navigator.vibrate(60);
+            renderItemResult(await api.get(`/api/items/${id}`));
+            return;
+          }
+        }
+      }
+      await postCheckout(`/api/${type}s/${id}/checkout`, userId);
+      showToast(`Ausgeliehen von ${userName}`, 'success');
+      if (navigator.vibrate) navigator.vibrate(60);
+      if (type === 'item') {
+        const item = await api.get(`/api/items/${id}`);
+        renderItemResult(item);
+      } else {
+        const c = await api.get(`/api/cases/${id}`);
+        renderCaseResult(c);
+      }
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  function scanDefect(id, name) { openDefectDialog({ id, name }, async () => renderItemResult(await api.get(`/api/items/${id}`))); }
+  async function scanEmergency(id) {
+    const item = await api.get(`/api/items/${id}`);
+    openEmergencyModal(item, async () => renderItemResult(await api.get(`/api/items/${id}`)));
+  }
+
+  async function doReturn(type, id) {
+    try {
+      if (!(await returnWithCheck(type, id))) return;
+      showToast('Zurückgegeben', 'success');
+      if (navigator.vibrate) navigator.vibrate(60);
+      if (type === 'item') {
+        const item = await api.get(`/api/items/${id}`);
+        renderItemResult(item);
+      } else {
+        const c = await api.get(`/api/cases/${id}`);
+        renderCaseResult(c);
+      }
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  // Enter key on manual input
+  document.getElementById('manual-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') resolveManual();
+  });
+
+  // Scanner-Bibliothek schon beim Öffnen laden, damit der Start danach ohne Wartezeit kommt
+  loadScannerLib().catch(() => {});
+  // Auf dem Handy die Kamera gleich beim Öffnen starten (die Berechtigungsabfrage kommt dann direkt)
+  if (/Mobi|Android/i.test(navigator.userAgent)) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startScan);
+    else startScan();
+  }
+</script>
+</body>
+</html>

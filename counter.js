@@ -1,0 +1,46 @@
+// ═══════════════════════════════════════════════════════════════════════════════
+// Besucherzähler (seit 3.411.24), Teil des Live-Tags: Helfer tippen am Eingang rein und raus, ohne Anmeldung über /z/<token>.
+// Gespeichert werden nur Summen je Eingang, nichts über Personen. Eine von Hand eingetragene Besucherzahl ist der neue Ausgangswert,
+// ab da zählen die Tipper weiter. Die Uhr des Helferhandys spielt keine Rolle: Es meldet, wie lange ein Tipp her ist.
+// ═══════════════════════════════════════════════════════════════════════════════
+const crypto = require('crypto'), { CSS, H } = require('./guides'), pkg = require('./package.json');
+const err = (m, status = 400) => Object.assign(new Error(m), { status }), cut = (v, n) => String(v == null ? '' : v).trim().slice(0, n), J = (s, d) => { try { return JSON.parse(s) || d; } catch (e) { return d; } }, tok = () => crypto.randomBytes(12).toString('base64url');
+const cfg = (db, pid) => { const r = db.prepare('SELECT * FROM live_counter WHERE project_id = ?').get(pid); return r ? { token: r.token, gates: J(r.gates, []) } : null; };
+const limitOf = (db, pid) => { try { return require('./safety').summary(db, pid).max; } catch (e) { return null; } };
+// dayOf und „heute“ kommen aus dem Live-Tag, damit beide denselben Tageswechsel um 5 Uhr haben
+function summary(db, pid, day, today, dayOf, limit) {
+  const C = db.prepare('SELECT gate, ins, outs, at FROM live_count WHERE project_id = ? AND day = ? ORDER BY at').all(pid, day), M = db.prepare("SELECT at, value FROM live_log WHERE project_id = ? AND kind = 'count' AND void_at IS NULL ORDER BY at").all(pid).filter(r => dayOf(r.at) === day);
+  if (!C.length && !M.length) return null;
+  let v = 0, last = null, peak = { value: 0, at: null }; const E = [...C.map(c => ({ at: c.at, d: c.ins - c.outs })), ...M.map(m => ({ at: m.at, set: m.value }))].sort((a, b) => a.at.localeCompare(b.at));
+  E.forEach(e => { v = e.set != null ? e.set : v + e.d; last = e.at; if (v > peak.value) peak = { value: v, at: e.at }; });
+  const G = {}; C.forEach(c => { const g = G[c.gate] = G[c.gate] || { name: c.gate, ins: 0, outs: 0 }; g.ins += c.ins; g.outs += c.outs; });
+  const from = new Date(Date.now() - 15 * 60000).toISOString(), R = C.filter(c => c.at >= from), ins = R.reduce((s, c) => s + c.ins, 0), outs = R.reduce((s, c) => s + c.outs, 0), net = ins - outs, value = Math.max(0, v);
+  const recent = day === today && R.length ? { ins, outs, full: limit && net >= 5 && value < limit ? Math.max(1, Math.round((limit - value) / (net / 15))) : null } : null;
+  return { value, at: last, peak: peak.at ? peak : null, gates: Object.values(G).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true })), recent, under: v < 0 ? -v : 0, auto: !!C.length };
+}
+function ensure(db) {
+  db.exec(`CREATE TABLE IF NOT EXISTS live_counter (project_id TEXT PRIMARY KEY, token TEXT NOT NULL UNIQUE, gates TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS live_count (project_id TEXT NOT NULL, cid TEXT NOT NULL, gate TEXT NOT NULL, ins INTEGER NOT NULL, outs INTEGER NOT NULL, at TEXT NOT NULL, day TEXT NOT NULL, PRIMARY KEY (project_id, cid)); CREATE INDEX IF NOT EXISTS idx_live_count ON live_count(project_id, day, at);`);
+}
+function register(app, { getDb, logger }) {
+  ensure(getDb()); const { dayOf } = require('./live');
+  const names = L => { const out = []; (Array.isArray(L) ? L : []).slice(0, 20).forEach(x => { const n = cut(x, 40); if (n && !out.some(o => o.toLowerCase() === n.toLowerCase())) out.push(n); }); if (!out.length) throw err('Bitte mindestens einen Eingang eintragen.'); return out; };
+  const wrap = fn => (req, res) => { try { const db = getDb(), p = db.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL').get(req.params.id); if (!p) throw err('Projekt nicht gefunden', 404); res.json(fn(req, db, p) || { ok: true }); } catch (e) { if (e.status) return res.status(e.status).json({ error: e.message }); logger.error('[Besucherzähler] ' + req.originalUrl, e); res.status(500).json({ error: 'Interner Fehler' }); } };
+  app.put('/api/projects/:id/counter', wrap((req, db, p) => { const g = JSON.stringify(names((req.body || {}).gates)); if (cfg(db, p.id)) db.prepare('UPDATE live_counter SET gates = ? WHERE project_id = ?').run(g, p.id); else db.prepare('INSERT INTO live_counter (project_id, token, gates) VALUES (?, ?, ?)').run(p.id, tok(), g); return cfg(db, p.id); }));
+  app.post('/api/projects/:id/counter/link', wrap((req, db, p) => { if (!cfg(db, p.id)) throw err('Noch kein Zähler angelegt', 404); db.prepare('UPDATE live_counter SET token = ? WHERE project_id = ?').run(tok(), p.id); return cfg(db, p.id); }));
+
+  const hits = new Map(), limited = (k, max) => { const t = Date.now(), h = (hits.get(k) || []).filter(x => t - x < 60000); h.push(t); hits.set(k, h); if (hits.size > 5000) hits.clear(); return h.length > max; };
+  const by = t => { const db = getDb(), c = db.prepare('SELECT c.*, p.name FROM live_counter c JOIN projects p ON p.id = c.project_id WHERE c.token = ? AND p.deleted_at IS NULL').get(String(t || '')); return c ? { db, pid: c.project_id, name: c.name, gates: J(c.gates, []) } : null; };
+  const HD = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }, state = c => { const day = dayOf(new Date().toISOString()), limit = limitOf(c.db, c.pid), s = summary(c.db, c.pid, day, day, dayOf, limit); return { gates: c.gates, value: s ? s.value : 0, limit }; };
+  app.get('/z/:token/state', (req, res) => { const c = by(req.params.token); res.set(HD); if (!c) return res.status(404).json({ error: 'Link nicht gültig' }); if (limited('g' + req.ip + req.params.token, 240)) return res.status(429).json({ error: 'Zu viele Anfragen' }); res.json(state(c)); });
+  app.post('/z/:token/state', (req, res) => {
+    const c = by(req.params.token); res.set(HD); if (!c) return res.status(404).json({ error: 'Link nicht gültig' }); if (limited('p' + req.ip + req.params.token, 240)) return res.status(429).json({ error: 'Zu viele Anfragen' });
+    try {
+      const L = Array.isArray((req.body || {}).rows) ? req.body.rows.slice(0, 200) : [], q = c.db.prepare('INSERT OR IGNORE INTO live_count (project_id, cid, gate, ins, outs, at, day) VALUES (?, ?, ?, ?, ?, ?, ?)');
+      c.db.transaction(() => L.forEach(r => { const ins = Math.round(Number(r.ins) || 0), outs = Math.round(Number(r.outs) || 0), age = Number(r.age), gate = c.gates.find(g => g === r.gate) || cut(r.gate, 40), cid = cut(r.cid, 40); if (!cid || !gate || ins < 0 || outs < 0 || ins + outs < 1 || ins + outs > 2000 || !(age >= -5000 && age < 2 * 864e5)) return; const at = new Date(Date.now() - Math.max(0, age)).toISOString(); q.run(c.pid, cid, gate, ins, outs, at, dayOf(at)); }))(); res.json(state(c));
+    } catch (e) { logger.error('[Besucherzähler]', e); res.status(500).json({ error: 'Interner Fehler' }); }
+  });
+  const css = CSS + 'html,body{height:100%}main{display:flex;flex-direction:column;min-height:100%;gap:12px;user-select:none;-webkit-user-select:none}h1{margin:0}.z{text-align:center}.z b{display:block;font-size:64px;line-height:1.05;font-variant-numeric:tabular-nums}.z.v b{color:#ff453a}.z.f b{color:#ff9f0a}.k{margin:0;flex:1;min-height:150px;font-size:34px;font-weight:700;touch-action:manipulation;width:100%}.k span{display:block;font-size:16px;font-weight:500;opacity:.85}.r{flex:.45;min-height:90px;font-size:24px;background:var(--b);color:var(--t);border:1px solid var(--l)}.k:active{filter:brightness(.8)}select{width:100%;font:inherit;padding:12px;border:1px solid var(--l);border-radius:12px;background:var(--b);color:var(--t)}#u{background:none;color:var(--a);padding:10px 0;margin:0}#o{margin:0;height:92px;overflow:auto;font-size:15px;line-height:1.35;padding:12px 14px}#o:empty{visibility:hidden}.k,.r{margin:0}';
+  app.get('/z/:token', (req, res) => { const c = by(req.params.token); res.status(c ? 200 : 404).set({ ...HD, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" }).send(`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Besucherzähler</title><style>${css}</style></head><body><main>${c ? `<p class="m" style="margin:0">${H(c.name)}</p><select id="g" aria-label="Eingang">${c.gates.length > 1 ? '<option value="">An welchem Eingang stehst du?</option>' : ''}${c.gates.map(g => `<option>${H(g)}</option>`).join('')}</select><div class="c w" id="o" role="status"></div><div class="z" id="z"><b id="n">–</b><span class="m" id="s">sind gerade da</span></div><button type="button" class="k" id="i">Rein<span id="ic">0 an diesem Handy</span></button><button type="button" class="k r" id="x">Raus<span id="xc">0 an diesem Handy</span></button><button type="button" id="u" style="visibility:hidden">Letzten Tipp zurücknehmen</button><script src="/js/counter.js?v=${encodeURIComponent(pkg.version)}"></script>` : '<div class="c"><h2>Dieser Link gilt nicht mehr</h2>Bitte frag nach einem neuen.</div>'}</main></body></html>`); });
+}
+module.exports = { register, ensure, summary, cfg };

@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Produkt – TechWaWi</title>
+  <meta name="description" content="Details, QR-Code und History eines Tech-Artikels." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in product-page">
+    <div class="breadcrumb">
+      <a href="/items.html">Artikel</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-name">Wird geladen …</span>
+    </div>
+    <div id="page-content"><div class="loading-overlay"><div class="loading-spinner"></div> Wird geladen …</div></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/labelprinter.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/rental-card.js"></script>
+<script src="/js/asset-card.js"></script>
+<script src="/js/specs-ui.js"></script>
+<script src="/js/occ.js"></script>
+<script src="/js/bulk-card.js"></script>
+<script>
+  // Produktseite (seit 3.8, neu aufgebaut 3.45): Zentrale für alles, was alle Exemplare gemeinsam haben,
+  // plus Exemplar-Liste mit Mehrfachauswahl zum Ausleihen, Zurückgeben, Umlagern und Drucken.
+  initSidebar('items');
+  const key = new URLSearchParams(location.search).get('key') || '';
+  let group = null, product = null;
+  let itemId = null, currentItem = null; // für specs-ui.js: Produktdaten hängen am ersten Exemplar mit Daten
+  const picked = new Set();
+  let openId = new URLSearchParams(location.search).get('unit') || null; // aufgeklapptes Exemplar
+  const detail = {}; // vollständige Exemplar-Daten (Zubehör, Verlauf) für das aufgeklappte Exemplar
+  const canBook = () => canWrite('items') || canWrite('scan');
+  const canEdit = () => canWrite('items');
+  function loadItem() { return load(); }
+
+  const unitName = (i) => i.unit_label || (i.serial_number ? 'SN ' + i.serial_number : 'Exemplar');
+  function unitStatus(i) {
+    if (i.is_fixed_installed && !i.checked_out_by) return `<span class="status-badge status-fixed">Fest verbaut / Privat</span>`;
+    if (i.checked_out_by) return `<span class="status-badge status-checkedout">${i.checked_out_project_name ? esc(i.checked_out_project_name) + ' · ' : ''}${esc(i.checked_out_by_name)}</span><div class="unit-since">${timeAgo(i.checked_out_at)}</div>`;
+    if (i.condition === 'defekt') return `<span class="status-badge status-defect">Defekt</span>`;
+    return `<span class="status-badge status-available">Verfügbar</span>`;
+  }
+  function unitPlace(i) {
+    if (i.is_fixed_installed) return esc(i.installed_contact_name || i.location_name || '');
+    if (i.case_name) return `<a class="link" href="/case-detail.html?id=${esc(i.case_id)}" onclick="event.stopPropagation()">${i.case_icon ? esc(i.case_icon) + ' ' : ''}${esc(i.case_name)}</a>`;
+    return esc(i.location_name || '');
+  }
+  function unitAction(i) {
+    const edit = `<span class="unit-chev" aria-hidden="true">›</span>`; // Zeile klappt auf – Bearbeiten steckt in den Details
+    if (i.is_fixed_installed && !i.checked_out_by || !canBook()) return edit;
+    return (i.checked_out_by
+      ? `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();returnUnit(${jsStr(i.id)})">Zurück</button>`
+      : `<button class="btn btn-secondary btn-sm" onclick="event.stopPropagation();checkoutUnit(${jsStr(i.id)})">Ausleihen</button>`) + edit;
+  }
+
+  const isRentable = i => i.rentable !== 0 && !i.is_fixed_installed && !i.is_external && i.condition !== 'defekt';
+  function rentBadge(g) {
+    const n = g.items.filter(isRentable).length;
+    if (g.items.some(i => i.is_external) && g.items.every(i => i.is_external)) { const ow = [...new Set(g.items.map(i => i.external_owner || ''))]; return `<span class="badge badge-info">Fremdbestand${ow.length > 1 ? ' · mehrere Eigentümer' : ow[0] ? ' · ' + esc(ow[0]) : ''}</span>`; }
+    if (!n) return g.items.every(i => i.is_fixed_installed) ? '' : '<span class="badge badge-subtle">nicht vermietbar</span>';
+    const eligible = g.items.filter(i => !i.is_fixed_installed && !i.is_external).length;
+    return n < eligible ? `<span class="badge badge-subtle">${n} von ${eligible} vermietbar</span>` : '';
+  }
+  function rentSwitch(d) {
+    const note = d.condition === 'defekt' ? '<span class="muted" style="font-size:12px"> · pausiert, solange defekt</span>' : '';
+    if (!canEdit()) return (d.rentable !== 0 ? 'Ja' : 'Nein') + note;
+    return `<label class="rent-switch"><input type="checkbox" ${d.rentable !== 0 ? 'checked' : ''} onchange="setRentable(${jsStr(d.id)}, this.checked)" /><span>${d.rentable !== 0 ? 'Ja' : 'Nein'}</span></label>${note}`;
+  }
+  function rentHint(i) { // kurzer Hinweis in der Zeile, wenn ein Exemplar nicht vermietet werden kann
+    if (i.is_fixed_installed) return '';
+    if (i.is_external) return 'Fremd' + (i.external_owner ? ' · ' + esc(i.external_owner) : '');
+    if (i.rentable === 0) return 'nicht vermietbar';
+    if (i.condition === 'defekt') return 'defekt – pausiert';
+    return '';
+  }
+  async function setRentable(id, on) {
+    try { await api.put(`/api/items/${encodeURIComponent(id)}`, { rentable: on ? 1 : 0 }); showToast(on ? 'Vermietbar' : 'Nicht vermietbar', 'success'); const u = group.items.find(x => x.id === id); if (u) u.rentable = on ? 1 : 0; delete detail[id]; load(); }
+    catch (e) { showToast(e.message, 'error'); load(); }
+  }
+  function unitsCardHtml(g) {
+    return `
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header unit-head"><div class="card-title">Exemplare <span class="chip-count" style="font-size:13px">${g.count}</span></div>
+          <div class="unit-tools" style="margin:0">
+            ${canBook() && g.avail ? `<button class="btn btn-ghost btn-sm" onclick="pickAvailable()">Alle verfügbaren wählen</button>` : ''}
+            ${canEdit() && g.items.some(i => !i.unit_label) ? `<button class="btn btn-ghost btn-sm" onclick="numberUnits()" title="Exemplare ohne Kennzeichnung bekommen Nr. 1, Nr. 2 …">Durchnummerieren</button>` : ''}
+            <button class="btn btn-ghost btn-sm" onclick="printLabels(group.items.map(i => i.id))"><i data-icon="printer"></i> Alle Etiketten</button>
+          </div>
+        </div>
+        <div id="unit-bar"></div>
+        <div class="unit-list">
+          ${g.items.map(i => `
+            <div class="unit-row ${canBook() ? 'sel' : ''} ${picked.has(i.id) ? 'picked' : ''} ${openId === i.id ? 'open' : ''}" id="u-${esc(i.id)}" onclick="toggleOpen(${jsStr(i.id)})" tabindex="0" aria-expanded="${openId === i.id}" onkeydown="if(event.key==='Enter')this.click()">
+              ${canBook() ? `<input type="checkbox" class="unit-check" ${picked.has(i.id) ? 'checked' : ''} aria-label="${esc(unitName(i))} auswählen" onclick="event.stopPropagation();togglePick(${jsStr(i.id)}, this.checked)" />` : ''}
+              <button type="button" class="unit-qr" onclick="event.stopPropagation();showQr(${jsStr(i.id)})" aria-label="QR-Code von ${esc(unitName(i))} groß anzeigen" data-keep>
+                <img src="/api/qr/${encodeURIComponent(i.qr_code)}" alt="" loading="lazy" />
+              </button>
+              <div class="unit-main">
+                <div class="unit-name">${esc(unitName(i))}</div>
+                <div class="unit-sub">${[i.serial_number ? 'SN ' + esc(i.serial_number) : '', i.description ? `<span class="unit-note" title="${esc(i.description)}">${esc(i.description.length > 80 ? i.description.slice(0, 80) + '…' : i.description)}</span>` : '', rentHint(i) ? `<span class="unit-norent">${rentHint(i)}</span>` : ''].filter(Boolean).join(' · ')}</div>
+              </div>
+              <div class="unit-place">${unitPlace(i)}</div>
+              <div class="unit-status">${unitStatus(i)}</div>
+              <div class="unit-cond">${canEdit() ? `<button type="button" class="cond-btn" title="Zustand ändern" aria-label="Zustand ändern: ${esc(conditionLabel(i.condition))}" onclick="event.stopPropagation();pickCondition(${jsStr(i.id)}, this)">${conditionBadge(i.condition)}<span class="cond-caret" aria-hidden="true">▾</span></button>` : conditionBadge(i.condition)}</div>
+              <div class="unit-act">${unitAction(i)}</div>
+            </div>
+            ${openId === i.id ? `<div class="unit-detail${justOpened === i.id ? ' anim' : ''}" onanimationend="this.classList.remove('anim')"><div class="ud-clip"><div class="ud-inner" id="ud-${esc(i.id)}">${unitDetailHtml(i)}</div></div></div>` : ''}`).join('')}
+        </div>
+        <div class="form-hint" style="margin-top:10px">Zeile antippen für Seriennummer, Zustand, Zubehör und Verlauf. Alles andere auf dieser Seite gilt für alle Exemplare.</div>
+      </div>
+    `;
+  }
+  function renderUnits() { document.getElementById('units-card').innerHTML = unitsCardHtml(group); renderBar(); justOpened = null; }
+
+  function render() {
+    const g = group, r = product;
+    const color = esc(r.category_color || '#0a84ff');
+    document.getElementById('bc-name').textContent = g.name;
+    document.title = `${g.name} – TechWaWi`;
+    const allFixed = g.items.every(i => i.is_fixed_installed && !i.checked_out_by);
+    const availCls = allFixed ? 'status-fixed' : g.avail === 0 ? 'status-checkedout' : g.avail < g.count ? 'status-partial' : 'status-available';
+    const out = g.items.filter(i => i.checked_out_by).length;
+    document.getElementById('page-content').innerHTML = `
+      <div class="detail-header">
+        ${r.image_path ? `<div class="detail-type-icon has-image product-head-img"><img src="${esc(r.image_path)}" alt="" /></div>`
+          : `<div class="detail-type-icon product-head-img" style="background:${color}26;color:${color}">${catIcon(r.category_icon)}</div>`}
+        <div style="flex:1;min-width:0">
+          <h1 class="detail-title">${esc(g.name)}</h1>
+          ${r.manufacturer || r.model ? `<div class="detail-sub">${esc([r.manufacturer, r.model].filter(Boolean).join(' · '))}</div>` : ''}
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="status-badge ${availCls}">${allFixed ? 'Fest verbaut / Privat' : `${g.avail} von ${g.count} verfügbar`}</span>
+            ${out ? `<span class="status-badge status-checkedout">${out} unterwegs</span>` : ''}
+            ${r.category_name ? `<span class="item-category-badge" style="color:${color}">${catIcon(r.category_icon)} ${esc(r.category_name)}</span>` : ''}
+            ${rentBadge(g)}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap">
+          ${canEdit() ? `<button class="btn btn-secondary btn-sm" onclick="editProduct()"><i data-icon="edit"></i> Produkt bearbeiten</button>
+          <button class="btn btn-primary btn-sm" onclick="addUnit()"><i data-icon="plus"></i> Exemplare</button>
+          <button class="btn btn-secondary btn-sm" onclick="BulkCard.convert(currentItem.id, group.count)" title="Gleiche Stücke ohne Einzel-QR als Menge führen">Als Menge führen</button>` : ''}
+        </div>
+      </div>
+
+      <div id="units-card">${unitsCardHtml(g)}</div>
+
+      <div id="occ-card" style="margin-bottom:20px"></div>
+      <div id="rental-card" style="margin-bottom:20px"></div>
+      <div id="asset-card" style="margin-bottom:20px"></div>
+      <div id="specs" style="margin-bottom:20px;scroll-margin-top:20px">${renderSpecs(product)}</div>
+      <div id="links-card"></div>
+      <div id="guide-card"></div>
+      <div style="margin-bottom:20px">${DocsUI.card('item', r.id, r.docs || [], { hint: 'Gilt für alle ' + g.count + ' Exemplare dieses Produkts. Handbücher, Datenblätter oder Links zum Hersteller.' })}</div>`;
+    showLinksCard(document.getElementById('links-card'), r.id); showGuideCard(document.getElementById('guide-card'), 'item', r.id);
+    renderBar();
+  }
+
+  // ─── Exemplar aufklappen: alles zum Exemplar direkt hier ─────────────
+  let closing = false;
+  function toggleOpen(id) {
+    if (closing) return;
+    const cur = document.querySelector('.unit-detail');
+    const go = () => {
+      closing = false;
+      openId = openId === id ? null : id; justOpened = openId;
+      const u = new URL(location.href); if (openId) u.searchParams.set('unit', openId); else u.searchParams.delete('unit'); history.replaceState(null, '', u);
+      renderUnits();
+      if (openId && !detail[openId]) loadDetail(openId);
+    };
+    // Offene Zeile erst sanft zuklappen, dann (falls andere Zeile) die neue aufklappen
+    if (cur && openId && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      closing = true; cur.classList.remove('anim'); cur.classList.add('closing');
+      document.querySelector('.unit-row.open')?.classList.add('closing-row');
+      setTimeout(go, 300);
+    } else go();
+  }
+  let justOpened = null;
+  async function loadDetail(id) {
+    try { const [d, c] = await Promise.all([api.get(`/api/items/${encodeURIComponent(id)}`), api.get(`/api/checks?item_id=${encodeURIComponent(id)}`).catch(() => ({ rows: [] }))]); d.checks = c.rows; detail[id] = d; } catch (e) { detail[id] = { error: e.message }; }
+    const el = document.getElementById('ud-' + id); if (el && openId === id) el.innerHTML = unitDetailHtml(group.items.find(x => x.id === id));
+  }
+  function unitDetailHtml(i) {
+    const d = detail[i.id];
+    if (!d) return '<div class="loading-overlay" style="padding:20px"><div class="loading-spinner"></div></div>';
+    if (d.error) return `<div class="empty-inline">${esc(d.error)}</div>`;
+    const row = (k, v) => v ? `<div class="info-row"><span class="info-key">${k}</span><span class="info-val">${v}</span></div>` : '';
+    const where = d.is_fixed_installed ? [d.location_name, d.installed_location].filter(Boolean).join(', ') : '';
+    return `
+      <div class="ud-grid">
+        <div class="ud-info">
+          <div class="info-list">
+            ${row('Nummer', esc(d.unit_label || '–'))}
+            ${row('Seriennummer', d.serial_number ? `<span class="mono">${esc(d.serial_number)}</span>` : '–')}
+            ${row('Zustand', canEdit() ? `<button type="button" class="cond-btn" onclick="pickCondition(${jsStr(i.id)}, this)">${conditionBadge(i.condition)}<span class="cond-caret" aria-hidden="true">▾</span></button>` : conditionBadge(i.condition))}
+            ${(d.checks || []).map((c, k) => row(esc(c.plan), `${checkBadge(c)}${canEdit() ? ` <button type="button" class="btn btn-ghost btn-sm" onclick="openCheckDialog([detail[${jsStr(i.id)}].checks[${k}]], () => { delete detail[${jsStr(i.id)}]; load(); })">Geprüft</button>` : ''}`)).join('')}
+            ${i.condition === 'defekt' ? row('Schaden', `<a class="link" href="/repairs.html?item=${esc(i.id)}">Zur Reparaturliste</a>`) : ''}
+            ${d.case_name ? row(esc(CL().s), `<a class="link" href="/case-detail.html?id=${esc(d.case_id)}">${esc(d.case_name)}</a>`) : ''}
+            ${row('Lagerort', esc(d.location_name || '–'))}
+            ${d.is_external ? row('Eigentümer', esc(d.external_owner || 'Fremdbestand') + ' <span class="muted" style="font-size:12px">· wird nicht berechnet</span>') : (d.is_fixed_installed ? '' : row('Vermietbar', rentSwitch(d)))}
+            ${d.is_fixed_installed ? row('Fest verbaut / Privat', esc(where || 'ja') + (d.installed_contact_name ? ' · ' + esc(d.installed_contact_name) : '')) : ''}
+            ${row('Notiz', d.description ? esc(d.description) : '<span class="muted">–</span>')}
+            ${d.checked_out_by ? row('Unterwegs', `${d.checked_out_project_name ? esc(d.checked_out_project_name) + ' · ' : ''}${esc(d.checked_out_by_name)} · ${timeAgo(d.checked_out_at)}`) : ''}
+            ${row('Angelegt', formatDate(d.created_at))}
+          </div>
+          <div class="ud-actions">
+            ${canEdit() ? `<button class="btn btn-secondary btn-sm" onclick="editUnit(${jsStr(i.id)})"><i data-icon="edit"></i> Bearbeiten</button>` : ''}
+            <button class="btn btn-secondary btn-sm" onclick="printLabels([${jsStr(i.id)}])"><i data-icon="printer"></i> Etikett</button>
+            ${d.is_fixed_installed && !d.checked_out_by && canBook() ? `<button class="btn btn-warning btn-sm" onclick="openEmergencyModal(detail[${jsStr(i.id)}], () => load())">Notfall-Entnahme</button>` : ''}
+            ${canEdit() ? `<button class="btn btn-ghost btn-sm" style="color:var(--red-text)" onclick="trashUnit(${jsStr(i.id)})"><i data-icon="trash"></i> Papierkorb</button>` : ''}
+          </div>
+        </div>
+        <button type="button" class="ud-qr" onclick="showQr(${jsStr(i.id)})" aria-label="QR-Code groß anzeigen"><img src="/api/qr/${encodeURIComponent(i.qr_code)}" alt="" /><span class="mono">${esc(i.qr_code)}</span></button>
+      </div>
+      <div class="ud-cols">
+        <div>${PartsUI.card('item', i.id, d.parts || [], { title: 'Zubehör', placeholder: 'z. B. Tasche, Klemme', hint: 'Gehört zu diesem Exemplar, geht immer mit raus und wird bei der Rückgabe geprüft.' })}</div>
+        <div class="card"><div class="section-header"><div class="section-title">Verlauf</div><a class="btn btn-secondary btn-sm" href="/device-file.html?id=${esc(i.id)}">Geräteakte</a></div>${verlaufHtml(d.history, d.changes, 'Noch nie ausgeliehen oder geändert')}</div>
+      </div>`;
+  }
+
+  // Zustand direkt in der Liste ändern
+  function pickCondition(id, btn) {
+    document.querySelectorAll('.cond-menu').forEach(x => x.remove());
+    const i = group.items.find(x => x.id === id); if (!i) return;
+    const menu = document.createElement('div'); menu.className = 'cond-menu'; menu.setAttribute('role', 'menu');
+    menu.innerHTML = ['neu', 'gut', 'okay', 'defekt'].map(c => `<button type="button" role="menuitemradio" aria-checked="${c === i.condition}" class="${c === i.condition ? 'active' : ''}" data-c="${c}">${conditionBadge(c)}</button>`).join('');
+    document.body.appendChild(menu);
+    const r = btn.getBoundingClientRect();
+    menu.style.top = Math.min(window.innerHeight - menu.offsetHeight - 8, r.bottom + 4) + 'px';
+    menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, r.left)) + 'px';
+    const off = (e) => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('pointerdown', off, true); } };
+    setTimeout(() => document.addEventListener('pointerdown', off, true), 0);
+    menu.querySelectorAll('button').forEach(b => b.addEventListener('click', async () => {
+      menu.remove(); document.removeEventListener('pointerdown', off, true);
+      if (b.dataset.c === i.condition) return;
+      if (b.dataset.c === 'defekt') return openDefectDialog({ id, name: `${group.name} · ${unitName(i)}` }, () => { delete detail[id]; load(); });
+      try { await api.put(`/api/items/${encodeURIComponent(id)}`, { condition: b.dataset.c }); showToast(`${unitName(i)}: ${conditionLabel(b.dataset.c)}`, 'success'); delete detail[id]; load(); }
+      catch (e) { showToast(e.message, 'error'); }
+    }));
+    menu.querySelector('button.active, button').focus();
+  }
+
+  async function trashUnit(id) {
+    const i = group.items.find(x => x.id === id); if (!i) return;
+    const reason = await askPrompt(`${group.name} · ${unitName(i)} in den Papierkorb verschieben?\n\nOptionaler Grund (z. B. Defekt, Verloren, Verkauft):`);
+    if (reason === null) return;
+    try { await api.del(`/api/items/${encodeURIComponent(id)}`, { reason: reason.trim() }); showToast(`${unitName(i)} liegt im Papierkorb`, 'success'); if (openId === id) openId = null; load(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ─── Auswahl ──────────────────────────────────────────────────────────
+  function togglePick(id, on) { if (on) picked.add(id); else picked.delete(id); renderUnits(); }
+  function pickAvailable() { group.items.filter(i => !i.checked_out_by && !i.is_fixed_installed).forEach(i => picked.add(i.id)); renderUnits(); }
+  function pickedItems() { return group.items.filter(i => picked.has(i.id)); }
+  function renderBar() {
+    const el = document.getElementById('unit-bar'); if (!el) return;
+    const list = pickedItems();
+    if (!list.length) { el.innerHTML = ''; return; }
+    const free = list.filter(i => !i.checked_out_by && !i.is_fixed_installed).length, out = list.filter(i => i.checked_out_by).length;
+    el.innerHTML = `<div class="unit-bar" role="toolbar" aria-label="Auswahl">
+      <strong>${list.length} ausgewählt</strong>
+      ${free ? `<button class="btn btn-primary btn-sm" onclick="bulkCheckout()">${free} ausleihen …</button>` : ''}
+      ${out ? `<button class="btn btn-success btn-sm" onclick="bulkReturn()">${out} zurückgeben</button>` : ''}
+      ${canEdit() ? `<button class="btn btn-secondary btn-sm" onclick="bulkLocation()">Lagerort …</button>` : ''}
+      <button class="btn btn-secondary btn-sm" onclick="printLabels(pickedItems().map(i => i.id))"><i data-icon="printer"></i> Etiketten</button>
+      <button class="btn btn-ghost btn-sm" onclick="picked.clear();renderUnits()">Auswahl aufheben</button>
+    </div>`;
+  }
+
+  // ─── Laden ────────────────────────────────────────────────────────────
+  DocsUI.reload = () => load();
+  PartsUI.reload = () => load();
+  async function load() {
+    try {
+      let all = key.startsWith('p:') ? await api.get('/api/items?product_id=' + encodeURIComponent(key.slice(2))) : [];
+      if (!all.length) all = await api.get('/api/items'); // alter Link oder leeres Produkt: ganzer Bestand
+      group = groupItems(all.filter(i => itemGroupKey(i) === key))[0];
+      if (!group && !key.startsWith('p:')) { // alter Link (vor 3.32): über Namen/Modell das Produkt finden
+        const old = all.find(i => { const m = String(i.model || '').trim(); return (m ? `m:${String(i.manufacturer || '').trim()}|${m}` : `n:${itemBaseName(i.name)}`).toLowerCase() === key; });
+        if (old) group = groupItems(all.filter(i => itemGroupKey(i) === itemGroupKey(old)))[0];
+      }
+      if (!group) throw new Error('Produkt nicht gefunden');
+      if (group.count === 1) { location.replace(`/item-detail.html?id=${encodeURIComponent(group.items[0].id)}`); return; }
+      [...picked].forEach(id => { if (!group.items.some(i => i.id === id)) picked.delete(id); });
+      const withSpecs = group.items.find(i => i.specs_json) || group.rep;
+      product = await api.get(`/api/items/${encodeURIComponent(withSpecs.id)}`);
+      itemId = product.id; currentItem = product;
+      if (openId && !group.items.some(i => i.id === openId)) openId = null;
+      Object.keys(detail).forEach(k => delete detail[k]);
+      render();
+      if (openId) { loadDetail(openId); if (!load.scrolled) { load.scrolled = true; setTimeout(() => document.getElementById('u-' + openId)?.scrollIntoView({ block: 'center' }), 100); } }
+      if (getPerm('prices') >= 1) RentalCard.mount('rental-card', 'item', product.id);
+      AssetCard.mount('asset-card', product.id);
+      Occ.mount('occ-card', group.items.map(i => i.id));
+      scheduleSpecPoll(product);
+    } catch (e) {
+      document.getElementById('page-content').innerHTML = `<div class="empty-state"><div class="empty-icon"><i data-icon="tag"></i></div><div class="empty-title">${esc(e.message)}</div><a href="/items.html" class="btn btn-secondary">Zu den Artikeln</a></div>`;
+    }
+  }
+
+  // ─── Produkt bearbeiten (gilt für alle Exemplare) ─────────────────────
+  async function editProduct() {
+    let cats = [];
+    try { cats = await api.get('/api/categories'); } catch (e) {}
+    const r = product;
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Produkt bearbeiten</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form" id="pe-form">
+        <p class="form-hint" style="margin:0 0 12px">Änderungen gelten sofort für alle ${group.count} Exemplare.</p>
+        <div class="form-group"><label class="form-label" for="pe-name">Name *</label><input class="form-input" id="pe-name" required value="${esc(r.name)}" /></div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label" for="pe-man">Hersteller</label><input class="form-input" id="pe-man" value="${esc(r.manufacturer || '')}" /></div>
+          <div class="form-group"><label class="form-label" for="pe-model">Modell</label><input class="form-input" id="pe-model" value="${esc(r.model || '')}" /></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label" for="pe-cat">Kategorie</label><select class="form-select" id="pe-cat"><option value="">Keine Kategorie</option>${categoryOptionsHtml(cats, r.category_id)}</select></div>
+          <div class="form-group"><label class="form-label" for="pe-ean">EAN / Barcode</label><input class="form-input" id="pe-ean" inputmode="numeric" value="${esc(r.ean || '')}" /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Für alle speichern</button></div>
+      </form>`);
+    enhanceCategorySelect(m.querySelector('#pe-cat'), cats);
+    m.querySelector('#pe-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      try {
+        await api.put(`/api/items/${encodeURIComponent(r.id)}`, { name: m.querySelector('#pe-name').value, manufacturer: m.querySelector('#pe-man').value, model: m.querySelector('#pe-model').value,
+          ean: m.querySelector('#pe-ean').value, category_id: m.querySelector('#pe-cat').value || null });
+        close(); showToast(`Gespeichert – gilt für alle ${group.count} Exemplare`, 'success'); load();
+      } catch (err) { showToast(err.message, 'error'); }
+    });
+    setTimeout(() => m.querySelector('#pe-name').focus(), 50);
+  }
+
+  // ─── Exemplar schnell bearbeiten (nur Eigenes) ────────────────────────
+  async function editUnit(id) {
+    const i = group.items.find(x => x.id === id); if (!i) return;
+    const many = group.items.length > 1;
+    let locs = [], cases = [], users = [];
+    try { [locs, cases, users] = await Promise.all([api.get('/api/locations'), api.get('/api/cases'), api.get('/api/users')]); } catch (e) {}
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${esc(group.name)} · ${esc(unitName(i))}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form" id="ue-form">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label" for="ue-label">Nummer / Kennzeichnung</label><input class="form-input" id="ue-label" maxlength="40" value="${esc(i.unit_label || '')}" placeholder="z. B. Nr. 3" /></div>
+          <div class="form-group"><label class="form-label" for="ue-sn">Seriennummer</label><input class="form-input" id="ue-sn" value="${esc(i.serial_number || '')}" /></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group" style="grid-column:1/-1"><label class="form-label" for="ue-cond">Zustand</label><select class="form-select" id="ue-cond">${['neu', 'gut', 'okay', 'defekt'].map(c => `<option value="${c}" ${c === i.condition ? 'selected' : ''}>${c.charAt(0).toUpperCase() + c.slice(1)}</option>`).join('')}</select></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label" for="ue-case">${esc(CL().s)}</label><select class="form-select" id="ue-case"><option value="">Kein ${esc(CL().s)}</option>${cases.map(c => `<option value="${esc(c.id)}" ${c.id === i.case_id ? 'selected' : ''}>${esc(((c.icon || '') + ' ' + c.name).trim())}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label" for="ue-loc">Lagerort</label><select class="form-select" id="ue-loc"><option value="">Kein Lagerort</option>${locs.map(l => `<option value="${esc(l.id)}" ${l.id === i.location_id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+        </div>
+        <label class="check-row" style="font-size:14px;margin-bottom:8px"><input type="checkbox" id="ue-rent" ${i.rentable !== 0 ? 'checked' : ''} /> Vermietbar <span class="muted" style="font-size:12px">(bei „defekt“ automatisch pausiert)</span></label>
+        <label class="check-row" style="font-size:14px;margin-bottom:8px"><input type="checkbox" id="ue-ext" ${i.is_external ? 'checked' : ''} /> Fremdbestand <span class="muted" style="font-size:12px">(gehört nicht uns, wird nie berechnet)</span></label>
+        <div id="ue-ext-box" style="display:${i.is_external ? '' : 'none'};margin-bottom:10px"><input class="form-input" id="ue-ext-owner" maxlength="120" placeholder="Eigentümer, z. B. Firma X" value="${esc(i.external_owner || '')}" />${many ? `<label class="check-row" style="font-size:13px;margin-top:8px"><input type="checkbox" id="ue-ext-all" checked /> Für alle ${group.items.length} Exemplare übernehmen</label>` : ''}</div>
+        <label class="check-row" style="font-size:14px;margin-bottom:8px"><input type="checkbox" id="ue-fixed" ${i.is_fixed_installed ? 'checked' : ''} /> Fest verbaut / Privatgerät</label>
+        <div id="ue-fixed-box" style="display:${i.is_fixed_installed ? '' : 'none'}">
+          <div class="form-grid">
+            <div class="form-group"><label class="form-label" for="ue-contact">Ansprechpartner *</label><select class="form-select" id="ue-contact"><option value="">– bitte wählen –</option>${users.map(u => `<option value="${esc(u.id)}" ${u.id === i.installed_contact_id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>
+            <div class="form-group"><label class="form-label" for="ue-inst">Einbauort (optional)</label><input class="form-input" id="ue-inst" value="${esc(i.installed_location || '')}" placeholder="z. B. Rack 2" /></div>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label" for="ue-desc">Notiz zu diesem Exemplar</label><textarea class="form-textarea" id="ue-desc" rows="2" placeholder="z. B. Kratzer am Gehäuse">${esc(i.description || '')}</textarea>${many ? `<label class="check-row" style="font-size:13px;margin-top:8px"><input type="checkbox" id="ue-desc-all" /> Notiz auch bei allen anderen Exemplaren eintragen (überschreibt deren Notiz)</label>` : ''}</div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>
+      </form>`);
+    enhanceConditionSelect(m.querySelector('#ue-cond'));
+    const caseSel = m.querySelector('#ue-case'), locSel = m.querySelector('#ue-loc');
+    const syncLoc = () => { const c = cases.find(x => x.id === caseSel.value); if (c && c.location_id) { locSel.value = c.location_id; locSel.disabled = true; locSel.title = 'Liegt im Case – Lagerort folgt dem Case'; } else { locSel.disabled = false; locSel.title = ''; } };
+    caseSel.addEventListener('change', syncLoc); syncLoc();
+    const syncExt = () => { const on = m.querySelector('#ue-ext').checked; m.querySelector('#ue-ext-box').style.display = on ? '' : 'none'; const rb = m.querySelector('#ue-rent'); rb.disabled = on; if (on) rb.checked = false; };
+    m.querySelector('#ue-ext').addEventListener('change', syncExt); if (i.is_external) syncExt();
+    m.querySelector('#ue-fixed').addEventListener('change', e => { m.querySelector('#ue-fixed-box').style.display = e.target.checked ? '' : 'none'; });
+    m.querySelector('#ue-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fixed = m.querySelector('#ue-fixed').checked;
+      if (fixed && !m.querySelector('#ue-contact').value) { showToast('Fest verbaut / Privatgerät: Bitte einen Ansprechpartner wählen.', 'error'); return; }
+      const body = { unit_label: m.querySelector('#ue-label').value, serial_number: m.querySelector('#ue-sn').value, condition: m.querySelector('#ue-cond').value, description: m.querySelector('#ue-desc').value, rentable: m.querySelector('#ue-rent').checked ? 1 : 0, is_external: m.querySelector('#ue-ext').checked ? 1 : 0, external_owner: m.querySelector('#ue-ext-owner').value.trim(),
+        case_id: caseSel.value || null, location_id: locSel.value || null, is_fixed_installed: fixed ? 1 : 0, installed_contact_id: fixed ? m.querySelector('#ue-contact').value : null, installed_location: fixed ? m.querySelector('#ue-inst').value.trim() : '' };
+      try {
+        await api.put(`/api/items/${encodeURIComponent(i.id)}`, body);
+        // Eigentümer und Notiz auf Wunsch bei allen Exemplaren gleich setzen, damit die Anzeige überall stimmt
+        const allExt = m.querySelector('#ue-ext-all') && m.querySelector('#ue-ext-all').checked, allDesc = m.querySelector('#ue-desc-all') && m.querySelector('#ue-desc-all').checked;
+        if (allExt || allDesc) for (const o of group.items) {
+          if (o.id === i.id) continue;
+          const b2 = {}; if (allExt) { b2.is_external = body.is_external; b2.external_owner = body.external_owner; if (body.is_external) b2.rentable = 0; } if (allDesc) b2.description = body.description;
+          await api.put(`/api/items/${encodeURIComponent(o.id)}`, b2); delete detail[o.id];
+        }
+        close(); showToast('Gespeichert', 'success'); delete detail[i.id]; load(); }
+      catch (err) { showToast(err.message, 'error'); }
+    });
+    setTimeout(() => m.querySelector('#ue-label').focus(), 50);
+  }
+
+  async function numberUnits() {
+    try { const r = await api.post(`/api/products/${encodeURIComponent(product.product_id)}/number`, {}); showToast(`${r.numbered} Exemplar${r.numbered === 1 ? '' : 'e'} nummeriert`, 'success'); load(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ─── Ausleihen / Zurück ───────────────────────────────────────────────
+  function checkoutUnit(id) { const i = group.items.find(x => x.id === id); checkoutItemFlow(id, `${group.name} · ${unitName(i)}`, () => load()); }
+  async function returnUnit(id) {
+    const i = group.items.find(x => x.id === id);
+    try { if (!(await returnWithCheck('item', id, `${group.name} · ${unitName(i)}`))) return; showToast(`${unitName(i)} zurückgegeben`, 'success'); load(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // Mehrere auf einmal ausleihen: Person + optional Projekt
+  async function bulkCheckout() {
+    const list = pickedItems().filter(i => !i.checked_out_by && !i.is_fixed_installed);
+    if (!list.length) return;
+    let users = [], projects = [];
+    try { [users, projects] = await Promise.all([api.get('/api/users'), api.get('/api/projects').then(p => p.filter(x => x.status === 'active')).catch(() => [])]); }
+    catch (e) { showToast(e.message, 'error'); return; }
+    const me = getCurrentUser() || {};
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${list.length} × ${esc(group.name)} ausleihen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        <div class="form-hint" style="margin:0 0 10px">${list.map(i => esc(unitName(i))).join(', ')}</div>
+        ${projects.length ? `<div class="form-group"><label class="form-label" for="bc-proj">Für Projekt (optional)</label><select class="form-select" id="bc-proj"><option value="">ohne Projekt</option>${projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></div>` : ''}
+        <div class="form-group"><label class="form-label">Wer nimmt sie mit?</label>
+          <div class="user-select-grid">${users.map(u => `<button type="button" class="user-select-btn ${u.id === me.id ? 'active' : ''}" data-user="${esc(u.id)}" style="--user-color:${esc(u.color)}">${renderAvatar(u, 44)}<span>${esc(u.name)}</span></button>`).join('')}</div></div>
+      </div>`);
+    m.querySelectorAll('[data-user]').forEach(b => b.addEventListener('click', async () => {
+      const pid = (m.querySelector('#bc-proj') || {}).value || '';
+      close();
+      const run = async (items, extra) => {
+        const fail = [], ask = [];
+        for (const i of items) {
+          try { await api.post(`/api/items/${encodeURIComponent(i.id)}/checkout`, { user_id: b.dataset.user, project_id: pid || undefined, add_extra: extra }); }
+          catch (e) { if (/^NACHTRAG:/.test(e.message || '')) ask.push(i); else fail.push(`${unitName(i)}: ${e.message}`); }
+        }
+        return { fail, ask };
+      };
+      let { fail, ask } = await run(list, false);
+      if (ask.length && await askConfirm(`${ask.length} Exemplar${ask.length === 1 ? ' steht' : 'e stehen'} nicht auf der Packliste des Projekts.\n\nAls Nachtrag mitnehmen?`)) {
+        const r2 = await run(ask, true); fail = fail.concat(r2.fail); ask = [];
+      }
+      const n = list.length - fail.length - ask.length;
+      if (n) showToast(`${n} ausgeliehen`, 'success');
+      if (fail.length) showToast(fail.join(' · '), 'error', 7000);
+      picked.clear(); load();
+    }));
+  }
+
+  async function bulkReturn() {
+    const list = pickedItems().filter(i => i.checked_out_by);
+    if (!list.length || !await askConfirm(`${list.length} Exemplar${list.length === 1 ? '' : 'e'} zurückgeben?\n\nZubehör wird dabei nicht einzeln abgefragt.`)) return;
+    const fail = [];
+    for (const i of list) { try { await api.post(`/api/items/${encodeURIComponent(i.id)}/return`, {}); } catch (e) { fail.push(`${unitName(i)}: ${e.message}`); } }
+    if (list.length - fail.length) showToast(`${list.length - fail.length} zurückgegeben`, 'success');
+    if (fail.length) showToast(fail.join(' · '), 'error', 7000);
+    picked.clear(); load();
+  }
+
+  async function bulkLocation() {
+    const list = pickedItems();
+    let locs = [];
+    try { locs = await api.get('/api/locations'); } catch (e) { showToast(e.message, 'error'); return; }
+    const inCase = list.filter(i => i.case_id).length;
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Lagerort für ${list.length} Exemplar${list.length === 1 ? '' : 'e'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form" id="bl-form">
+        <div class="form-group"><label class="form-label" for="bl-loc">Neuer Lagerort</label><select class="form-select" id="bl-loc"><option value="">Kein Lagerort</option>${locs.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('')}</select></div>
+        ${inCase ? `<div class="form-hint">${inCase} davon liegen in einem Case – deren Lagerort folgt weiter dem Case.</div>` : ''}
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Umlagern</button></div>
+      </form>`);
+    m.querySelector('#bl-form').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const loc = m.querySelector('#bl-loc').value || null; close();
+      let n = 0;
+      for (const i of list.filter(x => !x.case_id)) { try { await api.put(`/api/items/${encodeURIComponent(i.id)}`, { location_id: loc }); n++; } catch (e) { showToast(e.message, 'error'); } }
+      showToast(`${n} umgelagert`, 'success'); picked.clear(); load();
+    });
+  }
+
+  // ─── QR & Etiketten ───────────────────────────────────────────────────
+  function showQr(id) {
+    const i = group.items.find(x => x.id === id);
+    if (!i) return;
+    const { m } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${esc(group.name)} · ${esc(unitName(i))}</div><button class="modal-close" data-close aria-label="Schließen">×</button></div>
+      <div style="text-align:center">
+        <div class="qr-container" style="margin:0 auto"><img src="/api/qr/${encodeURIComponent(i.qr_code)}" alt="QR-Code" /><div class="qr-label">${esc(i.qr_code)}</div></div>
+        <div style="display:flex;gap:8px;margin-top:14px;justify-content:center">
+          <button class="btn btn-secondary btn-sm" onclick="printLabels([${jsStr(i.id)}])"><i data-icon="printer"></i> Etikett drucken</button>
+          <a class="btn btn-secondary btn-sm" href="/api/qr/${encodeURIComponent(i.qr_code)}/png" download="${esc(exportStable('png', 'QR-Code', i.qr_code))}"><i data-icon="download"></i> PNG</a>
+        </div>
+      </div>`);
+    m.querySelector('.modal').style.maxWidth = '340px';
+  }
+
+  function printLabels(ids) {
+    const list = group.items.filter(i => ids.includes(i.id));
+    if (!list.length) return;
+    LabelPrinter.open(list.map(i => ({ code: i.qr_code, title: i.name, nr: i.unit_label || '', sub: i.serial_number ? 'SN ' + i.serial_number : '' })), { legacy: () => legacyPrintLabels(list) });
+  }
+  function legacyPrintLabels(list) {
+    const win = window.open('', '_blank');
+    win.document.write(`<html><head><title>Etiketten – ${esc(group.name)}</title><style>
+      body { font-family: sans-serif; padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; }
+      .label { border: 2px solid #ccc; padding: 12px; border-radius: 12px; text-align: center; width: 200px; break-inside: avoid; }
+      img { width: 160px; height: 160px; } h2 { font-size: 14px; margin: 6px 0 2px; } p { font-size: 10px; color: #666; margin: 0; font-family: monospace; } .nr { font-size: 16px; font-weight: 700; color: #000; font-family: sans-serif; margin: 2px 0; }
+    </style></head><body>${list.map(i => `<div class="label"><img src="/api/qr/${encodeURIComponent(i.qr_code)}/png" /><h2>${esc(i.name)}</h2>${i.unit_label ? `<p class="nr">${esc(i.unit_label)}</p>` : ''}<p>${esc(i.qr_code)}</p>${i.serial_number ? `<p>SN: ${esc(i.serial_number)}</p>` : ''}</div>`).join('')}
+      <script>window.onload = () => window.print();<\/script></body></html>`);
+  }
+
+  function addUnit() {
+    const src = group.items[group.items.length - 1];
+    openAddUnitModal(src.id, group.name, () => load());
+  }
+
+  load();
+</script>
+</body>
+</html>

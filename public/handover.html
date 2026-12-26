@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Übergabe – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .ho-wrap { max-width: 760px; margin: 0 auto; }
+  .ho-new { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .ho-new .btn { min-height: 48px; font-size: 16px; padding: 0 20px; }
+  .ho-row { display: flex; gap: 12px; align-items: center; padding: 14px 6px; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; min-height: 64px; }
+  .ho-row:last-child { border-bottom: 0; }
+  .ho-chip { font-size: 12.5px; padding: 4px 11px; border-radius: 999px; background: #ff9f0a26; color: #b36b00; white-space: nowrap; font-weight: 600; }
+  .ho-chip.ok { background: #30d1582b; color: #1f7a3a; }
+  .ho-sheet { position: fixed; inset: 0; z-index: 9000; background: rgba(0,0,0,.4); display: flex; align-items: flex-end; justify-content: center; }
+  .ho-sheet > div { background: var(--surface); width: min(560px, 100%); border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
+  @media (min-width: 700px) { .ho-sheet { align-items: center; } .ho-sheet > div { border-radius: 20px; } }
+  .ho-kind { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); cursor: pointer; margin-top: 10px; font: inherit; }
+  .ho-kind b { font-size: 16px; } .ho-kind span { font-size: 13.5px; color: var(--text-muted); }
+  .ho-kind:active { background: var(--fill); }
+  .ho-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .ho-head select { min-height: 44px; font-size: 16px; font-weight: 600; max-width: 100%; }
+  .ho-save { font-size: 12.5px; color: var(--text-muted); margin-left: auto; }
+  .ho-sec { margin-bottom: 22px; } .ho-sec > h3 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .ho-sec > h3 .grow { flex: 1; } .ho-sec > h3 a { font-weight: 500; font-size: 13.5px; color: var(--accent, #0a84ff); cursor: pointer; text-decoration: none; }
+  .ho-in { min-height: 48px; font-size: 17px; width: 100%; }
+  .ho-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .ho-chips button { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 6px 12px; font-size: 14px; cursor: pointer; }
+  .ho-pos { display: flex; align-items: center; gap: 6px; padding: 8px 4px; border-bottom: 1px solid var(--border); min-height: 56px; flex-wrap: wrap; }
+  .ho-tick { width: 32px; height: 32px; border-radius: 10px; border: 2px solid var(--border-hover, #b0b0b8); background: var(--surface); flex: none; display: grid; place-items: center; cursor: pointer; padding: 0; color: #fff; font-size: 18px; line-height: 1; }
+  .ho-pos.ok .ho-tick { background: #30b350; border-color: #30b350; }
+  .ho-name { flex: 1 1 60px; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 16px; padding: 8px 4px; border-radius: 8px; }
+  .ho-name:focus { background: var(--fill); outline: 0; }
+  .ho-pos.ok .ho-name { color: var(--text-muted); }
+  .ho-qty { display: flex; align-items: center; gap: 2px; background: var(--fill); border-radius: 10px; }
+  .ho-qty button { border: 0; background: transparent; width: 34px; height: 36px; font-size: 18px; color: var(--text); cursor: pointer; }
+  .ho-qty b { min-width: 24px; text-align: center; font-size: 15px; }
+  .ho-ico { border: 0; background: transparent; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; font-size: 17px; color: var(--text-muted); }
+  .ho-ico.on { background: #ff9f0a26; color: #b36b00; }
+  .ho-note { flex-basis: 100%; margin-left: 42px; }
+  .ho-add { display: flex; gap: 8px; margin-top: 10px; }
+  .ho-prog { height: 6px; border-radius: 6px; background: var(--fill); overflow: hidden; margin-bottom: 8px; } .ho-prog > i { display: block; height: 100%; background: #30b350; transition: width .2s; }
+  .ho-sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ho-sig { border: 1px solid var(--border); border-radius: 16px; padding: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+  .ho-sig > label { font-size: 13px; color: var(--text-muted); }
+  .ho-sigbox { min-height: 120px; border: 2px dashed var(--border-hover, #b0b0b8); border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #fff; color: #6e6e73; font-size: 15px; text-align: center; padding: 6px; }
+  .ho-sigbox img { max-width: 100%; max-height: 110px; object-fit: contain; }
+  .ho-sig.done .ho-sigbox { border-style: solid; border-color: #30b350; }
+  .ho-bar { position: sticky; bottom: 0; z-index: 20; display: flex; gap: 10px; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); margin-top: 8px; }
+  .ho-bar .btn { min-height: 52px; font-size: 16px; flex: 1; }
+  .ho-bar .btn.primary-wide { flex: 2; }
+  @media (max-width: 900px) { .ho-bar { bottom: calc(var(--nav-height, 64px) + env(safe-area-inset-bottom)); padding-bottom: 12px; } }
+  .ho-pad { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .ho-pad > div { background: #fff; color: #1d1d1f; border-radius: 18px; padding: 18px; width: min(900px, 100%); }
+  .ho-pad canvas { width: 100%; height: min(46vh, 360px); background: #fff; border: 1px solid #c7c7cc; border-radius: 12px; touch-action: none; display: block; }
+  .ho-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; } .ho-btns .btn { min-height: 50px; font-size: 16px; padding: 0 22px; }
+  .ho-lock .ho-tick, .ho-lock .ho-qty button, .ho-lock .ho-ico, .ho-lock .ho-add, .ho-lock .ho-chips { pointer-events: none; }
+  @media (max-width: 700px) { .ho-sigs { grid-template-columns: 1fr; } }
+.ho-chip.plan { background: #0a84ff22; color: #0a63c4; } .ho-chip.late { background: #ff453a26; color: #c0281d; }
+  .ho-mode { display: flex; margin-bottom: 16px; } .ho-mode .segmented-item { flex: 1; min-height: 44px; font-size: 15px; }
+  .ho-when { display: grid; grid-template-columns: 1fr 140px; gap: 10px; } .ho-when input { min-height: 48px; font-size: 17px; width: 100%; }
+  .ho-plan .ho-tick, .ho-plan .ho-ico[data-a=flag] { display: none; }
+  .ho-sub { font-size: 13.5px; color: var(--text-muted); margin: -2px 0 10px; line-height: 1.4; }
+</style>
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:980px"><div class="ho-wrap">
+    <div class="breadcrumb">
+      <a href="/projects.html" id="bc-back" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/projects.html" data-up>Projekte</a>
+      <span class="breadcrumb-sep">›</span>
+      <a href="/projects.html" id="bc-proj" data-up>Projekt</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-cur">Übergabe</span>
+    </div>
+    <div class="topbar">
+      <div><h1 class="page-title">Übergabe</h1><p class="page-subtitle" id="sub"></p></div>
+    </div>
+    <div id="view"></div>
+  </div></main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const bcSet = (id, name) => { const u = '/project-detail.html?id=' + encodeURIComponent(id); document.getElementById('bc-back').href = u; const a = document.getElementById('bc-proj'); a.href = u; if (name) a.textContent = name; };
+  const Q = new URLSearchParams(location.search), pid = Q.get('project') || '';
+  const view = document.getElementById('view'), enc = encodeURIComponent;
+  let KINDS = {}, cur = null, P = null;
+  const toast = e => showToast(e.message || String(e), 'error');
+  const dt = s => s ? new Date(s.includes('T') ? s : s.replace(' ', 'T') + 'Z').toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+  const KIND_INFO = { leih_ein: ['Leihe von extern', 'Ihr bekommt Technik von einer anderen Firma – vorbefüllt mit den Fremdgeräten des Projekts.'], leih_aus: ['Verleih an extern', 'Ihr gebt Technik raus – vorbefüllt mit allen Projektgeräten.'], rueck: ['Rückgabe', 'Technik kommt zurück – vorbefüllt mit allen Projektgeräten zum Abhaken.'], uebergabe: ['Übergabe / Abnahme', 'Anlage oder Technik wird abgenommen – vorbefüllt mit allen Projektgeräten.'] };
+  let recent = [], saveT = null, dirty = false, mode = 'plan';
+  const todayS = () => new Date().toLocaleDateString('sv-SE');
+  const fmtWhen = (d, t) => d ? new Date(d + 'T00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + (t ? ', ' + t + ' Uhr' : '') : '';
+  const stateOf = x => x.status === 'unterschrieben' ? { k: 'ok', t: 'Unterschrieben' } : x.planned_date ? (x.planned_date < todayS() ? { k: 'late', t: 'Überfällig · ' + fmtWhen(x.planned_date, x.planned_time) } : { k: 'plan', t: 'Geplant · ' + fmtWhen(x.planned_date, x.planned_time) }) : { k: 'draft', t: 'Entwurf' };
+  const order = items => [...items].sort((a, b) => { const sa = a.status === 'unterschrieben', sb = b.status === 'unterschrieben'; if (sa !== sb) return sa ? 1 : -1; if (!sa) { const da = a.planned_date || '9999', db = b.planned_date || '9999'; if (da !== db) return da < db ? -1 : 1; } return b.nr - a.nr; });
+  async function init() {
+    if (!pid) { view.innerHTML = '<p class="text-muted">Bitte die Übergabe aus einem Projekt öffnen.</p>'; return; }
+    bcSet(pid);
+    try { P = await api.get('/api/projects/' + enc(pid)); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    bcSet(pid, P.name); document.getElementById('sub').textContent = P.name;
+    Q.get('id') ? openItem(Q.get('id')) : list();
+  }
+  async function list() {
+    cur = null; history.replaceState(null, '', '?project=' + enc(pid));
+    let d; try { d = await api.get('/api/handover/' + enc(pid)); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    KINDS = d.kinds; recent = [...new Set(d.items.map(x => x.partner).filter(Boolean))].slice(0, 6);
+    const row = x => { const s = stateOf(x), done = x.lines.filter(l => l.ok).length;
+      return `<a class="ho-row" href="#" onclick="openItem('${x.id}');return false"><div style="flex:1;min-width:0"><b>${esc(x.partner || 'Gegenstelle fehlt')}</b><div class="text-muted" style="font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.kind_label)} · ${x.lines.length} Positionen${x.lines.length && done ? ' · ' + done + ' abgehakt' : ''}</div></div><span class="ho-chip ${s.k}">${esc(s.t)}</span></a>`; };
+    view.innerHTML = `<div class="ho-new"><div class="text-muted" style="font-size:14px">${d.items.length ? d.items.length + ' Protokolle' : 'Noch keine Protokolle'}</div><button class="btn btn-primary" onclick="chooseKind()">+ Neue Übergabe</button></div>
+      <section class="card">${d.items.length ? order(d.items).map(row).join('') : '<div style="padding:26px 8px;text-align:center" class="text-muted">Hier entstehen Übergabe-, Rückgabe- und Leihprotokolle.<br>Tippe auf „Neue Übergabe“ – die Geräte des Projekts werden automatisch eingetragen. Du kannst sie vorab planen und erst vor Ort unterschreiben lassen.</div>'}</section>`;
+  }
+  function chooseKind() {
+    const o = document.createElement('div'); o.className = 'ho-sheet';
+    o.innerHTML = `<div><b style="font-size:18px">Was wird übergeben?</b>${Object.keys(KIND_INFO).map(k => `<button class="ho-kind" data-k="${k}"><b>${esc((KINDS[k] && KIND_INFO[k][0]) || KIND_INFO[k][0])}</b><span>${esc(KIND_INFO[k][1])}</span></button>`).join('')}<button class="btn btn-ghost" style="width:100%;margin-top:10px;min-height:46px" data-x>Abbrechen</button></div>`;
+    o.onclick = e => { if (e.target === o || e.target.closest('[data-x]')) return o.remove(); const b = e.target.closest('[data-k]'); if (b) { o.remove(); create(b.dataset.k); } };
+    document.body.appendChild(o);
+  }
+  function prefill(kind) {
+    const m = {}; (P.items || []).filter(x => x.item_name && (kind !== 'leih_ein' || x.is_external)).forEach(x => { m[x.item_name] = (m[x.item_name] || 0) + 1; });
+    if (kind !== 'leih_ein') (P.entries || []).filter(x => x.kind === 'material').forEach(x => { m[x.title] = (m[x.title] || 0) + (x.qty || 1); });
+    return Object.keys(m).map(n => ({ name: n, qty: String(m[n]), note: '', ok: false }));
+  }
+  async function create(kind) { try { const r = await api.post('/api/handover/' + enc(pid), { kind, lines: prefill(kind) }); openItem(r.item.id); } catch (e) { toast(e); } }
+  async function openItem(id) {
+    try { cur = (await api.get('/api/handover/item/' + enc(id))).item; if (!Object.keys(KINDS).length) { const d = await api.get('/api/handover/' + enc(pid)); KINDS = d.kinds; recent = [...new Set(d.items.map(x => x.partner).filter(Boolean))].slice(0, 6); }
+      mode = (cur.status === 'unterschrieben' || cur.has_a || cur.has_b || cur.lines.some(l => l.ok) || (cur.planned_date && cur.planned_date <= todayS()) || Q.get('go')) ? 'do' : 'plan';
+      history.replaceState(null, '', '?project=' + enc(pid) + '&id=' + id); edit(); } catch (e) { toast(e); list(); }
+  }
+  const locked = () => cur.status === 'unterschrieben';
+  const posRow = (l, i) => `<div class="ho-pos ${l.ok ? 'ok' : ''}" data-i="${i}"><button class="ho-tick" data-a="tick" aria-label="Abhaken">${l.ok ? '✓' : ''}</button><input class="ho-name" data-a="name" value="${esc(l.name)}" placeholder="Position" ${locked() ? 'disabled' : ''}>
+      <div class="ho-qty"><button data-a="minus" aria-label="Weniger">−</button><b>${esc(l.qty)}</b><button data-a="plus" aria-label="Mehr">+</button></div>
+      <button class="ho-ico ${l.note || l.flag ? 'on' : ''}" data-a="flag" title="Mangel / Bemerkung" aria-label="Bemerkung">⚠</button><button class="ho-ico" data-a="del" title="Entfernen" aria-label="Entfernen">×</button>
+      ${(l.note || l.flag) ? `<input class="form-input ho-note" data-a="note" value="${esc(l.note || '')}" placeholder="Mangel / Zustand, z. B. Kratzer am Gehäuse" ${locked() ? 'disabled' : ''}>` : ''}</div>`;
+  const atx = x => x ? new Date(x).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr' : '';
+const sigBox = (w, label) => { const nm = cur[w + '_name'] || '', has = cur['has_' + w], img = cur[w + '_sig']; return `<div class="ho-sig ${has ? 'done' : ''}"><label>${label}</label><input class="form-input" data-a="signame" data-w="${w}" value="${esc(nm)}" placeholder="Name in Druckschrift" ${locked() ? 'disabled' : ''}><div class="ho-sigbox" ${locked() ? '' : `data-a="sign" data-w="${w}"`}>${has && img ? `<img src="${img}" alt="Unterschrift">` : '✍ Zum Unterschreiben tippen'}</div>${cur[w + '_at'] ? `<div class="text-muted" style="font-size:12px">${atx(cur[w + '_at'])}</div>` : ''}</div>`; };
+  function edit() {
+    const L = locked(), n = cur.lines.length, ok = cur.lines.filter(l => l.ok).length, plan = !L && mode === 'plan', st = stateOf(cur);
+    view.innerHTML = `${L ? '' : `<div class="segmented ho-mode"><button class="segmented-item ${plan ? 'active' : ''}" data-a="mode" data-v="plan">Vorbereiten</button><button class="segmented-item ${plan ? '' : 'active'}" data-a="mode" data-v="do">Übergabe vor Ort</button></div>`}
+      <div class="ho-head"><select class="form-input" data-a="kind" ${L ? 'disabled' : ''}>${Object.entries(KINDS).map(([k, t]) => `<option value="${k}" ${cur.kind === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${L ? `<span class="ho-chip ok">Unterschrieben ${dt(cur.signed_at)}</span>` : `<span class="ho-chip ${st.k}" id="ho-chip">${esc(st.t)}</span><span class="ho-save" id="ho-save">Gespeichert</span>`}</div>
+      <div class="${L ? 'ho-lock' : ''} ${plan ? 'ho-plan' : ''}">
+      ${plan ? `<p class="ho-sub">Lege Termin und Geräte schon vorab fest. Name und Unterschrift sind erst bei der Übergabe nötig, alles wird laufend gespeichert.</p>` : ''}
+      <div class="ho-sec"><h3>Gegenstelle</h3><input class="form-input ho-in" data-a="partner" value="${esc(cur.partner || '')}" placeholder="Lager, Firma oder Person" ${L ? 'disabled' : ''}>${!L && !cur.partner && recent.length ? `<div class="ho-chips">${recent.map(r => `<button data-a="recent" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : ''}</div>
+      ${plan || cur.planned_date ? `<div class="ho-sec"><h3>${L ? 'Termin' : 'Geplanter Termin'}</h3><div class="ho-when"><input class="form-input" type="date" data-a="pdate" value="${esc(cur.planned_date || '')}" aria-label="Datum" ${L ? 'disabled' : ''}><input class="form-input" type="time" data-a="ptime" value="${esc(cur.planned_time || '')}" aria-label="Uhrzeit (optional)" ${L ? 'disabled' : ''}></div>${!L && !cur.planned_date ? `<div class="ho-chips"><button data-a="pquick" data-v="0">Heute</button><button data-a="pquick" data-v="1">Morgen</button><button data-a="pquick" data-v="7">In einer Woche</button></div>` : ''}</div>` : ''}
+      <div class="ho-sec"><h3><span class="grow">Positionen${plan ? ' · ' + n : ' · ' + ok + '/' + n + ' abgehakt'}</span>${L || plan || !n ? '' : `<a data-a="all">${ok === n ? 'Alle zurücksetzen' : 'Alle abhaken'}</a>`}</h3>
+        ${n && !plan ? `<div class="ho-prog"><i style="width:${Math.round(ok / n * 100)}%"></i></div>` : ''}
+        <div id="ho-lines">${cur.lines.map(posRow).join('') || '<div class="text-muted" style="padding:10px 4px">Noch keine Positionen. Füge unten eine hinzu oder übernimm die Projektgeräte.</div>'}</div>
+        <div class="ho-add"><input class="form-input ho-in" id="ho-addin" list="ho-dl" placeholder="Position hinzufügen und Enter …"><button class="btn btn-secondary" data-a="add" style="min-height:48px">+</button></div>
+        <datalist id="ho-dl">${[...new Set((P.items || []).map(x => x.item_name).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+        ${L ? '' : `<div class="ho-chips"><button data-a="proj" data-v="all">Alle Projektgeräte übernehmen</button><button data-a="proj" data-v="ext">Nur Fremdgeräte</button></div>`}</div>
+      <details class="ho-sec" ${cur.note ? 'open' : ''}><summary style="cursor:pointer;font-size:14px;font-weight:600;margin-bottom:8px">Hinweise (optional)</summary><textarea class="form-input ho-in" data-a="note0" rows="2" placeholder="Zustand, Mängel, Rückgabetermin …" ${L ? 'disabled' : ''}>${esc(cur.note || '')}</textarea></details></div>
+      ${plan ? '' : `<div class="ho-sec"><h3>Unterschriften</h3><div class="ho-sigs">${sigBox('a', 'Übergeben durch')}${sigBox('b', 'Empfangen durch')}</div></div>`}
+      <div class="ho-bar"><button class="btn btn-secondary" data-a="back">‹ Alle</button><button class="btn btn-secondary" data-a="pdf">${plan ? 'Packliste (PDF)' : 'PDF'}</button>${L ? '' : plan ? `<button class="btn btn-primary primary-wide" data-a="saveplan">${cur.planned_date ? 'Plan speichern' : 'Als Entwurf speichern'}</button>` : `<button class="btn btn-primary primary-wide" data-a="finish">Abschließen</button>`}</div>`;
+  }
+  function setSave(t) { const e = document.getElementById('ho-save'); if (e) e.textContent = t; }
+  function body(extra) { return Object.assign({ kind: cur.kind, partner: cur.partner, note: cur.note, lines: cur.lines, a_name: cur.a_name, b_name: cur.b_name, planned_date: cur.planned_date || null, planned_time: cur.planned_time || null }, extra || {}); }
+  function sched() { if (locked()) return; dirty = true; setSave('Speichert …'); clearTimeout(saveT); saveT = setTimeout(flush, 700); }
+  async function flush(extra) {
+    clearTimeout(saveT); if (!cur || (locked())) return true;
+    try { const sig = cur; const r = await api.put('/api/handover/item/' + enc(cur.id), body(extra)); dirty = false; if (extra && extra.finish) { cur = r.item; edit(); } else { cur.status = r.item.status; cur.a_at = r.item.a_at; cur.b_at = r.item.b_at; setSave('Gespeichert'); } return true; } catch (e) { setSave('Fehler'); toast(e); return false; }
+  }
+  const lineAt = el => cur.lines[+el.closest('.ho-pos').dataset.i];
+  view.addEventListener('click', async e => {
+    const t = e.target.closest('[data-a]'); if (!t || !cur) return; const a = t.dataset.a;
+    if (a === 'tick') { const l = lineAt(t); l.ok = !l.ok; sched(); edit(); }
+    else if (a === 'plus' || a === 'minus') { const l = lineAt(t), q = Math.max(1, (parseInt(l.qty, 10) || 1) + (a === 'plus' ? 1 : -1)); l.qty = String(q); sched(); edit(); }
+    else if (a === 'flag') { const l = lineAt(t), idx = cur.lines.indexOf(l); l.flag = !(l.note || l.flag); if (!l.flag) l.note = ''; sched(); edit(); const n = view.querySelector(`.ho-pos[data-i="${idx}"] .ho-note`); if (n) n.focus(); }
+    else if (a === 'del') { cur.lines.splice(+t.closest('.ho-pos').dataset.i, 1); sched(); edit(); }
+    else if (a === 'all') { const all = cur.lines.every(l => l.ok); cur.lines.forEach(l => { l.ok = !all; }); sched(); edit(); }
+    else if (a === 'add') addLine();
+    else if (a === 'recent') { cur.partner = t.dataset.v; sched(); edit(); }
+    else if (a === 'proj') { const ext = t.dataset.v === 'ext', m = {}; (P.items || []).filter(x => x.item_name && (!ext || x.is_external)).forEach(x => { m[x.item_name] = (m[x.item_name] || 0) + 1; }); if (!ext) (P.entries || []).filter(x => x.kind === 'material').forEach(x => { m[x.title] = (m[x.title] || 0) + (x.qty || 1); }); const names = Object.keys(m); if (!names.length) return showToast(ext ? 'Keine Fremdgeräte im Projekt' : 'Keine Geräte im Projekt', 'error'); names.forEach(nm => { if (!cur.lines.some(l => l.name === nm)) cur.lines.push({ name: nm, qty: String(m[nm]), note: '', ok: false }); }); sched(); edit(); }
+    else if (a === 'sign') pad(t.dataset.w);
+    else if (a === 'back') { await flush(); list(); }
+    else if (a === 'pdf') { if (!locked()) { if (!(await flush())) return; } downloadFile('/api/handover/item/' + enc(cur.id) + '/pdf', 'Uebergabe-' + cur.nr + '.pdf'); }
+    else if (a === 'finish') finish();
+    else if (a === 'mode') { mode = t.dataset.v; edit(); }
+    else if (a === 'pquick') { const d = new Date(); d.setDate(d.getDate() + (+t.dataset.v)); cur.planned_date = d.toLocaleDateString('sv-SE'); sched(); edit(); }
+    else if (a === 'saveplan') { if (await flush()) { showToast(cur.planned_date ? 'Übergabe geplant für ' + fmtWhen(cur.planned_date, cur.planned_time) : 'Entwurf gespeichert', 'success', 2500); list(); } }
+  });
+  view.addEventListener('input', e => {
+    const t = e.target.closest('[data-a]'); if (!t || !cur) return; const a = t.dataset.a;
+    if (a === 'name') lineAt(t).name = t.value; else if (a === 'note') lineAt(t).note = t.value; else if (a === 'partner') cur.partner = t.value; else if (a === 'note0') cur.note = t.value; else if (a === 'pdate') { cur.planned_date = t.value || null; const c = document.getElementById('ho-chip'); if (c) { const s = stateOf(cur); c.className = 'ho-chip ' + s.k; c.textContent = s.t; } } else if (a === 'ptime') cur.planned_time = t.value || null; else if (a === 'signame') cur[t.dataset.w + '_name'] = t.value; else return;
+    sched();
+  });
+  view.addEventListener('change', e => { const t = e.target.closest('[data-a=kind]'); if (t && cur) { cur.kind = t.value; sched(); } });
+  view.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'ho-addin') { e.preventDefault(); addLine(); } });
+  function addLine() { const i = document.getElementById('ho-addin'), v = i.value.trim(); if (!v) return i.focus(); cur.lines.push({ name: v, qty: '1', note: '', ok: false }); sched(); edit(); document.getElementById('ho-addin').focus(); }
+  async function finish() {
+    if (!cur.lines.length) return showToast('Bitte mindestens eine Position eintragen', 'error');
+    if (!cur.has_a || !cur.has_b || !(cur.a_name || '').trim() || !(cur.b_name || '').trim()) return showToast('Beide Seiten: Name eintragen und unterschreiben', 'error');
+    const open = cur.lines.filter(l => !l.ok).length;
+    if (!await askConfirm(open ? `${open} Positionen sind nicht abgehakt. Trotzdem abschließen?\n\nDanach ist das Protokoll gesperrt.` : 'Abschließen?\n\nDanach ist das Protokoll gesperrt.', { label: 'Abschließen' })) return;
+    if (await flush({ finish: true })) showToast('Abgeschlossen', 'success');
+  }
+  function pad(w) {
+    const nm = cur[w + '_name']; if (!nm || !nm.trim()) { showToast('Bitte zuerst den Namen eintragen', 'error'); const f = view.querySelector(`[data-a=signame][data-w=${w}]`); if (f) f.focus(); return; }
+    const o = document.createElement('div'); o.className = 'ho-pad';
+    o.innerHTML = `<div><b style="font-size:18px">${esc(nm)}: bitte hier unterschreiben</b><p style="margin:4px 0 10px;color:#6e6e73">Mit Apple Pencil oder Finger.</p><canvas></canvas><div class="ho-btns"><button class="btn btn-secondary" id="p-clr">Löschen</button><button class="btn btn-secondary" id="p-no">Abbrechen</button><button class="btn btn-primary" id="p-ok">Übernehmen</button></div></div>`;
+    document.body.appendChild(o); const c = o.querySelector('canvas'), r = c.getBoundingClientRect(), s = 2; c.width = r.width * s; c.height = r.height * s;
+    const g = c.getContext('2d'); g.scale(s, s); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#111'; let dn = false, lx, ly, any = false;
+    const pt = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    c.onpointerdown = e => { e.preventDefault(); c.setPointerCapture(e.pointerId); dn = true;[lx, ly] = pt(e); g.beginPath(); g.arc(lx, ly, 1, 0, 6.3); g.fill(); };
+    c.onpointermove = e => { if (!dn) return; e.preventDefault(); for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const [x, y] = pt(ev); g.lineWidth = ev.pointerType === 'pen' && ev.pressure ? 1 + ev.pressure * 3.5 : 2.4; g.beginPath(); g.moveTo(lx, ly); g.lineTo(x, y); g.stroke(); lx = x; ly = y; any = true; } };
+    c.onpointerup = c.onpointercancel = () => { dn = false; };
+    o.querySelector('#p-clr').onclick = () => { g.clearRect(0, 0, r.width, r.height); any = false; };
+    o.querySelector('#p-no').onclick = () => o.remove();
+    o.querySelector('#p-ok').onclick = async () => { if (!any) return showToast('Bitte erst unterschreiben', 'error'); const data = c.toDataURL('image/png'); o.remove(); cur[w + '_sig'] = data; cur['has_' + w] = true; try { const r = await api.put('/api/handover/item/' + enc(cur.id), body({ [w + '_sig']: data })); cur = r.item; } catch (e) { toast(e); } edit(); };
+  }
+  init();
+</script>
+</body>
+</html>

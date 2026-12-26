@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Bankabgleich – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:1100px">
+    <div class="breadcrumb">
+      <a href="/documents.html">Belege</a><span class="breadcrumb-sep">›</span><span class="breadcrumb-current">Bankabgleich</span>
+    </div>
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Bankabgleich</h1>
+        <p class="page-subtitle">Zahlungseingänge vom Geschäftskonto holen und offenen Rechnungen zuordnen</p>
+      </div>
+      <div class="topbar-actions"><button class="btn btn-primary" id="sync-btn" onclick="syncNow()">Jetzt abrufen</button></div>
+    </div>
+    <div id="wait" class="card" hidden style="margin-bottom:16px"></div>
+    <div id="status"></div>
+    <section class="card" id="tx-card" hidden style="margin-top:16px">
+      <div class="card-header"><h2 class="card-title">Zahlungseingänge</h2>
+        <select class="filter-select" id="tx-filter" onchange="loadTx()" aria-label="Filter">
+          <option value="open">Zu prüfen</option><option value="matched">Verbucht</option><option value="ignored">Ignoriert</option><option value="">Alle</option>
+        </select></div>
+      <div id="tx"></div>
+    </section>
+    <section class="card" id="setup" style="margin-top:16px"></section>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('documents');
+  let st = null, open = [], polling = null;
+  const when = (s) => s ? new Date(String(s).replace(' ', 'T') + 'Z').toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–';
+
+  async function load() {
+    try { st = await api.get('/api/billing/bank'); } catch (e) { showToast(e.message, 'error'); return; }
+    renderStatus(); renderSetup();
+    document.getElementById('tx-card').hidden = !st.configured;
+    document.getElementById('sync-btn').hidden = !st.configured;
+    if (st.configured) { open = await api.get('/api/billing/bank/open-invoices').catch(() => []); loadTx(); }
+  }
+
+  function renderStatus() {
+    const el = document.getElementById('status');
+    if (!st.configured) { el.innerHTML = '<div class="card"><p style="margin:0">Noch keine Bank verbunden. Unten die Zugangsdaten eintragen – danach holt TechWaWi die Zahlungseingänge ab und verbucht sie auf passende Rechnungen.</p></div>'; return; }
+    const c = st.counts || {};
+    const bad = st.last_status === 'error' || st.last_status === 'tan';
+    el.innerHTML = `<div class="card"><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:center">
+      <div><div class="kpi-label">Konto</div><div>${esc(st.label || 'noch nicht abgerufen')}</div></div>
+      <div><div class="kpi-label">Letzter Abruf</div><div>${when(st.last_ok_at)}</div></div>
+      <div><div class="kpi-label">Zu prüfen</div><div>${(c.suggested || 0) + (c.new || 0)}</div></div>
+      <div><div class="kpi-label">Verbucht</div><div>${c.matched || 0}</div></div></div>
+      ${bad && st.last_error ? `<p style="margin:12px 0 0;color:var(--red-text)">${esc(st.last_error)}</p>` : ''}</div>`;
+  }
+
+  function renderSetup() {
+    const el = document.getElementById('setup');
+    const ro = !st.admin;
+    el.innerHTML = `<div class="card-header"><h2 class="card-title">Zugang zur Bank</h2></div>
+      ${ro ? '<p class="text-muted">Nur Admins können die Bankverbindung ändern.</p>' : ''}
+      <p class="text-muted" style="margin-top:0">Der Abruf läuft über FinTS (Postbank-System). Die PIN wird verschlüsselt gespeichert, der Schlüssel liegt außerhalb der Datenbank. Es wird nur gelesen – überwiesen wird nie.</p>
+      <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
+        <div class="form-group"><label class="form-label">Postbank-ID (Anmeldename)</label><input class="form-input" id="b-user" value="${esc(st.user_id)}" ${ro ? 'disabled' : ''} autocomplete="off" /></div>
+        <div class="form-group"><label class="form-label">Online-Banking-PIN</label><input class="form-input" id="b-pin" type="password" placeholder="${st.has_pin ? '•••••• (unverändert)' : ''}" ${ro ? 'disabled' : ''} autocomplete="new-password" /></div>
+        <div class="form-group"><label class="form-label">FinTS-Produkt-ID</label><input class="form-input" id="b-pid" value="${esc(st.product_id)}" ${ro ? 'disabled' : ''} placeholder="aus der kostenlosen Registrierung" autocomplete="off" />
+          <div class="form-hint"><a href="https://www.fints.org/de/hersteller/produktregistrierung" target="_blank" rel="noopener">Hier kostenlos registrieren</a></div></div>
+        <div class="form-group"><label class="form-label">FinTS-Adresse (bitte prüfen)</label><input class="form-input" id="b-url" value="${esc(st.bank_url)}" ${ro ? 'disabled' : ''} /></div>
+        <div class="form-group"><label class="form-label">Bankleitzahl (bitte prüfen)</label><input class="form-input" id="b-blz" value="${esc(st.bank_id)}" inputmode="numeric" ${ro ? 'disabled' : ''} /></div>
+        <div class="form-group"><label class="form-label">Automatischer Abruf</label><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="b-auto" ${st.auto_sync ? 'checked' : ''} ${ro ? 'disabled' : ''} /> zweimal täglich</label></div>
+      </div>
+      ${ro ? '' : `<div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" onclick="saveConn()">Speichern</button>
+        ${st.configured ? '<button class="btn btn-ghost" style="color:var(--red-text)" onclick="removeConn()">Verbindung entfernen</button>' : ''}</div>`}`;
+  }
+
+  async function saveConn() {
+    try {
+      await api.put('/api/billing/bank', { user_id: v('b-user'), pin: v('b-pin'), product_id: v('b-pid'), bank_url: v('b-url'), bank_id: v('b-blz'), auto_sync: document.getElementById('b-auto').checked });
+      showToast('Gespeichert. Jetzt „Jetzt abrufen“ drücken und in der Postbank-App freigeben.'); load();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  const v = (id) => document.getElementById(id).value;
+  async function removeConn() {
+    if (!await askConfirm('Bankverbindung samt gespeicherter PIN entfernen? Bereits verbuchte Zahlungen bleiben erhalten.')) return;
+    try { await api.del('/api/billing/bank'); showToast('Verbindung entfernt'); load(); } catch (e) { showToast(e.message, 'error'); }
+  }
+
+  // ─── Abruf mit Freigabe ───
+  function setBusy(b) { const x = document.getElementById('sync-btn'); x.disabled = b; x.textContent = b ? 'Ruft ab …' : 'Jetzt abrufen'; }
+  async function syncNow() { setBusy(true); handleResult(() => api.post('/api/billing/bank/sync', {})); }
+  async function handleResult(call) {
+    try {
+      const r = await call();
+      if (r.status === 'tan') return showWait(r);
+      hideWait(); setBusy(false);
+      showToast(`Abruf fertig: ${r.added} neue Umsätze, ${r.booked} automatisch verbucht${r.suggested ? `, ${r.suggested} Vorschläge` : ''}`);
+      load();
+    } catch (e) { hideWait(); setBusy(false); showToast(e.message, 'error'); load(); }
+  }
+  function showWait(r) {
+    const el = document.getElementById('wait');
+    el.hidden = false;
+    el.innerHTML = `<h3 style="margin:0 0 6px">Freigabe nötig</h3><p style="margin:0 0 10px">${esc(r.challenge)}</p>
+      ${r.decoupled ? '<p class="text-muted" style="margin:0">Bitte in der Postbank-App bestätigen – diese Seite prüft automatisch weiter.</p>'
+        : `<div style="display:flex;gap:8px"><input class="form-input" id="tan" placeholder="TAN" inputmode="numeric" style="max-width:200px" /><button class="btn btn-primary" onclick="sendTan('${r.ref}')">Senden</button></div>`}`;
+    clearTimeout(polling);
+    if (r.decoupled) polling = setTimeout(() => handleResult(() => api.post('/api/billing/bank/sync/continue', { ref: r.ref })), 4000);
+  }
+  function sendTan(ref) { const t = document.getElementById('tan').value.trim(); if (!t) return; handleResult(() => api.post('/api/billing/bank/sync/continue', { ref, tan: t })); }
+  function hideWait() { clearTimeout(polling); document.getElementById('wait').hidden = true; }
+
+  // ─── Umsätze ───
+  async function loadTx() {
+    const f = document.getElementById('tx-filter').value;
+    let rows = [];
+    try {
+      if (f === 'open') rows = [...await api.get('/api/billing/bank/transactions?state=suggested'), ...await api.get('/api/billing/bank/transactions?state=new')];
+      else rows = await api.get('/api/billing/bank/transactions' + (f ? `?state=${f}` : ''));
+    } catch (e) { return showToast(e.message, 'error'); }
+    const el = document.getElementById('tx');
+    if (!rows.length) { el.innerHTML = '<p class="text-muted">' + (f === 'open' ? 'Nichts zu prüfen.' : 'Keine Umsätze.') + '</p>'; return; }
+    el.innerHTML = '<div class="table-wrap"><table class="table"><thead><tr><th>Datum</th><th>Von</th><th>Verwendungszweck</th><th style="text-align:right">Betrag</th><th>Zuordnung</th></tr></thead><tbody>' + rows.map(t => {
+      let act = '';
+      if (t.state === 'matched') act = `<span>${esc(t.doc_number || '')}</span> <span class="text-muted">${esc(t.note || '')}</span>`;
+      else if (t.state === 'ignored') act = `<button class="btn btn-ghost btn-sm" onclick="ign('${t.id}', true)">Wieder prüfen</button>`;
+      else act = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <select class="form-select" id="sel-${t.id}" style="max-width:240px"><option value="">Rechnung wählen …</option>${open.map(i => `<option value="${i.id}" ${i.id === t.document_id ? 'selected' : ''}>${esc(i.number)} · ${esc(i.customer)} · ${Billing.money(i.open_cents)}</option>`).join('')}</select>
+          <button class="btn btn-primary btn-sm" onclick="book('${t.id}')">Verbuchen</button>
+          <button class="btn btn-ghost btn-sm" onclick="ign('${t.id}')">Ignorieren</button></div>${t.state === 'suggested' ? `<div class="text-muted" style="font-size:12px">Vorschlag: ${esc(t.note || '')}</div>` : ''}`;
+      return `<tr><td>${Billing.dateDE(t.booking_date)}</td><td>${esc(t.name || '')}</td><td style="max-width:320px;word-break:break-word">${esc(t.purpose || '')}</td><td style="text-align:right;white-space:nowrap">${Billing.money(t.amount_cents)}</td><td>${act}</td></tr>`;
+    }).join('') + '</tbody></table></div>';
+  }
+  async function book(id) {
+    const d = document.getElementById('sel-' + id).value;
+    if (!d) return showToast('Bitte eine Rechnung wählen', 'error');
+    try { const r = await api.post(`/api/billing/bank/transactions/${id}/book`, { document_id: d }); showToast(`Auf ${r.number} verbucht`); load(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function ign(id, undo) { try { await api.post(`/api/billing/bank/transactions/${id}/ignore`, { undo: !!undo }); load(); } catch (e) { showToast(e.message, 'error'); } }
+  load();
+</script>
+</body>
+</html>

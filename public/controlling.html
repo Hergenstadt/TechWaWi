@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Controlling – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .ct-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .ct-kpi div { background: var(--fill); border-radius: 12px; padding: 12px 14px; }
+  .ct-kpi span { display: block; font-size: 12.5px; color: var(--text-muted, #8e8e93); }
+  .ct-kpi b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .ct-row { display: flex; gap: 10px; align-items: center; padding: 8px 2px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .ct-row:last-child { border-bottom: 0; } .ct-row .m { flex: 1; min-width: 0; } .ct-row .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ct-sub { font-size: 12.5px; color: var(--text-muted, #8e8e93); }
+  .ct-h { font-weight: 600; margin: 18px 0 4px; display: flex; justify-content: space-between; }
+  .ct-add { display: grid; grid-template-columns: 150px 1fr 110px 130px auto; gap: 8px; margin: 8px 0; align-items: center; }
+  .ct-neg { color: var(--red-text, #ff453a); }
+  @media (max-width: 640px) { .ct-kpi { grid-template-columns: 1fr; } .ct-add { grid-template-columns: 1fr 1fr; } .ct-add input[name=t], .ct-add button { grid-column: 1 / -1; } }
+</style>
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:900px">
+    <div class="breadcrumb">
+      <a href="/projects.html" id="bc-back" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/projects.html" data-up>Projekte</a><span class="breadcrumb-sep">›</span>
+      <a href="/projects.html" id="bc-proj" data-up>Projekt</a><span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current">Controlling</span>
+    </div>
+    <div class="topbar"><div><h1 class="page-title">Controlling</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <section class="card" id="view"></section>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const pid = new URLSearchParams(location.search).get('project') || '', view = document.getElementById('view');
+  let D = null;
+  const eur = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  const toast = e => showToast(e.message || String(e), 'error');
+  const dfmt = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('de-DE') : '';
+  async function load() {
+    if (!pid) { view.innerHTML = '<p class="text-muted">Bitte das Controlling aus einem Projekt öffnen.</p>'; return; }
+    try { D = await api.get('/api/controlling/' + encodeURIComponent(pid)); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    api.get('/api/projects/' + encodeURIComponent(pid)).then(p => { const n = p.name || (p.project && p.project.name) || ''; const u = '/project-detail.html?id=' + encodeURIComponent(pid); document.getElementById('bc-back').href = u; const a = document.getElementById('bc-proj'); a.href = u; a.textContent = n || 'Projekt'; document.getElementById('sub').textContent = n; }).catch(() => {});
+    render();
+  }
+  function render() {
+    const base = D.revenue_cents || D.plan_revenue_cents, neg = D.margin_cents < 0;
+    const r = (m, v, sub) => `<div class="ct-row"><div class="m">${m}${sub ? `<div class="ct-sub">${sub}</div>` : ''}</div><div class="v">${v}</div></div>`;
+    let h = `<div class="ct-kpi"><div><span>${D.revenue_cents ? 'Erlöse netto' : 'Erlöse geplant'}</span><b>${eur(base)}</b></div><div><span>Kosten${D.extra_plan_cents ? ' · davon ' + eur(D.extra_plan_cents) + ' geplant' : ''}</span><b>${eur(D.cost_cents)}</b></div><div><span>Deckungsbeitrag${D.margin_pct == null ? '' : ' · ' + D.margin_pct.toLocaleString('de-DE') + ' %'}</span><b class="${neg ? 'ct-neg' : ''}">${eur(D.margin_cents)}</b></div></div>`;
+    if (!D.revenue_cents && D.plan_revenue_cents) h += `<p class="ct-sub">Noch keine Rechnung. Gerechnet wird mit dem Wert aus ${esc(D.plan_source)}.</p>`;
+    if (!base) h += '<p class="ct-sub">Noch kein Angebot, Auftrag oder Rechnung im Projekt. Erlöse kommen aus dem Modul Belege.</p>';
+    h += `<div class="ct-h">Erlöse<span>${eur(D.revenue_cents)}</span></div>` + (D.invoices.length ? D.invoices.map(i => r(esc(i.number || 'Rechnung') + (i.title ? ' · ' + esc(i.title) : ''), eur(i.net_cents), dfmt(i.date) + ' · bezahlt ' + eur(i.paid_cents))).join('') : '<p class="ct-sub">Keine abgeschlossene Rechnung.</p>');
+    h += `<div class="ct-h">Arbeitszeit<span>${eur(D.staff_cost_cents)}</span></div>` + (D.staff.length ? D.staff.map(x => r(esc(x.name), x.rate_cents ? eur(x.cost_cents) : '<span class="ct-neg">ohne Satz</span>', x.hours.toLocaleString('de-DE') + ' h' + (x.rate_cents ? ' × ' + eur(x.rate_cents) : ''))).join('') : '<p class="ct-sub">Keine abgeschlossenen Zeiten erfasst.</p>');
+    if (D.no_rate.length) h += '<p class="ct-sub">Stundensätze legst du in der Zeiterfassung fest.</p>';
+    if (D.catering_cents) h += `<div class="ct-h">Crew-Verpflegung<span>${eur(D.catering_cents)}</span></div>`;
+    if (D.expenses_n) h += `<div class="ct-h">Auslagen und Fahrten<span>${eur(D.expenses_cents)}</span></div><p class="ct-sub">${D.expenses_n === 1 ? '1 Eintrag' : D.expenses_n + ' Einträge'} aus dem Modul Auslagen, Bruttobeträge.</p>`;
+    const done = D.costs.filter(c => !c.planned), plan = D.costs.filter(c => c.planned);
+    const crow = c => `<div class="ct-row"><div class="m">${esc(c.text)}<div class="ct-sub">${esc(c.cat)}${c.date ? ' · ' + dfmt(c.date) : ''}${c.created_name ? ' · ' + esc(c.created_name) : ''}</div></div><div class="v">${eur(c.amount_cents)}</div>
+      ${c.planned ? `<button class="btn btn-secondary btn-sm" onclick="upd('${c.id}',{planned:false})" title="Als angefallen buchen">Angefallen</button>` : ''}<button class="btn btn-ghost btn-sm" onclick="del('${c.id}')" aria-label="Löschen">×</button></div>`;
+    h += `<div class="ct-h">Fremdkosten<span>${eur(D.extra_cents)}</span></div>` + (done.map(crow).join('') || '<p class="ct-sub">Noch keine Fremdkosten.</p>');
+    if (plan.length) h += `<div class="ct-h">Geplant, noch nicht angefallen<span>${eur(D.extra_plan_cents)}</span></div>` + plan.map(crow).join('');
+    h += `<form class="ct-add" onsubmit="event.preventDefault();add(this)"><select class="form-select" name="c">${D.cats.map(c => `<option>${esc(c)}</option>`).join('')}</select><input class="form-input" name="t" placeholder="z. B. Bühne von Verleih XY" maxlength="160"><input class="form-input" name="a" inputmode="decimal" placeholder="Betrag €"><label class="check-row" style="font-size:13.5px"><input type="checkbox" name="p"> nur geplant</label><button class="btn btn-primary">Hinzufügen</button></form>
+      <p class="ct-sub" style="margin-top:12px">Alle Beträge netto, außer Auslagen. Kosten aus den Finanzen werden nicht automatisch zugeordnet, bitte hier eintragen.</p>`;
+    view.innerHTML = h;
+  }
+  async function add(f) { try { D = await api.post('/api/controlling/' + encodeURIComponent(pid) + '/costs', { cat: f.c.value, text: f.t.value, amount: f.a.value, planned: f.p.checked }); render(); } catch (e) { toast(e); } }
+  async function upd(id, b) { try { D = await api.put('/api/controlling/costs/' + id, b); render(); } catch (e) { toast(e); } }
+  async function del(id) { if (!await askConfirm('Kostenposten löschen?')) return; try { D = await api.del('/api/controlling/costs/' + id); render(); } catch (e) { toast(e); } }
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Beschallung – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/plan-view.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/planner.css" />
+  <link rel="stylesheet" href="/css/acoustics.css" />
+</head>
+<body class="pl-body" data-pk="ac_panels2" data-lw="270" data-rw="480" data-rmax="900">
+<div class="pl-app pl-editor ac-app">
+  <header class="pl-top">
+    <div class="wn" id="wn"></div><a id="ac-back" href="/projects.html" hidden></a>
+    <input class="pl-name" id="ac-name" readonly aria-label="Plan" />
+    <span class="pl-beta">Beschallung</span>
+    <span class="pl-save" id="ac-save"></span>
+    <span class="pl-sp"></span>
+    <span class="pl-tgrp" role="group" aria-label="Rückgängig"><button class="pl-ib" id="ac-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button></span>
+    <span class="pl-mods" role="group" aria-label="Module">
+      <button class="pl-mod" id="ac-rf" title="Funkfrequenzen, Störer und Access Points planen"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 0114 0M8.5 12a3.5 3.5 0 017 0"/><circle cx="12" cy="12" r="1"/><path d="M12 13v8"/></svg>Funk</button>
+      <button class="pl-mod" id="ac-tune" title="Anlage mit Messmikrofon einmessen"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>Einmessen</button>
+    </span>
+    <button class="btn btn-secondary btn-sm" id="ac-rep" title="Bericht und Export">Bericht</button>
+    <button class="btn btn-primary btn-sm" id="ac-plan" data-short="Hallenplan">Zum Hallenplan</button>
+    <button class="btn btn-ghost btn-sm pl-only-narrow" id="ac-tog-l" data-short="Boxen">Lautsprecher</button>
+    <button class="btn btn-ghost btn-sm pl-only-narrow" id="ac-tog-r">Panel</button>
+    <button hidden id="ac-fit"></button>
+  </header>
+  <div class="pl-ctrl ac-ctrl" id="pl-tools"><div class="ac-ctrlrow" id="ac-tools"></div></div>
+  <nav class="pl-rail" id="pl-rail" aria-label="Werkzeuge"></nav>
+  <div class="pl-banner" id="pl-banner" hidden></div>
+  <aside class="pl-left" id="pl-left" data-pn="l">
+    <div class="pl-ph" data-title="Lautsprecher"></div>
+    <div class="pl-pb"><div id="ac-lib"></div></div>
+    <div class="pl-rz" data-rz="l" title="Breite ziehen"></div>
+  </aside>
+  <main class="pl-stage" id="pl-stage">
+    <svg id="ac-svg" xmlns="http://www.w3.org/2000/svg"><defs id="ac-defs"></defs><g id="ac-world"></g></svg>
+    <div class="ac-legend" id="ac-legend"></div>
+    <div class="ac-busy" id="ac-busy" hidden><i></i><span id="ac-busy-t"></span></div>
+    <div class="pl-hud"><div class="pl-scale" id="pl-scale"></div><div class="pl-coord" id="ac-coord"></div></div>
+  </main>
+  <aside class="pl-right" id="pl-right" data-pn="r">
+    <div class="pl-ph" data-title="Bedienfelder"></div>
+    <div class="pl-pb"><div id="ac-panel"></div></div>
+    <div class="pl-rz" data-rz="r" title="Breite ziehen"></div>
+  </aside>
+  <div class="pl-dockhint" id="pl-dockhint" hidden></div>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/navbar.js"></script>
+<script src="/js/planner-lib.js"></script>
+<script src="/js/planner-lib2.js"></script>
+<script src="/js/planner-lib3.js"></script>
+<script src="/js/planner-seats.js"></script>
+<script src="/js/acoustics-lib.js"></script>
+<script src="/js/touchnav.js"></script>
+<script src="/js/rf-lib.js"></script>
+<script src="/js/acoustics-rf.js"></script>
+<script src="/js/planner-panels.js"></script>
+<script src="/js/acoustics.js"></script>
+<script src="/js/mobilebar.js"></script>
+</body>
+</html>

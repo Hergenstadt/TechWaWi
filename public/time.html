@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Zeiten – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:900px">
+    <div class="topbar">
+      <div><h1 class="page-title">Zeiten</h1><p class="page-subtitle">Stempeluhr, Wochenübersicht und Auswertung</p></div>
+      <div class="topbar-actions"><button class="btn btn-secondary" onclick="addEntry()">+ Nachtragen</button></div>
+    </div>
+    <section class="card" id="timer" style="margin-bottom:16px"></section>
+    <div class="segmented" role="tablist" style="margin-bottom:16px">
+      <button id="t-week" class="segmented-item" role="tab" onclick="setTab('week')">Woche</button>
+      <button id="t-sum" class="segmented-item" role="tab" onclick="setTab('sum')">Auswertung</button>
+    </div>
+    <section class="card" id="view"></section>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/time-ui.js"></script>
+<script>
+  initSidebar('projects');
+  const U = TimeUI;
+  const admin = (getCurrentUser() || {}).role === 'admin';
+  const qs = new URLSearchParams(location.search);
+  let tab = qs.get('tab') === 'sum' ? 'sum' : 'week', projects = [], running = null, me = null, rates = null;
+  let weekStart = mondayOf(new Date()), period = qs.get('project') ? 'all' : 'month', projectFilter = qs.get('project') || '', userFilter = '';
+  let data = [];
+
+  function mondayOf(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+  function range() {
+    const n = new Date();
+    if (tab === 'week') return [weekStart, new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7)];
+    if (period === 'month') return [new Date(n.getFullYear(), n.getMonth(), 1), new Date(n.getFullYear(), n.getMonth() + 1, 1)];
+    if (period === 'last') return [new Date(n.getFullYear(), n.getMonth() - 1, 1), new Date(n.getFullYear(), n.getMonth(), 1)];
+    if (period === 'year') return [new Date(n.getFullYear(), 0, 1), new Date(n.getFullYear() + 1, 0, 1)];
+    return [null, null];
+  }
+
+  async function loadAll() {
+    try {
+      const [p, r] = await Promise.all([api.get('/api/time/projects'), api.get('/api/time/running')]);
+      projects = p; running = r.running;
+    } catch (e) { showToast(e.message, 'error'); }
+    renderTimer();
+    await loadData();
+  }
+  async function loadData() {
+    const [a, b] = range();
+    const q = new URLSearchParams();
+    if (a) { q.set('from', a.toISOString()); q.set('to', b.toISOString()); }
+    if (tab === 'sum' && projectFilter) q.set('project_id', projectFilter);
+    if (tab === 'sum' && userFilter) q.set('user_id', userFilter);
+    try { const d = await api.get('/api/time/entries?' + q); data = d.entries; me = d.me; rates = d.rates || null; } catch (e) { return showToast(e.message, 'error'); }
+    render();
+  }
+
+  function renderTimer() {
+    const el = document.getElementById('timer');
+    if (running) {
+      el.innerHTML = `<div class="tt-timer" style="margin:0"><div><div class="tt-big" data-tt-start="${esc(running.start_at)}">${U.dur(U.elapsed(running))} h</div>
+        <div class="text-muted" style="font-size:13px">${esc(running.project_name || '')} · ${esc(running.kind)} seit ${U.hm(new Date(running.start_at))}${U.elapsed(running) > 16 * 60 ? ' · <b style="color:var(--red-text)">Uhr vergessen?</b>' : ''}</div></div>
+        <button class="btn btn-primary" onclick="stop()">Stopp</button></div>`;
+      return;
+    }
+    if (!projects.length) { el.innerHTML = '<p class="text-muted" style="margin:0">Noch kein Projekt mit Zeiterfassung. Im Projekt über <b>Module</b> die Zeiterfassung hinzufügen.</p>'; return; }
+    el.innerHTML = `<div class="tt-start" style="margin:0;flex-wrap:wrap"><select class="form-select" id="s-p" style="flex:2;min-width:160px;max-width:none" aria-label="Projekt">${projects.map(p => `<option value="${esc(p.id)}" ${p.id === projectFilter ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <select class="form-select" id="s-k" aria-label="Tätigkeit">${U.kindOpts('Aufbau')}</select><button class="btn btn-primary" onclick="start()">Start</button></div>`;
+  }
+  async function start() {
+    try { const r = await api.post('/api/time/start', { project_id: document.getElementById('s-p').value, kind: document.getElementById('s-k').value }); if (r.stopped) showToast('Die vorherige Uhr wurde gestoppt.', 'info', 2500); loadAll(); } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function stop() { try { await api.post('/api/time/stop', {}); loadAll(); } catch (e) { showToast(e.message, 'error'); } }
+  function addEntry() { U.openEntry({ projects, me, admin, onDone: loadAll }); }
+  function setTab(t) { tab = t; loadData(); }
+
+  function render() {
+    document.getElementById('t-week').classList.toggle('active', tab === 'week');
+    document.getElementById('t-sum').classList.toggle('active', tab === 'sum');
+    const el = document.getElementById('view');
+    const opts = { me, canAll: admin, admin, projects, showProject: true, showUser: admin };
+    if (tab === 'week') {
+      const days = [];
+      for (let i = 0; i < 7; i++) days.push(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i));
+      const total = data.filter(e => e.end_at).reduce((s, e) => s + e.minutes, 0);
+      const end = days[6];
+      el.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn btn-secondary btn-sm" onclick="shift(-1)" aria-label="Vorherige Woche">‹</button>
+        <b style="flex:1;text-align:center">${U.dayLabel(days[0])} – ${U.dayLabel(end)}${end.getFullYear()}</b><button class="btn btn-secondary btn-sm" onclick="shift(1)" aria-label="Nächste Woche">›</button>
+        <button class="btn btn-ghost btn-sm" onclick="shift(0)">Heute</button></div>
+        <div style="margin:10px 0 0"><b>${U.hours(total)}</b> diese Woche</div>` +
+        days.map(d => {
+          const k = U.dkey(d), list = data.filter(e => U.dkey(new Date(e.start_at)) === k).sort((a, b) => a.start_at.localeCompare(b.start_at));
+          if (!list.length) return '';
+          const m = list.filter(e => e.end_at).reduce((s, e) => s + e.minutes, 0);
+          return `<div class="tt-day"><span>${U.dayLabel(d)}</span><span>${U.dur(m)} h</span></div>${list.map(e => U.row(e, opts)).join('')}`;
+        }).join('') + (data.length ? '' : '<p class="text-muted" style="margin:16px 0 0">In dieser Woche noch keine Zeiten.</p>');
+      U.wire(el, data, opts, loadAll);
+      return;
+    }
+    // Auswertung
+    const done = data.filter(e => e.end_at);
+    const names = {}; done.forEach(e => { names[e.user_id] = e.user_name; });
+    const group = (key, label) => {
+      const g = {}; done.forEach(e => { const k = key(e); const r = g[k] || (g[k] = { label: label(e), m: 0, c: 0, n: 0 }); r.m += e.minutes; r.c += U.cost(e, rates); r.n++; });
+      return Object.values(g).sort((a, b) => b.m - a.m);
+    };
+    const tbl = (title, rows, first) => `<h3 style="margin:18px 0 4px;font-size:15px">${title}</h3><div class="table-wrap"><table class="tt-tbl"><thead><tr><th>${first}</th><th class="n">Einträge</th><th class="n">Stunden</th>${rates ? '<th class="n">Kosten</th>' : ''}</tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(r.label)}</td><td class="n">${r.n}</td><td class="n">${U.dur(r.m)}</td>${rates ? `<td class="n">${r.c ? U.money(r.c) : '–'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+    const total = done.reduce((s, e) => s + e.minutes, 0), cost = rates ? done.reduce((s, e) => s + U.cost(e, rates), 0) : 0;
+    const projOpts = '<option value="">Alle Projekte</option>' + projects.map(p => `<option value="${esc(p.id)}" ${p.id === projectFilter ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+    el.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <select class="filter-select" id="f-per" aria-label="Zeitraum"><option value="month" ${period === 'month' ? 'selected' : ''}>Dieser Monat</option><option value="last" ${period === 'last' ? 'selected' : ''}>Letzter Monat</option><option value="year" ${period === 'year' ? 'selected' : ''}>Dieses Jahr</option><option value="all" ${period === 'all' ? 'selected' : ''}>Alles</option></select>
+        <select class="filter-select" id="f-pro" aria-label="Projekt">${projOpts}</select>
+        <span style="flex:1"></span>
+        ${admin ? '<button class="btn btn-ghost btn-sm" onclick="U.openRates(loadData)">Stundensätze</button>' : ''}
+        <button class="btn btn-secondary btn-sm" onclick="exportCsv()">CSV</button></div>
+      <div style="margin:14px 0 0;font-size:18px"><b>${U.hours(total)}</b>${cost ? ` · <b>${U.money(cost)}</b>` : ''}</div>` +
+      (done.length
+        ? (admin ? tbl('Pro Person', group(e => e.user_id, e => e.user_name), 'Person') : '') + tbl('Pro Projekt', group(e => e.project_id, e => e.project_name || '–'), 'Projekt') + tbl('Pro Tätigkeit', group(e => e.kind, e => e.kind), 'Tätigkeit')
+        : '<p class="text-muted" style="margin:16px 0 0">Keine Zeiten im gewählten Zeitraum.</p>') +
+      (admin && !rates ? '' : '') ;
+    document.getElementById('f-per').onchange = (e) => { period = e.target.value; loadData(); };
+    document.getElementById('f-pro').onchange = (e) => { projectFilter = e.target.value; loadData(); };
+  }
+  function shift(n) { weekStart = n ? new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 7 * n) : mondayOf(new Date()); loadData(); }
+  function exportCsv() { U.csv(data, rates, 'Zeiten'); }
+  loadAll();
+</script>
+</body>
+</html>

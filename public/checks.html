@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Prüfungen – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .ck-row { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--border); } .ck-row:last-child { border-bottom: 0; }
+  .ck-row input { width: 20px; height: 20px; flex: none; } .ck-m { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ck-m b { font-weight: 600; } .ck-s { font-size: 13px; color: var(--text-muted); }
+  .ck-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg); } .ck-bar[hidden] { display: none; }
+  .ck-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 8px; } .ck-top input[type=search] { flex: 1 1 180px; min-width: 0; }
+  .ck-pick { max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; padding: 4px 12px; } .ck-pick label { display: flex; gap: 10px; align-items: center; padding: 7px 0; font-size: 14.5px; } .ck-pick input { width: 18px; height: 18px; flex: none; }
+  @media (max-width: 640px) { .ck-row { flex-wrap: wrap; } .ck-row > input ~ .badge { margin-left: 32px; } .ck-m { flex-basis: calc(100% - 40px); } .ck-bar { bottom: calc(76px + env(safe-area-inset-bottom)); } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:900px">
+    <div class="breadcrumb"><a href="/items.html" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Werkstatt</h1><p class="page-subtitle" id="sub">Wiederkehrende Prüfungen mit Frist und Protokoll</p></div></div>
+    <div><div class="segmented" style="margin-bottom:14px"><a class="segmented-item " href="/repairs.html">Reparaturen</a><a class="segmented-item active" href="/checks.html">Prüfungen</a><a class="segmented-item" href="/insurance.html" id="ins-tab">Versicherung</a></div></div>
+    <div class="segmented" style="margin-bottom:14px" id="seg" role="tablist"></div>
+    <section class="card" id="view"><div class="loading-spinner"></div></section>
+    <div class="ck-bar" id="bar" hidden><span id="bar-n"></span><button type="button" class="btn btn-primary" onclick="enter()">Prüfung eintragen</button></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+  if (getPerm('items') < 2) document.getElementById('ins-tab').remove();
+  const $ = id => document.getElementById(id), may = getPerm('items') >= 2, dd = d => d.split('-').reverse().join('.');
+  const TABS = [['due', 'Fällig'], ['all', 'Alle'], ['log', 'Protokoll'], ['plans', 'Prüfpläne']];
+  let D = { rows: [], plans: [] }, tab = 'due', sel = new Set(), log = null, q = '';
+  const key = r => r.plan_id + '|' + r.item_id, isDue = r => r.state !== 'ok', every = m => m === 1 ? 'jeden Monat' : m === 12 ? 'jedes Jahr' : m % 12 === 0 ? `alle ${m / 12} Jahre` : `alle ${m} Monate`;
+  async function load() { try { D = await api.get('/api/checks'); log = null; } catch (e) { $('view').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; } const have = new Set(D.rows.map(key)); sel = new Set([...sel].filter(k => have.has(k))); render(); }
+  const shown = () => D.rows.filter(r => (tab === 'all' || isDue(r)) && (!q || `${r.name} ${r.unit_label || ''} ${r.serial_number || ''} ${r.plan} ${r.location_name || ''} ${r.case_name || ''}`.toLowerCase().includes(q)));
+  function rowHtml(r) {
+    const s = [r.plan, r.unit_label, r.serial_number && 'SN ' + r.serial_number, r.bulk && r.qty_total + ' Stück', r.checked_out_by ? 'ausgeliehen' : r.case_name ? 'in ' + r.case_name : r.location_name, r.condition === 'defekt' && 'defekt'].filter(Boolean).join(' · ');
+    return `<div class="ck-row">${may ? `<input type="checkbox" data-k="${esc(key(r))}" ${sel.has(key(r)) ? 'checked' : ''} aria-label="${esc(r.name)} auswählen">` : ''}<div class="ck-m"><a class="link-plain" href="/item-detail.html?id=${esc(r.item_id)}"><b>${esc(r.name)}</b></a><div class="ck-s">${esc(s)}</div></div>${checkBadge(r)}</div>`;
+  }
+  function render() {
+    const late = D.rows.filter(isDue).length;
+    $('seg').innerHTML = TABS.map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="segmented-item ${k === tab ? 'active' : ''}" onclick="go('${k}')">${l} ${k === 'due' ? late || '' : ''}</button>`).join('');
+    $('bar').hidden = true; const add = may ? '<button type="button" class="btn btn-primary btn-sm" onclick="editPlan()">Prüfplan anlegen</button>' : '';
+    if (!D.plans.length && tab !== 'log') { $('view').innerHTML = `<p style="margin:0 0 6px;font-weight:600">Noch kein Prüfplan</p><p class="muted" style="margin:0 0 14px">Lege fest, was regelmäßig geprüft wird, zum Beispiel „DGUV V3“ für alle Geräte mit Netzstecker. TechWaWi merkt sich die Frist je Artikel und warnt, wenn sie abläuft. Welche Frist gilt, legst du fest.</p>${add}`; return; }
+    if (tab === 'plans') { $('view').innerHTML = D.plans.map(p => `<div class="ck-row"><div class="ck-m"><b>${esc(p.name)}</b><div class="ck-s">${every(p.months)} · ${p.count} Artikel</div></div>${may ? `<button type="button" class="btn btn-secondary btn-sm" onclick="editPlan('${p.id}')">Bearbeiten</button>` : ''}</div>`).join('') + `<div style="margin-top:12px">${add}</div>`; return; }
+    if (tab === 'log') return drawLog();
+    $('view').innerHTML = `<div class="ck-top"><input type="search" class="form-input" id="q" placeholder="Suchen" aria-label="Suchen" value="${esc(q)}">${may ? '<button type="button" class="btn btn-ghost btn-sm" id="allb"></button>' : ''}</div><div id="rows"></div>`;
+    $('q').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); rows(); });
+    if (may) $('allb').addEventListener('click', () => { const L = shown().map(key), on = L.every(k => sel.has(k)); L.forEach(k => on ? sel.delete(k) : sel.add(k)); rows(); });
+    rows();
+  }
+  function rows() {
+    const L = shown();
+    $('rows').innerHTML = L.length ? L.slice(0, 500).map(rowHtml).join('') + (L.length > 500 ? `<p class="muted">Es werden 500 von ${L.length} angezeigt. Bitte suchen.</p>` : '') : `<p class="muted" style="margin:10px 0 0">${q ? 'Nichts gefunden.' : tab === 'due' ? 'Alles geprüft. In den nächsten 30 Tagen ist nichts fällig.' : 'Keine Artikel in den Prüfplänen.'}</p>`;
+    $('rows').querySelectorAll('[data-k]').forEach(c => c.addEventListener('change', () => { c.checked ? sel.add(c.dataset.k) : sel.delete(c.dataset.k); bar(); })); bar();
+  }
+  function bar() { $('bar').hidden = !sel.size; $('bar-n').textContent = `${sel.size} ausgewählt`; const b = $('allb'), L = shown(); if (b) { b.style.display = L.length ? '' : 'none'; b.textContent = L.every(r => sel.has(key(r))) ? 'Keine auswählen' : 'Alle auswählen'; } }
+  function go(t) { tab = t; sel.clear(); render(); }
+  function enter() { openCheckDialog(D.rows.filter(r => sel.has(key(r))), () => { sel.clear(); load(); }); }
+  async function drawLog() {
+    if (!log) { $('view').innerHTML = '<div class="loading-spinner"></div>'; try { log = (await api.get('/api/checks/log')).log; } catch (e) { $('view').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; } if (tab !== 'log') return; }
+    $('view').innerHTML = log.length ? `<div class="ck-top"><span class="ck-s">${log.length === 1 ? '1 Eintrag' : log.length + ' Einträge'}</span><button type="button" class="btn btn-secondary btn-sm" onclick="csv()">${icon('download')} CSV für Excel</button></div>` + log.slice(0, 300).map(l => `<div class="ck-row"><div class="ck-m"><b>${esc(l.item_name)}</b><div class="ck-s">${esc([dd(l.at), l.plan_name, l.user_name, l.note].filter(Boolean).join(' · '))}</div></div><span class="badge ${l.result === 'ok' ? 'badge-success' : 'badge-danger'}">${l.result === 'ok' ? 'Bestanden' : 'Nicht bestanden'}</span></div>`).join('') : '<p class="muted" style="margin:0">Noch keine Prüfung eingetragen.</p>';
+  }
+  function csv() {
+    const c = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+    const t = '\ufeff' + [['Geprüft am', 'Prüfung', 'Artikel', 'Ergebnis', 'Bemerkung', 'Eingetragen von'], ...log.map(l => [dd(l.at), l.plan_name, l.item_name, l.result === 'ok' ? 'bestanden' : 'nicht bestanden', l.note, l.user_name])].map(r => r.map(c).join(';')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = 'Pruefprotokoll.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  async function editPlan(id) {
+    const p = D.plans.find(x => x.id === id), mine = new Set(D.rows.filter(r => r.plan_id === id).map(r => r.item_id)); let C, I;
+    try { [C, I] = await Promise.all([api.get('/api/categories'), api.get('/api/items')]); I = I.items || I; C = C.categories || C; } catch (e) { return showToast(e.message, 'error'); }
+    const pc = new Set(p ? p.categories : []), pi = new Set(mine), ms = [3, 6, 12, 24, 36, 48], cur = p ? p.months : 12; if (!ms.includes(cur)) ms.push(cur);
+    const tops = C.filter(c => !c.parent_id), cl = tops.flatMap(t => [[t, 0], ...C.filter(c => c.parent_id === t.id).map(c => [c, 1])]);
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${p ? 'Prüfplan bearbeiten' : 'Prüfplan anlegen'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form"><div class="form-group"><label class="form-label" for="p-n">Was wird geprüft?</label><input class="form-input" id="p-n" list="p-l" maxlength="80" required placeholder="z. B. DGUV V3" value="${esc(p ? p.name : '')}"><datalist id="p-l"><option value="DGUV V3"><option value="Anschlagmittel und Traversen"><option value="Kettenzüge"><option value="Leitern"><option value="Feuerlöscher"></datalist></div>
+        <div class="form-group"><label class="form-label" for="p-m">Wie oft?</label><select class="form-select" id="p-m">${ms.map(x => `<option value="${x}" ${x === cur ? 'selected' : ''}>${every(x)}</option>`).join('')}</select></div>
+        <div class="form-group"><div class="form-label">Ganze Kategorien</div><div class="ck-pick" style="max-height:170px">${cl.map(([c, l]) => `<label style="padding-left:${l * 20}px"><input type="checkbox" data-c="${esc(c.id)}" ${pc.has(c.id) ? 'checked' : ''}> ${esc(c.name)}</label>`).join('') || '<span class="muted">Keine Kategorien</span>'}</div><div class="form-hint">Neue Artikel dieser Kategorien kommen von selbst dazu. Fremdbestand bleibt außen vor.</div></div>
+        <div class="form-group"><label class="form-label" for="p-q">Einzelne Artikel</label><input class="form-input" id="p-q" type="search" placeholder="Artikel suchen"><div class="ck-pick" id="p-i" style="margin-top:8px"></div></div>
+        ${p ? '' : `<div class="form-group"><label class="form-label" for="p-d">Zuletzt geprüft am (optional)</label><input class="form-input" id="p-d" type="date" max="${new Date().toLocaleDateString('sv-SE')}"><div class="form-hint">Gilt für alle gewählten Artikel. Leer lassen, wenn du die Prüfungen einzeln einträgst.</div></div>`}
+        <div class="modal-footer">${p ? '<button type="button" class="btn btn-ghost" id="p-x" style="color:var(--red-text)">Löschen</button>' : '<button type="button" class="btn btn-secondary" data-close>Abbrechen</button>'}<button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    const draw = () => { const s = m.querySelector('#p-q').value.trim().toLowerCase(), L = I.filter(i => s ? `${i.name} ${i.unit_label || ''} ${i.serial_number || ''} ${i.manufacturer || ''}`.toLowerCase().includes(s) : pi.has(i.id)); m.querySelector('#p-i').innerHTML = L.slice(0, 80).map(i => `<label><input type="checkbox" data-i="${esc(i.id)}" ${pi.has(i.id) ? 'checked' : ''}><span style="min-width:0;overflow-wrap:anywhere">${esc([i.name, i.unit_label, i.serial_number && 'SN ' + i.serial_number].filter(Boolean).join(' · '))}</span></label>`).join('') || `<div class="muted" style="padding:8px 0;font-size:14px">${s ? 'Nichts gefunden.' : 'Noch keine einzelnen Artikel gewählt.'}</div>`; };
+    m.querySelectorAll('[data-c]').forEach(x => x.addEventListener('change', () => { if (x.checked) return; const on = [...m.querySelectorAll('[data-c]:checked')].map(y => y.dataset.c), kids = C.filter(c => c.parent_id === x.dataset.c).map(c => c.id), up = id => (C.find(c => c.id === id) || {}).parent_id; I.forEach(i => { if ((i.category_id === x.dataset.c || kids.includes(i.category_id)) && !on.includes(i.category_id) && !on.includes(up(i.category_id))) pi.delete(i.id); }); draw(); })); // Kategorie abgewählt: ihre Artikel gehen mit raus
+    draw(); m.querySelector('#p-q').addEventListener('input', draw); m.querySelector('#p-i').addEventListener('change', e => { const i = e.target.dataset.i; e.target.checked ? pi.add(i) : pi.delete(i); });
+    if (p) m.querySelector('#p-x').addEventListener('click', async () => { if (!(await askConfirm(`Prüfplan „${p.name}“ löschen?\n\nDie Fristen verschwinden, das Protokoll bleibt erhalten.`))) return; try { await api.del('/api/checks/plans/' + p.id); close(); load(); } catch (x) { showToast(x.message, 'error'); } });
+    m.querySelector('form').addEventListener('submit', async e => {
+      e.preventDefault(); const cs = [...m.querySelectorAll('[data-c]:checked')].map(x => x.dataset.c), b = { name: m.querySelector('#p-n').value, months: m.querySelector('#p-m').value, categories: cs, item_ids: [...pi].filter(i => !mine.has(i)), last_at: (m.querySelector('#p-d') || {}).value };
+      if (!cs.length && !pi.size) return showToast('Bitte mindestens eine Kategorie oder einen Artikel wählen.', 'error');
+      try { if (p) { const gone = [...mine].filter(i => !pi.has(i)); if (gone.length) await api.post('/api/checks/remove', { entries: gone.map(i => ({ plan_id: p.id, item_id: i })) }); await api.put('/api/checks/plans/' + p.id, b); } else await api.post('/api/checks/plans', b); close(); showToast('Gespeichert', 'success'); if (!p) tab = 'due'; load(); } catch (x) { showToast(x.message, 'error'); }
+    });
+  }
+  load();
+</script>
+</body>
+</html>

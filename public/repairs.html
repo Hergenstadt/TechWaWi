@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Reparaturen – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .rp-row { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); } .rp-row:last-child { border-bottom: 0; padding-bottom: 0; } .rp-row:first-child { padding-top: 0; }
+  .rp-m { flex: 1; min-width: 0; overflow-wrap: anywhere; } .rp-t { font-weight: 600; font-size: 15.5px; } .rp-x { margin: 3px 0; white-space: pre-line; } .rp-s { font-size: 13px; color: var(--text-muted); }
+  .rp-ph { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .rp-ph img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; display: block; }
+  .rp-b { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .rp-late { color: var(--red-text); font-weight: 600; }
+  .rp-seg { margin-bottom: 14px; } .rp-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:900px">
+    <div class="breadcrumb"><a href="/items.html" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Werkstatt</h1><p class="page-subtitle" id="sub">Defekte Geräte und was mit ihnen passiert</p></div></div>
+    <div><div class="segmented" style="margin-bottom:14px"><a class="segmented-item active" href="/repairs.html">Reparaturen</a><a class="segmented-item " href="/checks.html">Prüfungen</a><a class="segmented-item" href="/insurance.html" id="ins-tab">Versicherung</a></div></div>
+    <div id="reports"></div>
+    <div id="only"></div>
+    <div class="segmented rp-seg" id="seg" role="tablist"></div>
+    <section class="card" id="view"><div class="loading-spinner"></div></section>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('items');
+  if (getPerm('items') < 2) document.getElementById('ins-tab').remove();
+  const $ = id => document.getElementById(id), item = new URLSearchParams(location.search).get('item');
+  const may = getPerm('items') >= 2, today = new Date().toISOString().slice(0, 10);
+  const eur = c => (c / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }), dd = d => new Date(String(d).length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  let D = { open: [], closed: [] }, tab = 'open';
+  const LISTS = { open: ['Gemeldet', () => D.open.filter(r => r.status === 'open')], repair: ['In Reparatur', () => D.open.filter(r => r.status === 'repair')], closed: ['Erledigt', () => D.closed] };
+  const byId = id => [...D.open, ...D.closed].find(r => r.id === id);
+  async function load(first) {
+    try { D = await api.get('/api/repairs' + (item ? '?item_id=' + encodeURIComponent(item) : '')); } catch (e) { $('view').innerHTML = `<p class="muted">${esc(e.message)}</p>`; return; }
+    if (first) loadReports();
+    if (first && !LISTS.open[1]().length) tab = LISTS.repair[1]().length ? 'repair' : item && D.closed.length ? 'closed' : 'open';
+    render();
+  }
+  // Meldungen über Kurzanleitungen (seit 3.411.19): erst ansehen, dann als Schaden übernehmen
+  let RP = [];
+  async function loadReports() { if (item) return; try { RP = (await api.get('/api/guides/reports')).reports; } catch (e) { return; } if (!RP.length) { $('reports').innerHTML = ''; return; }
+    $('reports').innerHTML = `<section class="card" style="margin-bottom:14px"><h2 class="section-title">Neu gemeldet</h2><p class="muted" style="margin:0 0 4px;font-size:13px">Über den QR-Code einer Kurzanleitung, ohne Anmeldung. Gesperrt ist dadurch noch nichts.</p>${RP.map(r => `<div style="padding:10px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere"><b style="font-weight:600">${esc(r.title)}</b><div style="white-space:pre-line">${esc(r.text)}</div><div class="muted" style="font-size:13px;margin:2px 0 8px">${esc([dd(r.at), r.name, r.unit && 'Gerät ' + r.unit].filter(Boolean).join(', '))}</div>${may ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${r.targets.length ? `<button class="btn btn-secondary btn-sm" onclick="takeReport('${r.id}')">Als defekt melden</button>` : ''}<button class="btn btn-ghost btn-sm" onclick="doneReport('${r.id}')">Erledigt</button></div>` : ''}</div>`).join('')}</section>`; }
+  async function doneReport(id, item_id) { try { await api.post(`/api/guides/reports/${id}/done`, { item_id }); showToast(item_id ? 'Als defekt gemeldet' : 'Erledigt', 'success'); await loadReports(); load(); return true; } catch (e) { showToast(e.message, 'error'); } }
+  function takeReport(id) { const r = RP.find(x => x.id === id), T = r.targets, u = String(r.unit || '').toLowerCase().trim(), nm = t => [t.name, t.unit_label, t.serial_number && 'SN ' + t.serial_number].filter(Boolean).join(', '), hit = u && T.find(t => [t.unit_label, t.serial_number].some(x => x && String(x).toLowerCase().includes(u)));
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Welches Gerät ist es?</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>${r.unit ? `<p class="muted" style="margin:0 0 10px">Angegeben wurde: ${esc(r.unit)}</p>` : ''}<div style="display:grid;gap:8px;max-height:60vh;overflow:auto">${(hit ? [hit, ...T.filter(t => t !== hit)] : T).map(t => `<button type="button" class="btn ${t === hit ? 'btn-primary' : 'btn-secondary'}" style="white-space:normal;height:auto" data-i="${esc(t.id)}">${esc(nm(t))}</button>`).join('')}</div>`); m.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', async () => { if (await doneReport(id, b.dataset.i)) close(); })); }
+  function row(r) {
+    const open = r.status === 'open' || r.status === 'repair', where = [r.checked_out_by ? 'gerade ausgeliehen' : '', r.location_name, r.case_name && 'in ' + r.case_name].filter(Boolean).join(' · ');
+    const meta = [`Gemeldet ${dd(r.created_at)}${r.reported_name ? ' von ' + r.reported_name : ''}`, r.project_name && 'Projekt ' + r.project_name, r.is_external && 'Fremdbestand' + (r.external_owner ? ' von ' + r.external_owner : '')].filter(Boolean).join(' · ');
+    const link = r.item_deleted || r.name == null ? `<span class="rp-t">${esc(r.name || 'Gelöschter Artikel')}</span>` : `<a class="link-plain rp-t" href="/item-detail.html?id=${esc(r.item_id)}">${r.qty > 1 ? r.qty + '× ' : ''}${esc(r.name)}</a>`;
+    return `<div class="rp-row"><span class="pj-row-icon ${r.image_path ? 'has-img' : ''}">${r.image_path ? `<img src="${esc(r.image_path)}?w=120" alt="" loading="lazy">` : icon('wrench')}</span><div class="rp-m">
+      ${link} ${[r.unit_label, r.serial_number && 'SN ' + r.serial_number].filter(Boolean).map(x => `<span class="rp-s">${esc(x)}</span>`).join(' ')}
+      <div class="rp-x">${r.text ? esc(r.text) : '<span class="muted">Keine Beschreibung</span>'}</div>
+      <div class="rp-s">${esc(meta)}</div>${open && where ? `<div class="rp-s">${esc(where)}</div>` : ''}
+      ${r.place || r.due || r.cost_cents != null ? `<div class="rp-s">${[r.place && 'Bei ' + esc(r.place), open && r.due && `<span class="${r.due < today ? 'rp-late' : ''}">zurück erwartet ${dd(r.due)}</span>`, r.cost_cents != null && 'Kosten ' + eur(r.cost_cents)].filter(Boolean).join(' · ')}</div>` : ''}
+      ${open ? '' : `<div class="rp-s" style="margin-top:4px"><span class="badge ${r.status === 'done' ? 'badge-success' : 'badge-subtle'}">${r.status === 'done' ? 'Repariert' : 'Ausgemustert'}</span> ${dd(r.closed_at)}${r.closed_name ? ' von ' + esc(r.closed_name) : ''}${r.result_note ? ' · ' + esc(r.result_note) : ''}</div>`}
+      ${r.photos.length ? `<div class="rp-ph">${r.photos.map(p => `<a href="${esc(p)}" target="_blank" rel="noopener"><img src="${esc(p)}?w=240" alt="Foto vom Schaden" loading="lazy"></a>`).join('')}</div>` : ''}
+      ${open && may ? `<div class="rp-b">${r.status === 'open' ? `<button class="btn btn-primary btn-sm" onclick="edit('${r.id}', true)">In Reparatur geben</button>` : ''}<button class="btn ${r.status === 'open' ? 'btn-secondary' : 'btn-primary'} btn-sm" onclick="finish('${r.id}', false)">Repariert</button><button class="btn btn-secondary btn-sm" onclick="finish('${r.id}', true)">Ausmustern</button><button class="btn btn-ghost btn-sm" onclick="edit('${r.id}')">Bearbeiten</button></div>` : ''}
+    </div></div>`;
+  }
+  function render() {
+    $('seg').innerHTML = Object.keys(LISTS).map(k => `<button type="button" role="tab" aria-selected="${k === tab}" class="segmented-item ${k === tab ? 'active' : ''}" onclick="tab='${k}';render()">${LISTS[k][0]} ${LISTS[k][1]().length || ''}</button>`).join('');
+    const L = LISTS[tab][1](), any = byId((D.open[0] || D.closed[0] || {}).id);
+    $('only').innerHTML = item ? `<div class="notice" style="margin-bottom:12px">Nur ${esc(any ? any.name : 'dieser Artikel')}. <a class="link" href="/repairs.html">Alle anzeigen</a></div>` : '';
+    const cost = tab === 'closed' ? L.reduce((n, r) => n + (r.cost_cents || 0), 0) : 0;
+    $('view').innerHTML = L.length ? L.map(row).join('') + (cost ? `<div class="rp-s" style="margin-top:12px">Kosten zusammen: <b>${eur(cost)}</b></div>` : '') : `<p class="muted" style="margin:0">${tab === 'open' ? 'Nichts gemeldet. Einen Schaden meldest du im Scanner oder auf der Artikelseite über „Defekt melden“.' : tab === 'repair' ? 'Gerade ist nichts in Reparatur.' : 'Noch nichts abgeschlossen.'}</p>`;
+  }
+  const costVal = r => r.cost_cents != null ? (r.cost_cents / 100).toFixed(2).replace('.', ',') : '';
+  function edit(id, give) {
+    const r = byId(id), { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${give ? 'In Reparatur geben' : 'Bearbeiten'}: ${esc(r.name)}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form"><div class="form-group"><label class="form-label" for="e-p">Wer repariert?</label><input class="form-input" id="e-p" maxlength="120" placeholder="z. B. selbst, Thomann, Werkstatt" value="${esc(r.place || '')}"></div>
+        <div class="rp-2"><div class="form-group"><label class="form-label" for="e-d">Zurück erwartet</label><input class="form-input" id="e-d" type="date" value="${esc(r.due || '')}"></div><div class="form-group"><label class="form-label" for="e-c">Kosten (€)</label><input class="form-input" id="e-c" inputmode="decimal" value="${costVal(r)}"></div></div>
+        <div class="form-group"><label class="form-label" for="e-t">Was ist kaputt?</label><textarea class="form-input" id="e-t" rows="3" maxlength="1000">${esc(r.text || '')}</textarea></div>
+        <div class="form-group"><label class="form-label" for="e-f">Fotos hinzufügen</label><input class="form-input" type="file" id="e-f" accept="image/*" multiple></div>
+        ${!give && r.status === 'repair' ? '<label class="check-row" style="font-size:14px"><input type="checkbox" id="e-b"> Doch noch nicht in Reparatur</label>' : ''}
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn btn-primary" type="submit">${give ? 'In Reparatur geben' : 'Speichern'}</button></div></form>`);
+    m.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); const v = i => m.querySelector(i).value, back = m.querySelector('#e-b'); try {
+      await api.put('/api/repairs/' + id, { place: v('#e-p'), due: v('#e-d'), cost: v('#e-c'), text: v('#e-t'), ...(give ? { status: 'repair' } : back && back.checked ? { status: 'open' } : {}) });
+      const bad = await uploadRepairPhotos(id, m.querySelector('#e-f').files); close(); if (bad) showToast(bad, 'error'); else showToast('Gespeichert', 'success'); if (give) tab = 'repair'; load();
+    } catch (x) { showToast(x.message, 'error'); } });
+  }
+  function finish(id, scrap) {
+    const r = byId(id), { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${scrap ? 'Ausmustern' : 'Repariert'}: ${esc(r.name)}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <form class="modal-form"><div class="form-hint" style="margin-bottom:12px">${scrap ? (r.bulk ? 'Die Stückzahl wird aus dem Bestand genommen.' : 'Der Artikel kommt in den Papierkorb und lässt sich dort 30 Tage lang wiederherstellen.') : 'Danach ist der Artikel wieder ohne Warnung buchbar.'}</div>
+        ${r.bulk && r.qty > 1 ? `<div class="form-group"><label class="form-label" for="f-q">Wie viele von ${r.qty}?</label><input class="form-input" id="f-q" type="number" inputmode="numeric" min="1" max="${r.qty}" value="${r.qty}"></div>` : ''}
+        ${!scrap && !r.bulk ? '<div class="form-group"><label class="form-label" for="f-z">Zustand jetzt</label><select class="form-select" id="f-z"><option value="gut">Gut</option><option value="okay">Okay</option><option value="neu">Neu</option></select></div>' : ''}
+        <div class="form-group"><label class="form-label" for="f-c">Kosten (€, optional)</label><input class="form-input" id="f-c" inputmode="decimal" value="${costVal(r)}"></div>
+        <div class="form-group"><label class="form-label" for="f-n">${scrap ? 'Grund (optional)' : 'Was wurde gemacht? (optional)'}</label><input class="form-input" id="f-n" maxlength="300"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button class="btn ${scrap ? 'btn-danger' : 'btn-success'}" type="submit">${scrap ? 'Ausmustern' : 'Repariert'}</button></div></form>`);
+    m.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); const v = i => (m.querySelector(i) || {}).value; try {
+      await api.post(`/api/repairs/${id}/close`, { result: scrap ? 'scrap' : 'fixed', qty: v('#f-q'), condition: v('#f-z'), cost: v('#f-c'), note: v('#f-n') }); close(); showToast(scrap ? 'Ausgemustert' : 'Wieder einsatzbereit', 'success'); load();
+    } catch (x) { showToast(x.message, 'error'); } });
+  }
+  load(true);
+</script>
+</body>
+</html>

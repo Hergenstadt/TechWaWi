@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Statistik – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:1320px">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Statistik</h1>
+        <p class="page-subtitle">Umsatz, offene Posten und was sich bei eurem Equipment lohnt</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="segmented" id="view-seg" role="group" aria-label="Ansicht"><button type="button" class="segmented-item active" data-v="rev">Umsatz</button><button type="button" class="segmented-item" data-v="stock">Bestand &amp; Auslastung</button></div>
+        <select class="filter-select" id="year" aria-label="Jahr"></select>
+      </div>
+    </div>
+    <div id="content"><div class="loading-overlay"><div class="loading-spinner"></div> Statistik wird berechnet …</div></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script src="/js/stat-reports.js"></script>
+<script>
+  initSidebar('billing-stats');
+  const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const MONTHS_LONG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  let s = null, showTable = false;
+
+  async function load(year) {
+    try {
+      s = await api.get('/api/billing/stats' + (year ? `?year=${year}` : ''));
+      const sel = document.getElementById('year');
+      sel.innerHTML = s.years.map(y => `<option ${y === s.year ? 'selected' : ''}>${y}</option>`).join('');
+      render();
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  document.getElementById('year').addEventListener('change', (e) => load(e.target.value));
+  // Ansicht: Umsatz (bisher) oder interne Reports zu Bestand und Auslastung, ohne eigenen Tab
+  function setView(v) {
+    document.querySelectorAll('#view-seg button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+    document.getElementById('year').style.visibility = v === 'rev' ? '' : 'hidden';
+    try { sessionStorage.setItem('wawi_stat_view', v); } catch (e) {}
+    if (v === 'stock') StatReports.show(document.getElementById('content')); else load(document.getElementById('year').value || undefined);
+  }
+  document.getElementById('view-seg').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) setView(b.dataset.v); });
+  (function () { let v = 'rev'; try { v = location.hash === '#bestand' ? 'stock' : (sessionStorage.getItem('wawi_stat_view') || 'rev'); } catch (e) {} if (v === 'stock') { setTimeout(() => setView('stock'), 0); } })();
+
+  function delta(cur, prev) {
+    if (!prev) return '';
+    const p = (cur - prev) / Math.abs(prev) * 100;
+    const r = Math.round(p);
+    return `<span class="${r >= 0 ? 'up' : 'down'}">${r >= 0 ? '+' : '−'}${Math.abs(r)} %</span>`;
+  }
+
+  function render() {
+    const t = s.totals;
+    const isCurrent = s.year === s.today.slice(0, 4);
+    const el = document.getElementById('content');
+    const sb = s.small_business;
+    el.innerHTML = `
+      <section class="card" style="margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between">
+          <div>
+            <div class="kpi-label">Umsatz netto ${esc(s.year)}${isCurrent ? ' bis heute' : ''}</div>
+            <div class="hero-figure" style="margin-top:8px">${Billing.money(t.net_cents)}</div>
+            <div class="kpi-sub" style="margin-top:8px">${t.ytd_prev_net_cents ? `${delta(t.net_cents, t.ytd_prev_net_cents)} gegenüber ${isCurrent ? 'dem gleichen Zeitraum ' : ''}${Number(s.year) - 1} (${Billing.money(t.ytd_prev_net_cents)})` : 'Kein Vergleich mit dem Vorjahr möglich'}</div>
+          </div>
+          <div class="legend-inline">
+            <span><span class="sw" style="background:var(--accent)"></span>Netto-Umsatz ${esc(s.year)}</span>
+            <span><span class="sw-line"></span>${Number(s.year) - 1}</span>
+            <button class="btn btn-ghost btn-sm table-toggle" onclick="showTable=!showTable;renderChart()" id="tt-btn">${showTable ? 'Diagramm' : 'Tabelle'}</button>
+          </div>
+        </div>
+        <div class="chart" id="chart" style="margin-top:18px"></div>
+      </section>
+
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">Rechnungen ${esc(s.year)}</div><div class="kpi-value">${t.invoice_count}</div><div class="kpi-sub">${t.invoice_count ? `Ø ${Billing.money(Math.round(t.net_cents / t.invoice_count))} netto` : '&nbsp;'}</div></div>
+        <div class="kpi"><div class="kpi-label">Offen (alle Jahre)</div><div class="kpi-value">${Billing.money(t.open_cents)}</div><div class="kpi-sub">${s.open.length} ${s.open.length === 1 ? 'Rechnung' : 'Rechnungen'}</div></div>
+        <div class="kpi"><div class="kpi-label">Davon überfällig</div><div class="kpi-value" style="color:${t.overdue_cents ? 'var(--red-text)' : 'inherit'}">${Billing.money(t.overdue_cents)}</div><div class="kpi-sub">${t.overdue_cents ? 'Zahlungserinnerung prüfen' : 'nichts überfällig'}</div></div>
+        <div class="kpi"><div class="kpi-label">Angebote ${esc(s.year)}</div><div class="kpi-value">${s.offers.total}</div><div class="kpi-sub">${s.offers.total ? `${Math.round(s.offers.accepted / s.offers.total * 100)} % angenommen · ${s.offers.open} offen` : '&nbsp;'}</div></div>
+      </div>
+
+      <div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px">
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="clock"></i> Offene Posten</h2><a class="link" style="font-size:13px" href="/documents.html?type=invoice&state=unpaid">Alle</a></div>
+          ${t.open_cents ? agingHtml() : '<div class="empty-inline">Alle Rechnungen sind bezahlt.</div>'}
+          ${s.open.length ? `<div class="list-group flush" style="margin-top:14px">${s.open.slice(0, 8).map(o => `
+            <a class="list-row" href="/document.html?id=${esc(o.id)}">
+              <span class="list-row-main"><span class="list-row-title">${esc(o.number)} · ${esc(o.customer_name)}</span>
+              <span class="list-row-sub">${o.overdue_days ? `<span style="color:var(--red-text)">${o.overdue_days} ${o.overdue_days === 1 ? 'Tag' : 'Tage'} überfällig</span>` : `fällig ${Billing.dateDE(o.due_date)}`}</span></span>
+              <span style="font-weight:600;font-variant-numeric:tabular-nums">${Billing.money(o.open_cents)}</span>
+            </a>`).join('')}</div>` : ''}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="users"></i> Top-Kunden ${esc(s.year)}</h2></div>
+          ${rankList(s.topCustomers.map(c => ({ name: c.name, val: c.net_cents, sub: `${c.count} ${c.count === 1 ? 'Rechnung' : 'Rechnungen'}`, href: `/customer.html?id=${encodeURIComponent(c.customer_id)}` })), Billing.money)}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="tag"></i> Umsatzstärkstes Equipment</h2></div>
+          ${rankList(s.topItems.map(i => ({ name: i.title, val: i.net_cents_year, sub: `${i.rentals_year}× vermietet`, href: i.kind === 'item' ? `/item-detail.html?id=${encodeURIComponent(i.ref_id)}` : `/case-detail.html?id=${encodeURIComponent(i.ref_id)}` })), Billing.money)}
+          ${s.neverRented ? `<div class="form-hint" style="margin-top:14px">${s.neverRented} ${s.neverRented === 1 ? 'Artikel mit Preis wurde' : 'Artikel mit Preis wurden'} ${esc(s.year)} noch nie berechnet.</div>` : ''}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="calendar"></i> Auslastung ${esc(s.year)}</h2></div>
+          <p class="form-hint" style="margin-bottom:12px">Berechnete Miettage im Verhältnis zu den Tagen des Jahres${isCurrent ? ' bis heute' : ''}.</p>
+          ${rankList(s.topUtilization.map(i => ({ name: i.title, val: i.utilization, sub: `${Billing.num(i.days_year)} Tage` })), v => `${Math.round(v * 100)} %`, 1)}
+        </section>
+
+        <section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="check"></i> Hat sich bezahlt gemacht</h2></div>
+          <p class="form-hint" style="margin-bottom:12px">Gesamter Mietumsatz im Verhältnis zum Wiederbeschaffungswert (in der Preisliste pflegen).</p>
+          ${s.amortization.length ? `<div class="rank-list">${s.amortization.map(i => `
+            <div class="rank-row">
+              <span class="rank-name">${esc(i.title)}</span>
+              <span class="rank-val">${Math.round(i.amortization * 100)} %</span>
+              <div class="meter ${i.amortization >= 1 ? '' : ''}"><span style="width:${Math.min(100, i.amortization * 100)}%"></span></div>
+              <span class="muted" style="font-size:12px;grid-column:1/-1">${Billing.money(i.net_cents_total)} von ${Billing.money(i.replacement_cents)}${i.amortization >= 1 ? ' · amortisiert ✓' : ''}</span>
+            </div>`).join('')}</div>` : '<div class="empty-inline">Noch keine Daten – trage in der Preisliste Wiederbeschaffungswerte ein.</div>'}
+        </section>
+
+        ${sb ? `<section class="card">
+          <div class="card-header"><h2 class="card-title"><i data-icon="info"></i> Kleinunternehmergrenze</h2></div>
+          ${sbMeter('Umsatz ' + sb.year + ' (brutto)', sb.current_cents, sb.limit_current_cents, 'Grenze 100.000 € – bei Überschreiten entfällt § 19 sofort')}
+          <div style="height:14px"></div>
+          ${sbMeter('Vorjahr ' + (Number(sb.year) - 1), sb.previous_cents, sb.limit_previous_cents, 'Grenze 25.000 € im Vorjahr')}
+          <p class="form-hint" style="margin-top:12px">Nur Umsätze aus TechWaWi. Wenn ihr woanders weitere Umsätze habt, zählen die mit. Im Zweifel Steuerberater fragen.</p>
+        </section>` : ''}
+      </div>`;
+    renderChart();
+  }
+
+  function agingHtml() {
+    const a = s.aging, total = a.current + a.d1_30 + a.d31_60 + a.d60plus;
+    const segs = [
+      ['Noch nicht fällig', a.current, 'var(--accent)'],
+      ['1–30 Tage überfällig', a.d1_30, 'var(--orange)'],
+      ['31–60 Tage', a.d31_60, 'var(--red)', 0.65],
+      ['über 60 Tage', a.d60plus, 'var(--red)']
+    ];
+    return `<div class="stack-meter" role="img" aria-label="Offene Posten nach Alter">${segs.filter(x => x[1]).map(([l, v, c, o]) => `<span title="${esc(l)}: ${Billing.money(v)}" style="width:${v / total * 100}%;background:${c};${o ? `opacity:${o}` : ''}"></span>`).join('')}</div>
+      <div class="legend-inline" style="margin-top:10px;gap:10px 18px">${segs.filter(x => x[1]).map(([l, v, c, o]) => `<span><span class="sw" style="background:${c};${o ? `opacity:${o}` : ''}"></span>${esc(l)} <strong style="color:var(--text)">${Billing.money(v)}</strong></span>`).join('')}</div>`;
+  }
+
+  function rankList(rows, fmt, max) {
+    if (!rows.length) return '<div class="empty-inline">Noch keine Daten in diesem Jahr.</div>';
+    const top = max || Math.max(...rows.map(r => r.val), 1);
+    return `<div class="rank-list">${rows.map(r => `
+      <div class="rank-row">
+        <span class="rank-name">${r.href ? `<a class="link" href="${esc(r.href)}">${esc(r.name)}</a>` : esc(r.name)}${r.sub ? ` <span class="muted" style="font-size:12px">· ${esc(r.sub)}</span>` : ''}</span>
+        <span class="rank-val">${fmt(r.val)}</span>
+        <div class="meter"><span style="width:${Math.max(1, r.val / top * 100)}%"></span></div>
+      </div>`).join('')}</div>`;
+  }
+
+  function sbMeter(label, cur, limit, hint) {
+    const p = cur / limit;
+    return `<div class="rank-row"><span class="rank-name">${esc(label)}</span><span class="rank-val">${Billing.money(cur)}</span>
+      <div class="meter ${p >= 1 ? 'danger' : p >= 0.8 ? 'warn' : ''}"><span style="width:${Math.min(100, p * 100)}%"></span></div>
+      <span class="muted" style="font-size:12px;grid-column:1/-1">${Math.round(p * 100)} % · ${esc(hint)}</span></div>`;
+  }
+
+  // ─── Monatsdiagramm (Balken = aktuelles Jahr, Strich = Vorjahr) ─────────
+  function niceMax(v) {
+    if (v <= 0) return 10000;
+    const e = Math.pow(10, Math.floor(Math.log10(v)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * e >= v) return m * e;
+    return 10 * e;
+  }
+
+  function renderChart() {
+    const el = document.getElementById('chart');
+    if (!el) return;
+    const btn = document.getElementById('tt-btn'); if (btn) btn.textContent = showTable ? 'Diagramm' : 'Tabelle';
+    const m = s.monthly;
+    if (showTable) {
+      el.innerHTML = `<div class="table-wrapper"><table class="doc-table"><thead><tr><th>Monat</th><th class="num">Netto ${esc(s.year)}</th><th class="num">Netto ${Number(s.year) - 1}</th><th class="num">Rechnungen</th></tr></thead>
+        <tbody>${m.map((r, i) => `<tr style="cursor:default"><td>${MONTHS_LONG[i]}</td><td class="num money">${Billing.money(r.net_cents)}</td><td class="num money muted">${Billing.money(r.prev_net_cents)}</td><td class="num">${r.count}</td></tr>`).join('')}
+        <tr style="cursor:default;font-weight:650"><td>Summe</td><td class="num money">${Billing.money(m.reduce((a, r) => a + r.net_cents, 0))}</td><td class="num money">${Billing.money(m.reduce((a, r) => a + r.prev_net_cents, 0))}</td><td class="num">${m.reduce((a, r) => a + r.count, 0)}</td></tr></tbody></table></div>`;
+      return;
+    }
+    const W = Math.max(300, el.clientWidth), H = W < 520 ? 200 : 240;
+    const pad = { l: 56, r: 8, t: 10, b: 24 };
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const max = niceMax(Math.max(...m.map(r => Math.max(r.net_cents, r.prev_net_cents, 0))));
+    const y = v => pad.t + ih - (Math.max(0, v) / max) * ih;
+    const step = iw / 12, bw = Math.min(36, step * 0.56);
+    const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => f * max);
+    const nowMonth = s.year === s.today.slice(0, 4) ? Number(s.today.slice(5, 7)) : 13;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Netto-Umsatz pro Monat ${esc(s.year)} mit Vorjahresvergleich">`;
+    svg += `<g class="grid">${ticks.map(v => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Math.round(y(v)) + 0.5}" y2="${Math.round(y(v)) + 0.5}" />`).join('')}</g>`;
+    svg += `<g class="axis">${ticks.map(v => `<text x="${pad.l - 8}" y="${y(v) + 4}" text-anchor="end">${esc(Billing.compactMoney(v).replace(',00 €', ' €'))}</text>`).join('')}`;
+    svg += m.map((r, i) => (W < 520 && i % 2) ? '' : `<text x="${pad.l + step * i + step / 2}" y="${H - 6}" text-anchor="middle">${MONTHS[i]}</text>`).join('') + '</g>';
+    m.forEach((r, i) => {
+      const cx = pad.l + step * i + step / 2, x = cx - bw / 2;
+      const top = y(r.net_cents), h = pad.t + ih - top;
+      const rad = Math.min(4, h, bw / 2);
+      const future = i + 1 > nowMonth;
+      svg += `<rect class="hit" data-i="${i}" x="${pad.l + step * i}" y="${pad.t}" width="${step}" height="${ih}" />`;
+      if (h > 0.5) svg += `<path class="bar${future ? ' dim' : ''}" data-bar="${i}" pointer-events="none" d="M${x},${pad.t + ih} V${top + rad} Q${x},${top} ${x + rad},${top} H${x + bw - rad} Q${x + bw},${top} ${x + bw},${top + rad} V${pad.t + ih} Z" />`;
+      if (r.prev_net_cents > 0) { const py = Math.round(y(r.prev_net_cents)) + 0.5; svg += `<line class="ref" x1="${x - 3}" x2="${x + bw + 3}" y1="${py}" y2="${py}" pointer-events="none" />`; }
+    });
+    svg += '</svg><div class="chart-tooltip" id="tip"></div>';
+    el.innerHTML = svg;
+    const tip = document.getElementById('tip');
+    el.querySelectorAll('.hit').forEach(h => {
+      const i = Number(h.dataset.i), r = m[i];
+      const show = () => {
+        el.querySelectorAll('.bar').forEach(b => b.classList.toggle('hover', b.dataset.bar === String(i)));
+        tip.innerHTML = `<div class="tt-title">${MONTHS_LONG[i]} ${esc(s.year)}</div>
+          <div class="tt-row"><span>Netto</span><span>${Billing.money(r.net_cents)}</span></div>
+          <div class="tt-row"><span class="muted">${Number(s.year) - 1}</span><span>${Billing.money(r.prev_net_cents)}</span></div>
+          <div class="tt-row"><span class="muted">Rechnungen</span><span>${r.count}</span></div>`;
+        const cx = pad.l + step * i + step / 2;
+        tip.style.left = Math.min(W - 160, Math.max(0, cx - 75)) + 'px';
+        tip.style.top = Math.max(0, y(Math.max(r.net_cents, r.prev_net_cents)) - 92) + 'px';
+        tip.classList.add('show');
+      };
+      h.addEventListener('mouseenter', show);
+      h.addEventListener('click', show);
+      h.addEventListener('mouseleave', () => { tip.classList.remove('show'); el.querySelectorAll('.bar.hover').forEach(b => b.classList.remove('hover')); });
+    });
+  }
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderChart, 120); });
+
+  (async () => { if (await Billing.ensureAccess()) load(); })();
+</script>
+</body>
+</html>

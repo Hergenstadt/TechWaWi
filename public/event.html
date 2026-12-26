@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Personen, Schichten &amp; Zutritt – TechWaWi</title>
+  <meta name="description" content="Personen, Schichten, Zutritt und Badges für Projekte." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main-content fade-in">
+    <div class="breadcrumb">
+      <a href="/projects.html" id="bc-back" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/projects.html" data-up>Projekte</a>
+      <span class="breadcrumb-sep">›</span>
+      <a href="/projects.html" id="bc-proj" data-up>Projekt</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-cur">Personen, Schichten &amp; Zutritt</span>
+    </div>
+    <div class="topbar"><div><h1 class="page-title" id="ttl">Personen, Schichten &amp; Zutritt</h1></div></div>
+    <div id="root"><div class="loading-overlay"><div class="loading-spinner"></div></div></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/event-badge.js"></script>
+<script src="/js/shiftplan.js"></script>
+<script src="/js/modules-ui.js"></script>
+<style>
+  .ev-h { margin:22px 0 10px; font-size:17px; } .ev-h:first-child { margin-top:0; }
+  .ev-tabs { display:flex; gap:4px; background:var(--fill); padding:3px; border-radius:10px; margin-bottom:16px; overflow-x:auto; }
+  .ev-tabs button { border:0; background:transparent; color:var(--text-muted); font:inherit; font-size:14px; padding:7px 14px; border-radius:8px; cursor:pointer; white-space:nowrap; }
+  .ev-tabs button.on { background:var(--surface); color:var(--text); box-shadow:0 1px 2px rgba(0,0,0,.15); font-weight:600; }
+  .ev-tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  .ev-row { display:flex; align-items:center; gap:10px; padding:9px 4px; border-bottom:1px solid var(--border); }
+  .ev-row:last-child { border-bottom:0; }
+  /* Personen am Handy: Name in voller Breite, Status und Knöpfe darunter (seit 3.411.32) */
+  @media (max-width:640px) { .ev-row.p { flex-wrap:wrap; gap:8px; padding:12px 4px; } .ev-row.p .p-name { flex:1 1 calc(100% - 92px) !important; } .ev-row.p .p-acts { flex:1 1 100%; justify-content:flex-start; padding-left:26px; gap:4px 6px; } .ev-row.p .st-approved { display:none; } .ev-tools .f { flex:1 1 calc(50% - 6px); padding-right:8px; min-width:0; width:auto !important; } .ev-tools #f-q { flex:1 1 100%; } }
+  .p-acts { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .ev-av { width:36px; height:36px; border-radius:50%; background:var(--fill); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex:none; overflow:hidden; color:var(--text-muted); }
+  .ev-av img { width:100%; height:100%; object-fit:cover; }
+  .ev-sug { position:absolute; left:0; right:0; top:100%; z-index:5; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:8px; box-shadow:0 8px 24px rgba(0,0,0,.25); margin-top:4px; }
+  .ev-sug button { display:flex; flex-direction:column; align-items:flex-start; width:100%; border:0; background:transparent; color:inherit; font:inherit; padding:7px 8px; border-radius:8px; cursor:pointer; text-align:left; } .ev-sug button:hover { background:var(--fill); } .ev-sug button span { font-size:12px; color:var(--text-muted); }
+  .ev-chip { display:inline-flex; align-items:center; gap:5px; font-size:12px; padding:2px 8px; border-radius:99px; background:var(--fill); }
+  .ev-dot { width:9px; height:9px; border-radius:50%; flex:none; }
+  .ev-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .ev-ed { display:grid; grid-template-columns:minmax(260px,330px) 1fr; gap:20px; align-items:start; }
+  .ev-ed .fld { margin-bottom:10px; } .ev-ed label.l { display:block; font-size:12px; color:var(--text-muted); margin-bottom:3px; }
+  .ev-ed .two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .ev-prev { background:repeating-conic-gradient(color-mix(in srgb, var(--fill) 55%, transparent) 0 25%, transparent 0 50%) 0 0/16px 16px; border-radius:12px; padding:20px; display:flex; flex-direction:column; align-items:center; gap:14px; overflow:auto; position:sticky; top:12px; }
+  .ev-prev > * { flex:none; } .ev-prev > .form-hint { margin-top:10px; text-align:center; }
+  .ev-res { border-radius:14px; padding:18px; text-align:center; margin:12px 0; }
+  .ev-res.ok { background:var(--green-soft); color:var(--green-text); } .ev-res.no { background:var(--red-soft, #fde8e8); color:var(--red-text); }
+  .ev-res h2 { margin:6px 0 2px; font-size:24px; } .ev-res .av { width:84px; height:84px; border-radius:50%; object-fit:cover; margin:0 auto; background:var(--fill); }
+  @media (max-width:800px) { .ev-ed { grid-template-columns:1fr; } .ev-prev { position:static; } }
+  .sf-when { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr); gap:8px; } @media (max-width:600px) { .sf-when { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } .sf-when > :first-child { grid-column:1 / -1; } }
+</style>
+<script>
+  (function(){ const st = document.createElement('style'); st.textContent = EvBadge.CSS; document.head.appendChild(st); })();
+  initSidebar('projects');
+  const bcSet = (id, name) => { const u = '/project-detail.html?id=' + encodeURIComponent(id); document.getElementById('bc-back').href = u; const a = document.getElementById('bc-proj'); a.href = u; if (name) a.textContent = name; };
+  const pid = new URLSearchParams(location.search).get('id');
+  const MKEY = 'event';
+  let TAB = 'tab', D = null, tab = (new URLSearchParams(location.search).get('tab') || 'x'), MI = { registry: [], booked: [] }, sel = new Set(), flt = { q: '', g: '', s: '' };
+  bcSet(pid || '');
+  const $ = id => document.getElementById(id);
+  const initials = n => String(n || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  const av = p => `<span class="ev-av">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc(initials(p.name))}</span>`;
+  const STAT = { pending: ['Wartet auf Freigabe', 'badge-warning'], approved: ['Freigegeben', 'badge-success'], rejected: ['Abgelehnt', 'badge-subtle'] };
+  const tplOf = p => { const g = D.groups.find(x => x.id === p.group_id), t = g && g.tpl ? g.tpl : D.template; return { ...t, eventName: t.eventName || D.project.name }; };
+  const zonesOf = p => { const g = D.groups.find(x => x.id === p.group_id); return g ? D.zones.filter(z => g.zones.includes(z.id)) : []; };
+
+  // Tage des Projekts als Auswahl (leer = alle Tage)
+  const dshort = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+  const eventDays = () => { const a = D.project.start_date, b = D.project.end_date || a; if (!a) return []; const out = []; let d = new Date(a + 'T12:00:00Z'); const e = new Date(b + 'T12:00:00Z'); while (d <= e && out.length < 31) { out.push(d.toISOString().slice(0, 10)); d = new Date(d.getTime() + 864e5); } return out; };
+  const dayBoxes = (id, sel) => { const L = eventDays(); if (L.length < 2) return ''; const S = String(sel || '').split(',');
+    return `<div id="${id}" style="display:flex;gap:6px;flex-wrap:wrap">${L.map(d => `<label class="ev-chip" style="cursor:pointer"><input type="checkbox" value="${d}" ${S.includes(d) ? 'checked' : ''}> ${esc(dshort(d))}</label>`).join('')}</div><div class="form-hint" style="margin-top:4px">Nichts angekreuzt = an allen Tagen.</div>`; };
+  const getDays = (m, id) => [...m.querySelectorAll('#' + id + ' input:checked')].map(x => x.value);
+  const daysTxt = v => v ? String(v).split(',').map(dshort).join(', ') : '';
+  const dl = path => downloadIcs(path);
+
+  // Abwesenheiten je Person (event_persons.id → [{from,to,kind}])
+  let AB = {};
+  const absent = (id, day) => day && (AB[id] || []).find(a => a.from <= day && day <= a.to);
+  async function load() {
+    try {
+      [D, MI] = await Promise.all([api.get('/api/ev/' + encodeURIComponent(pid)), api.get(`/api/projects/${encodeURIComponent(pid)}/modules`)]);
+      AB = (await api.get('/api/absences/project/' + encodeURIComponent(pid)).catch(() => ({ byPerson: {} }))).byPerson || {};
+      bcSet(pid, D.project.name);
+      render();
+    } catch (e) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; }
+  }
+  const hm = k => MI.booked.includes(k);
+  function render() {
+    document.title = $('ttl').textContent + ' – TechWaWi'; $('bc-cur').textContent = $('ttl').textContent;
+    if (!D.enabled || !hm(MKEY)) {
+      const m = MI.registry.find(x => x.key === MKEY) || { name: $('ttl').textContent, tagline: '' };
+      $('root').innerHTML = `<div class="card" style="max-width:640px"><div class="section-title">${esc(m.name)}</div><p style="color:var(--text-muted);font-size:14px">${esc(m.tagline)} Das Modul ist für dieses Projekt noch nicht hinzugefügt.</p><button style="margin-top:14px" class="btn btn-primary" onclick="addModule()">Modul hinzufügen</button></div>`;
+      return;
+    }
+    const pend = D.persons.filter(p => p.status === 'pending').length;
+    const T = [['persons', 'Personen' + (pend ? ` (${pend} neu)` : '')], ['groups', 'Gruppen'], ['shifts', 'Schichten'], ['zones', 'Zonen'], ['badges', 'Badges'], ['check', 'Kontrolle'], ['loans', 'Ausgabe']];
+    if (!T.some(t => t[0] === tab)) tab = T[0][0];
+    $('root').innerHTML = `<div class="ev-tabs">${T.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" onclick="setTab('${k}')">${esc(t)}</button>`).join('')}</div><div id="tab"></div>`;
+    { const on = document.querySelector('.ev-tabs .on'), bar = on && on.parentElement; if (bar) bar.scrollLeft = on.offsetLeft - bar.offsetLeft - 40; } // gewählter Reiter immer sichtbar
+    ({ persons: tPersons, groups: tGroups, zones: tZones, badges: tBadges, shifts: tShifts, check: tCheck, loans: tLoans }[tab] || tPersons)();
+  }
+  async function addModule() { try { await api.post(`/api/projects/${encodeURIComponent(pid)}/modules`, { module: MKEY }); load(); } catch (e) { showToast(e.message, 'error'); } }
+  function setTab(t) { if (tab === 'check' || tab === 'loans') { stopCam(); clearInterval(offTimer); }  tab = t; try { localStorage.setItem('ev_tab', t); } catch (e) {} render(); }
+  const act = async (fn, ok) => { try { await fn(); if (ok) showToast(ok, 'success'); await load(); } catch (e) { showToast(e.message, 'error'); } };
+
+  // ── Personen ──
+  function filtered() {
+    const q = flt.q.toLowerCase();
+    return D.persons.filter(p => (!flt.g || (flt.g === '-' ? !p.group_id : p.group_id === flt.g)) && (!flt.s || p.status === flt.s) && (!q || [p.name, p.company, p.role, p.group_name].join(' ').toLowerCase().includes(q)));
+  }
+  function tPersons() {
+    const pend = D.persons.filter(p => p.status === 'pending');
+    $('tab').innerHTML = `
+      ${pend.length ? `<div class="notice notice-warning" style="margin-bottom:12px"><div class="notice-title">${pend.length} Anmeldung${pend.length === 1 ? '' : 'en'} warten auf Freigabe</div><div class="notice-text"><button class="btn btn-secondary btn-sm" onclick="approveAll()">Alle freigeben</button></div></div>` : ''}
+      <div class="card">
+        <div class="ev-tools">
+          ${!D.persons.length ? '' : `<input class="form-input f" id="f-q" placeholder="Suchen …" value="${esc(flt.q)}" style="width:180px" oninput="flt.q=this.value;list()">
+          <select class="form-select f" aria-label="Gruppe" style="width:auto" onchange="flt.g=this.value;list()"><option value="">Alle Gruppen</option>${D.groups.map(g => `<option value="${g.id}" ${flt.g === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}<option value="-" ${flt.g === '-' ? 'selected' : ''}>ohne Gruppe</option></select>
+          <select class="form-select f" aria-label="Status" style="width:auto" onchange="flt.s=this.value;list()"><option value="">Alle Status</option>${Object.entries(STAT).map(([k, v]) => `<option value="${k}" ${flt.s === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>`}
+          <span style="flex:1"></span>
+          ${USERS.some(u => !inTeam(u)) ? '<button class="btn btn-secondary btn-sm" onclick="teamForm()">Team eintragen</button>' : ''}
+          <button class="btn btn-secondary btn-sm" onclick="importCsv()">Import</button>
+          ${D.persons.length ? `<button class="btn btn-secondary btn-sm" onclick="dl('/api/ev/'+pid+'/export/persons')" title="Liste als CSV (Excel)">Export</button>` : ''}
+          ${D.persons.length && hm('event_badges') ? '<button class="btn btn-secondary btn-sm" onclick="printDlg()"><i data-icon="printer"></i> Badges drucken</button>' : ''}
+          <button class="btn btn-primary btn-sm" onclick="personForm()"><i data-icon="plus"></i> Person</button>
+        </div>
+        <div id="plist"></div>
+      </div>`;
+    list();
+  }
+  function list() {
+    const L = filtered();
+    $('plist').innerHTML = L.length ? `<label class="check-row" style="padding:4px;font-size:13px;color:var(--text-muted)"><input type="checkbox" onchange="selAll(this.checked)"> Alle sichtbaren auswählen (${L.length}${D.persons.length !== L.length ? ' von ' + D.persons.length : ''})</label>` + L.map(p => `
+      <div class="ev-row p">
+        <input type="checkbox" aria-label="${esc(p.name)} auswählen" ${sel.has(p.id) ? 'checked' : ''} onchange="sel[this.checked?'add':'delete']('${p.id}')">
+        ${av(p)}
+        <div class="p-name" style="flex:1;min-width:0;overflow-wrap:anywhere"><div style="font-weight:600">${esc(p.name)}${p.days ? ` <span class="ev-chip" title="Nur an diesen Tagen gültig">${esc(daysTxt(p.days))}</span>` : ''}${p.source === 'self' ? ' <span class="ev-chip" title="Hat sich selbst angemeldet">selbst angemeldet</span>' : ''}</div>
+          <div class="form-hint" style="margin:0">${esc([p.role, p.company].filter(Boolean).join(' · '))}</div></div>
+        <div class="p-acts">${p.group_name ? `<span class="ev-chip"><i class="ev-dot" style="background:${esc(p.group_color || '#999')}"></i>${esc(p.group_name)}</span>` : ''}
+        ${p.status === 'approved' && p.presence === 'in' ? '<span class="badge badge-success">vor Ort</span>' : `<span class="badge ${STAT[p.status][1]} st-${p.status}">${STAT[p.status][0]}</span>`}
+        ${p.status === 'pending' ? `<button class="btn btn-primary btn-sm" onclick="setSt('${p.id}','approved')">Freigeben</button><button class="btn btn-ghost btn-sm" onclick="setSt('${p.id}','rejected')">Ablehnen</button>` : ''}
+        ${p.token && p.status === 'approved' ? `<button class="btn btn-ghost btn-sm" title="Persönliche Seite mit QR-Pass und Schichten" onclick="helperLink('${p.token}')">Helferlink</button>` : ''}
+        <button class="btn btn-ghost btn-sm" onclick="personForm('${p.id}')">Bearbeiten</button></div>
+      </div>`).join('') : `<div class="form-hint" style="padding:16px 4px">${USERS.length ? 'Noch keine Personen. „Team eintragen“ holt eure Leute aus TechWaWi, Helfer legst du mit „Person“ an.' : 'Noch keine Personen. Lege sie von Hand an oder importiere eine Liste.'}</div>`;
+    hydrateIcons($('plist'));
+  }
+  // Eigene Leute mit einem Tipp eintragen (seit 3.411.32)
+  const inTeam = u => D.persons.some(p => p.user_id === u.id || (!p.user_id && p.name.trim().toLowerCase() === String(u.name).trim().toLowerCase()));
+  function teamForm() {
+    const L = USERS.filter(u => !inTeam(u)), g = D.groups.find(x => /^crew$/i.test(x.name));
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Team eintragen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-form">
+      <p class="form-hint" style="margin:0 0 8px">Wer ist dabei? Eingeteilte Schichten stehen dann unter „Mein Tag“.</p>
+      ${L.map(u => `<label class="check-row" style="font-size:16px;padding:6px 0"><input type="checkbox" value="${esc(u.id)}"> ${esc(u.name)}</label>`).join('')}
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="tf-go">Eintragen</button></div></div>`);
+    m.querySelector('#tf-go').onclick = () => {
+      const pick = L.filter(u => m.querySelector(`input[value="${CSS.escape(u.id)}"]`).checked); if (!pick.length) { showToast('Bitte mindestens eine Person ankreuzen', 'warning'); return; }
+      act(async () => { for (const u of pick) await api.post(`/api/ev/${pid}/persons`, { name: u.name, group_id: g ? g.id : '', user_id: u.id, team: true, allow_new: true }); close(); }, pick.length === 1 ? 'Eingetragen' : `${pick.length} Personen eingetragen`);
+    };
+  }
+  const helperLink = async t => { const u = location.origin + '/event-helper.html?t=' + t; if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: D.project.name, url: u }); return; } catch (e) { if (e.name === 'AbortError') return; } } navigator.clipboard.writeText(u).then(() => showToast('Helferlink kopiert', 'success'), () => askPrompt('Link kopieren', u, { label: 'Schließen' })); };
+  const selAll = on => { filtered().forEach(p => on ? sel.add(p.id) : sel.delete(p.id)); list(); };
+  const setSt = (id, s) => act(() => api.post(`/api/ev/${pid}/persons/${id}/status`, { status: s }));
+  const approveAll = () => act(async () => { for (const p of D.persons.filter(p => p.status === 'pending')) await api.post(`/api/ev/${pid}/persons/${p.id}/status`, { status: 'approved' }); }, 'Alle freigegeben');
+
+  let USERS = []; api.get('/api/users').then(r => { USERS = Array.isArray(r) ? r : []; if (D && $("plist")) tPersons(); }).catch(() => {});
+  function personForm(id) {
+    const p = id ? D.persons.find(x => x.id === id) : { name: '', role: '', company: '', email: '', phone: '', note: '', group_id: flt.g && flt.g !== '-' ? flt.g : '' };
+    let photo = p.photo || null;
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${id ? 'Person bearbeiten' : 'Person anlegen'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px"><span class="ev-av" id="pf-av" style="width:56px;height:56px"></span>
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer">Foto<input type="file" accept="image/*" id="pf-file" hidden></label><button type="button" class="btn btn-ghost btn-sm" id="pf-rm">Entfernen</button></div>
+        <div class="form-group" style="position:relative"><label class="form-label">Name</label><input class="form-input" id="pf-name" value="${esc(p.name)}" autocomplete="off"><div id="pf-sug" class="ev-sug" hidden></div></div>
+        <div class="form-group"><label class="form-label">Gruppe</label><select class="form-select" id="pf-group"><option value="">– keine –</option>${D.groups.map(g => `<option value="${g.id}" ${p.group_id === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>
+        ${dayBoxes('pf-days', p.days) ? `<div class="form-group"><label class="form-label">Gültig an</label>${dayBoxes('pf-days', p.days)}</div>` : ''}
+        <div class="form-group"><label class="form-label">Funktion</label><input class="form-input" id="pf-role" value="${esc(p.role)}" placeholder="z. B. Lichttechnik"></div>
+        <div class="form-group"><label class="form-label">Firma</label><input class="form-input" id="pf-company" value="${esc(p.company)}"></div>
+        <div class="form-group"><label class="form-label">E-Mail</label><input class="form-input" id="pf-email" value="${esc(p.email)}"></div>
+        <div class="form-group"><label class="form-label">Telefon</label><input class="form-input" id="pf-phone" value="${esc(p.phone)}"></div>
+        ${USERS.length ? `<div class="form-group"><label class="form-label">Zugang im TechWaWi</label><select class="form-select" id="pf-user"><option value="">Keiner oder gleiche E-Mail</option>${USERS.map(u => `<option value="${esc(u.id)}" ${p.user_id === u.id ? 'selected' : ''}>${esc([u.name, u.last_name].filter(Boolean).join(' '))}</option>`).join('')}</select><div class="form-hint">Dann stehen die Schichten unter „Mein Tag“.</div></div>` : ''}
+        <div class="form-group"><label class="form-label">Notiz (nur intern)</label><input class="form-input" id="pf-note" value="${esc(p.note)}"></div>
+        <div class="modal-footer">${id ? `<button type="button" class="btn btn-ghost" style="color:var(--danger);margin-right:auto" id="pf-del">Löschen</button>` : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="pf-save">Speichern</button></div>
+      </div>`);
+    const showAv = () => { m.querySelector('#pf-av').innerHTML = photo ? `<img src="${esc(photo)}" alt="">` : esc(initials(m.querySelector('#pf-name').value)); };
+    showAv();
+    let globalId = null, sugT = null;
+    const fill = x => { globalId = x.id; const set = (k, v) => { const el = m.querySelector('#pf-' + k); if (el && v && !el.value) el.value = v; }; m.querySelector('#pf-name').value = x.name; set('role', x.role); set('company', x.company); set('email', x.email); set('phone', x.phone); if (!photo && x.photo) photo = x.photo; showAv(); m.querySelector('#pf-sug').hidden = true; };
+    if (!id) m.querySelector('#pf-name').addEventListener('input', e => { globalId = null; clearTimeout(sugT); const q = e.target.value.trim(), box = m.querySelector('#pf-sug');
+      if (q.length < 2) { box.hidden = true; return; }
+      sugT = setTimeout(async () => { try { const r = await api.get('/api/ev/people/search?q=' + encodeURIComponent(q)); box.hidden = !r.people.length; box.innerHTML = r.people.length ? '<div class="form-hint" style="margin:0 0 4px">Schon bekannt – antippen zum Übernehmen:</div>' + r.people.map((x, i) => `<button type="button" data-i="${i}"><b>${esc(x.name)}</b><span>${esc([x.role, x.company].filter(Boolean).join(' · '))}</span></button>`).join('') : ''; box._p = r.people; } catch (err) { /* ohne Vorschläge */ } }, 200); });
+    m.querySelector('#pf-sug').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) fill(m.querySelector('#pf-sug')._p[+b.dataset.i]); });
+    m.querySelector('#pf-file').addEventListener('change', async e => { try { photo = await EvBadge.photo(e.target.files[0]); showAv(); } catch (err) { showToast(err.message, 'error'); } });
+    m.querySelector('#pf-rm').addEventListener('click', () => { photo = ''; showAv(); });
+    if (id) m.querySelector('#pf-del').addEventListener('click', async () => { if (await askConfirm(`„${p.name}“ löschen? Der Pass wird ungültig.`)) { close(); act(() => api.del(`/api/ev/${pid}/persons/${id}`), 'Gelöscht'); } });
+    m.querySelector('#pf-save').addEventListener('click', () => {
+      const g = k => m.querySelector('#pf-' + k).value;
+      const body = { name: g('name'), group_id: g('group'), role: g('role'), company: g('company'), email: g('email'), phone: g('phone'), note: g('note'), photo, days: getDays(m, 'pf-days') }; if (m.querySelector('#pf-user')) body.user_id = g('user');
+      act(async () => {
+        if (id) await api.put(`/api/ev/${pid}/persons/${id}`, body);
+        else {
+          if (globalId) body.global_id = globalId;
+          try { await api.post(`/api/ev/${pid}/persons`, body); }
+          catch (e) {
+            if (!(e.data && e.data.duplicates)) throw e;
+            const d = e.data.duplicates[0], ch = await dupPerson(d, e.data.duplicates.length);
+            if (ch === 'cancel') return;
+            if (ch === 'use') body.global_id = d.id; else body.allow_new = true;
+            await api.post(`/api/ev/${pid}/persons`, body);
+          }
+        }
+        close();
+      }, 'Gespeichert');
+    });
+  }
+  function dupPerson(d, n) {
+    return new Promise(res => {
+      const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Person gibt es schon</div></div>
+        <div class="modal-form"><p style="margin:0 0 8px"><b>${esc(d.name)}</b>${d.role || d.company ? ' – ' + esc([d.role, d.company].filter(Boolean).join(', ')) : ''}${d.phone ? '<br><span class="form-hint">' + esc(d.phone) + '</span>' : ''}</p>
+        <p class="form-hint" style="margin:0 0 12px">${n > 1 ? n + ' ähnliche Personen gefunden, hier die erste. ' : ''}Mit „Vorhandene verwenden“ werden Daten und Foto übernommen – es bleibt eine Person über alle Projekte.</p>
+        <div class="modal-footer"><button type="button" class="btn btn-ghost" data-act="cancel">Abbrechen</button><button type="button" class="btn btn-secondary" data-act="new">Als neue Person</button><button type="button" class="btn btn-primary" data-act="use">Vorhandene verwenden</button></div></div>`);
+      m.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) { close(); res(b.dataset.act); } });
+    });
+  }
+  function importCsv() {
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Personen importieren</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form"><p class="form-hint" style="margin:0 0 8px">Eine Person pro Zeile, getrennt durch Semikolon, Komma oder Tab: <b>Name; Funktion; Firma; Gruppe</b> (Gruppe muss existieren). Aus Excel einfach kopieren und einfügen.</p>
+        <textarea class="form-input" id="im-t" rows="10" placeholder="Anna Beispiel; Lichttechnik; Licht GmbH; Crew"></textarea>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="im-go">Importieren</button></div></div>`);
+    m.querySelector('#im-go').addEventListener('click', () => {
+      const rows = m.querySelector('#im-t').value.split('\n').map(l => l.split(/[;\t,]/).map(x => x.trim())).filter(c => c[0]).map(c => ({ name: c[0], role: c[1], company: c[2], group: c[3] }));
+      if (!rows.length) return showToast('Nichts zum Importieren', 'warning');
+      act(async () => { const r = await api.post(`/api/ev/${pid}/persons/import`, { rows }); close(); showToast(`${r.count} Personen importiert${r.skipped ? ', ' + r.skipped + ' schon vorhanden' : ''}`, 'success'); });
+    });
+  }
+  function printDlg() {
+    const chosen = D.persons.filter(p => sel.has(p.id) && p.status === 'approved'), all = D.persons.filter(p => p.status === 'approved' && p.token);
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">Badges drucken</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        <div class="form-group"><label class="form-label">Welche?</label><select class="form-select" id="pd-w">
+          ${chosen.length ? `<option value="sel">Ausgewählte (${chosen.length})</option>` : ''}<option value="new">Noch nicht gedruckte (${all.filter(p => !p.printed_at).length})</option><option value="all">Alle freigegebenen (${all.length})</option></select></div>
+        <div class="form-group"><label class="form-label">Ausgabe</label><select class="form-select" id="pd-m"><option value="single">Einzelseiten in Badge-Größe (Kartendrucker / Etikettendrucker)</option><option value="sheet">A4-Bogen zum Ausschneiden</option><option value="fold">Schmetterling: Vorder- und Rückseite in einem Stück zum Falten (A4)</option></select></div>
+        <label class="check-row"><input type="checkbox" id="pd-b"> <span id="pd-bt">Rückseite mitdrucken</span></label>
+        <div class="form-hint" id="pd-h"></div>
+        <div class="form-hint">Im Druckdialog „Skalierung 100 %“ und „Hintergrundgrafiken“ aktivieren.</div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="pd-go">Drucken</button></div></div>`);
+    const upd = () => { const md = m.querySelector('#pd-m').value, b = m.querySelector('#pd-b'), h = m.querySelector('#pd-h'); b.disabled = md === 'fold'; if (md === 'fold') b.checked = true;
+      m.querySelector('#pd-bt').textContent = md === 'sheet' ? 'Doppelseitig: Rückseiten auf die Rückseite des Bogens (gespiegelt)' : md === 'fold' ? 'Rückseite wird oben gedreht mitgedruckt' : 'Rückseite mitdrucken (jeweils als nächste Seite, für Duplexdruck)';
+      h.textContent = md === 'sheet' ? 'Doppelseitig drucken: Blatt „an der langen Seite wenden“ einstellen. Alle Badges brauchen dasselbe Format.' : md === 'fold' ? 'Die Rückseite steht auf dem Kopf über der Vorderseite; an der Linie (Striche am Rand) falten. Für den Schlitz in der Falz die Schnittkontur „Schmetterling“ im Badge-Design laden.' : ''; };
+    m.querySelector('#pd-m').addEventListener('change', upd); upd();
+    m.querySelector('#pd-go').addEventListener('click', async () => {
+      const w = m.querySelector('#pd-w').value, L = w === 'sel' ? chosen : w === 'new' ? all.filter(p => !p.printed_at) : all;
+      if (!L.length) return showToast('Keine Badges zu drucken', 'warning');
+      close(); EvBadge.print(L.map(p => ({ p, t: tplOf(p), zones: zonesOf(p) })), m.querySelector('#pd-m').value, m.querySelector('#pd-b').checked);
+      try { await api.post(`/api/ev/${pid}/printed`, { ids: L.map(p => p.id) }); } catch (e) {}
+    });
+  }
+
+  function tGroups() {
+    $(TAB).innerHTML = `<div class="ev-tools"><span class="form-hint" style="margin:0;flex:1">Gruppen sortieren Personen, z. B. nach Firma oder „Helfer“.</span><button class="btn btn-primary btn-sm" onclick="groupForm()"><i data-icon="plus"></i> Gruppe</button></div>
+      <div class="ev-grid">${D.groups.map(g => `<div class="card"><div style="display:flex;align-items:center;gap:8px"><i class="ev-dot" style="background:${esc(g.color)};width:14px;height:14px"></i><div class="section-title" style="margin:0;flex:1">${esc(g.name)}</div><button class="btn btn-ghost btn-sm" onclick="groupForm('${g.id}')">Bearbeiten</button></div>
+          <div class="form-hint" style="margin:6px 0 0">${g.used} Person${g.used === 1 ? '' : 'en'}${' · Zonen: ' + (g.zones.length ? esc(D.zones.filter(z => g.zones.includes(z.id)).map(z => z.name).join(', ')) : 'keine') + (g.tpl ? ' · eigenes Badge-Design' : '')}${g.days ? ' · gültig ' + esc(daysTxt(g.days)) : ''}</div></div>`).join('')}</div>`;
+    hydrateIcons($(TAB));
+  }
+  async function groupForm(id) {
+    const g = id ? D.groups.find(x => x.id === id) : { name: '', color: '#007aff', zones: [], days: '' };
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${id ? 'Gruppe bearbeiten' : 'Gruppe anlegen'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="gf-name" value="${esc(g.name)}" placeholder="z. B. Firma Licht GmbH"></div>
+        <div class="form-group"><label class="form-label">Farbe</label><input type="color" id="gf-color" value="${esc(g.color)}"></div>
+        <div ${hm('event_zones') ? '' : 'hidden'}><div class="form-label" style="margin:10px 0 6px">Zutritt zu Zonen</div>
+        ${D.zones.length ? D.zones.map(z => `<label class="check-row" style="margin-bottom:4px"><input type="checkbox" data-z="${z.id}" ${g.zones.includes(z.id) ? 'checked' : ''}> <i class="ev-dot" style="background:${esc(z.color)}"></i> ${esc(z.name)}</label>`).join('') : '<div class="form-hint">Noch keine Zonen – siehe Reiter „Zonen“.</div>'}</div>
+${dayBoxes('gf-days', g.days) ? `<div class="form-label" style="margin:10px 0 6px">Gültig an (für die ganze Gruppe)</div>${dayBoxes('gf-days', g.days)}` : ''}
+        <div class="modal-footer">${id ? `<button type="button" class="btn btn-ghost" style="color:var(--danger);margin-right:auto" id="gf-del">Löschen</button>` : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="gf-save">Speichern</button></div>
+      </div>`);
+    if (id) m.querySelector('#gf-del').addEventListener('click', async () => { if (await askConfirm(`Gruppe „${g.name}“ löschen?`)) act(async () => { await api.del(`/api/ev/${pid}/groups/${id}`); close(); }, 'Gelöscht'); });
+    m.querySelector('#gf-save').addEventListener('click', () => {
+      const v = k => m.querySelector('#gf-' + k).value;
+      const body = { name: v('name'), color: v('color'), tpl: g.tpl || null, zones: [...m.querySelectorAll('[data-z]:checked')].map(x => x.dataset.z), days: getDays(m, 'gf-days') };
+      act(async () => { await (id ? api.put(`/api/ev/${pid}/groups/${id}`, body) : api.post(`/api/ev/${pid}/groups`, body)); close(); }, 'Gespeichert');
+    });
+  }
+
+  // ── Zonen ──
+  function tZones() {
+    $(TAB).innerHTML = `<div class="card"><div class="ev-tools"><span class="form-hint" style="margin:0;flex:1">Zonen sind Bereiche mit Zutrittsbeschränkung (Backstage, Bühne, VIP …). Welche Gruppe wohin darf, stellst du bei der Gruppe ein.</span><button class="btn btn-primary btn-sm" onclick="zoneForm()"><i data-icon="plus"></i> Zone</button></div>
+      ${D.zones.length ? D.zones.map(z => `<div class="ev-row"><span class="ev-chip" style="background:${esc(z.color)};color:#fff;font-weight:700">${esc(z.short)}</span><div style="flex:1;font-weight:600">${esc(z.name)}</div><span class="form-hint" style="margin:0">${[z.days && daysTxt(z.days), z.t_from && z.t_to && z.t_from + '–' + z.t_to + ' Uhr'].filter(Boolean).map(esc).join(' · ')}${z.days || z.t_from ? ' · ' : ''}${D.groups.filter(g => g.zones.includes(z.id)).map(g => esc(g.name)).join(', ') || 'keine Gruppe'}</span><button class="btn btn-ghost btn-sm" onclick="zoneForm('${z.id}')">Bearbeiten</button></div>`).join('') : '<div class="form-hint">Noch keine Zonen. Ohne Zonen prüft die Kontrolle nur, ob der Pass gültig ist.</div>'}</div>`;
+    hydrateIcons($(TAB));
+  }
+  function zoneForm(id) {
+    const z = id ? D.zones.find(x => x.id === id) : { name: '', short: '', color: '#8e8e93', days: '', t_from: '', t_to: '' };
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${id ? 'Zone bearbeiten' : 'Zone anlegen'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form"><div class="form-group"><label class="form-label">Name</label><input class="form-input" id="zf-name" value="${esc(z.name)}" placeholder="z. B. Backstage"></div>
+        <div class="form-group"><label class="form-label">Kürzel auf dem Badge (max. 3 Zeichen)</label><input class="form-input" id="zf-short" maxlength="3" value="${esc(z.short)}"></div>
+        <div class="form-group"><label class="form-label">Farbe</label><input type="color" id="zf-color" value="${esc(z.color)}"></div>
+        <div class="form-group"><label class="form-label">Zutritt nur zwischen (optional)</label><div style="display:flex;gap:8px;align-items:center"><input class="form-input" type="time" id="zf-from" value="${esc(z.t_from || '')}"> bis <input class="form-input" type="time" id="zf-to" value="${esc(z.t_to || '')}"></div></div>
+        ${dayBoxes('zf-days', z.days) ? `<div class="form-group"><label class="form-label">Zutritt nur an</label>${dayBoxes('zf-days', z.days)}</div>` : ''}
+        <div class="modal-footer">${id ? `<button type="button" class="btn btn-ghost" style="color:var(--danger);margin-right:auto" id="zf-del">Löschen</button>` : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="zf-save">Speichern</button></div></div>`);
+    if (id) m.querySelector('#zf-del').addEventListener('click', async () => { if (await askConfirm(`Zone „${z.name}“ löschen?`)) act(async () => { await api.del(`/api/ev/${pid}/zones/${id}`); close(); }, 'Gelöscht'); });
+    m.querySelector('#zf-save').addEventListener('click', () => { const v = k => m.querySelector('#zf-' + k).value, body = { name: v('name'), short: v('short'), color: v('color'), t_from: v('from'), t_to: v('to'), days: getDays(m, 'zf-days') };
+      act(async () => { await (id ? api.put(`/api/ev/${pid}/zones/${id}`, body) : api.post(`/api/ev/${pid}/zones`, body)); close(); }, 'Gespeichert'); });
+  }
+
+  // ── Schichten ──
+  const tm = x => x.t_from ? x.t_from + (x.t_to ? '–' + x.t_to : '') : '';
+  function tShifts() {
+    const L = D.shifts, open = L.reduce((a, x) => a + Math.max(0, (x.need || 0) - x.person_ids.length), 0);
+    const V = L.map(x => ({ ...x, people: x.person_ids.map(i => D.persons.find(p => p.id === i)).filter(Boolean).map(p => ({ name: p.name, group: p.group_name, state: (x.states || {})[p.id] })), declined: (x.declined || []).map(d => ({ note: d.note, name: (D.persons.find(p => p.id === d.id) || {}).name })).filter(d => d.name) }));
+    const asks = L.reduce((n, x) => n + Object.values(x.states || {}).filter(s => s === 'ask').length, 0), t0 = new Date().toLocaleDateString('sv-SE'), crit = L.filter(x => x.min_need && x.day >= t0 && x.person_ids.filter(i => (x.states || {})[i] !== 'ask').length < x.min_need);
+    if (!document.getElementById('sp-css')) { const st = document.createElement('style'); st.id = 'sp-css'; st.textContent = ShiftPlan.css; document.head.appendChild(st); }
+    $('tab').innerHTML = `<div class="card"><div class="ev-tools"><span class="form-hint" style="margin:0;flex:1">Ein Plan für alles: Bereiche (Bar, Küche, Abwasch …) mit Zeitfenstern. Feld antippen, um Personen einzuteilen.${open ? ` <b>${open === 1 ? 'Ein Platz' : open + ' Plätze'} noch offen.</b>` : ''}${asks ? ` <b>${asks === 1 ? 'Eine Antwort steht' : asks + ' Antworten stehen'} noch aus.</b>` : ''}</span>
+        <a class="btn btn-secondary btn-sm" href="/absences.html">Abwesenheiten</a>${asks || L.some(x => x.signup) ? '<button class="btn btn-secondary btn-sm" onclick="askMsgs()">Helfer anschreiben</button>' : ''}<button class="btn btn-secondary btn-sm" onclick="sharePlan()">Teilen / Drucken</button><button class="btn btn-secondary btn-sm" onclick="dl('/api/ev/'+pid+'/export/shifts')">CSV</button><button class="btn btn-secondary btn-sm" onclick="shiftForm()">+ Schicht</button><button class="btn btn-primary btn-sm" onclick="shiftBulk()">Bereiche anlegen</button></div>
+      ${(() => { const w = []; L.forEach(x => x.person_ids.forEach(i => { const a = absent(i, x.day), p = D.persons.find(q => q.id === i); if (a && p) w.push(`${esc(p.name)} (${esc(x.name)}, ${new Date(x.day + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}: ${esc(a.kind)})`); })); return w.length ? `<div class="form-hint" style="color:var(--red-text);margin:0 0 10px">Eingeteilt, aber abwesend: ${w.join(', ')}</div>` : ''; })()}
+      ${crit.length ? `<div class="notice notice-danger" style="margin-bottom:12px"><b>Mindestbesetzung fehlt:</b> ${crit.slice(0, 6).map(x => `${esc(x.name)} ${esc([x.day && dshort(x.day), x.t_from].filter(Boolean).join(' '))}`).join(', ')}${crit.length > 6 ? ' und ' + (crit.length - 6) + ' weitere' : ''}</div>` : ''}
+      ${L.length ? ShiftPlan.html(V, { edit: true }) : '<div class="form-hint" style="padding:14px 4px">Noch keine Schichten. Mit „Bereiche anlegen“ erzeugst du z. B. Bar, Küche und Abwasch mit den Zeitfenstern 10–14, 14–18 und 18–22 Uhr auf einmal.</div>'}</div>`;
+    hydrateIcons($('tab'));
+  }
+  // Nachrichten mit persönlichem Link; verschickt wird aus der eigenen App, nichts geht von selbst raus
+  function askMsgs() {
+    const sh = D.shifts.slice().sort((a, b) => ((a.day || '') + (a.t_from || '')).localeCompare((b.day || '') + (b.t_from || ''))), P = D.persons.filter(p => p.status === 'approved' && p.token), sg = sh.some(x => x.signup);
+    const local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|.*\.local$|.*\.lan$)/i.test(location.hostname) || !location.hostname.includes('.');
+    const asks = P.map(p => [p, sh.filter(x => (x.states || {})[p.id] === 'ask')]).filter(x => x[1].length), all = P.map(p => [p, []]); let mode = asks.length ? 'ask' : 'all';
+    const txt = (p, S) => { const l = `${location.origin}/event-helper.html?t=${p.token}`, by = S.map(x => x.reply_by).filter(Boolean).sort()[0]; return S.length ? `Hallo ${p.name.split(' ')[0]}, kannst du bei „${D.project.name}“ helfen?\n${S.map(x => `- ${x.name}: ${[x.day && dshort(x.day), tm(x)].filter(Boolean).join(' ')}`).join('\n')}\nBitte${by ? ' bis ' + dshort(by) : ''} hier zu- oder absagen: ${l}` : `Hallo ${p.name.split(' ')[0]}, für „${D.project.name}“ suchen wir noch Helfer. Hier siehst du freie Schichten und kannst dich eintragen: ${l}`; };
+    const wa = n => { let d = String(n || '').replace(/\(0\)/g, '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '49' + d.slice(1); else return ''; return d.length > 8 ? d : ''; };
+    const { m } = overlayModal(`<div class="modal-header"><div class="modal-title">Helfer anschreiben</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-form" id="am"></div>`);
+    const draw = () => { const L = mode === 'ask' ? asks : all; m.querySelector('#am').innerHTML = `${local ? `<div class="notice notice-warning" style="margin-bottom:12px">Du hast TechWaWi über <b>${esc(location.host)}</b> geöffnet. Helfer erreichen den Link damit nicht von außen. Öffne es über deine Domain und verschicke dann.</div>` : ''}
+      ${asks.length && sg ? `<div class="segmented" style="margin-bottom:12px"><button type="button" class="segmented-item ${mode === 'ask' ? 'active' : ''}" data-m="ask">Antwort offen (${asks.length})</button><button type="button" class="segmented-item ${mode === 'all' ? 'active' : ''}" data-m="all">Alle einladen (${all.length})</button></div>` : ''}
+      <p class="form-hint" style="margin:0 0 6px">Jeder bekommt seinen eigenen Link. Der Knopf öffnet die fertige Nachricht, abschicken musst du selbst.</p>
+      ${L.map(([p, S], i) => `<div class="ev-row" style="flex-wrap:wrap"><div style="flex:1 1 160px;min-width:0"><b>${esc(p.name)}</b><div class="form-hint" style="margin:0">${esc(S.map(x => `${x.name} ${x.day ? dshort(x.day) : ''}`).join(', ') || p.group_name || '')}</div></div><span style="display:flex;gap:6px;flex-wrap:wrap">${wa(p.phone) ? `<a class="btn btn-secondary btn-sm" target="_blank" rel="noopener" href="https://wa.me/${wa(p.phone)}?text=${encodeURIComponent(txt(p, S))}">WhatsApp</a>` : ''}${/^\S+@\S+\.\S+$/.test(p.email || '') ? `<a class="btn btn-secondary btn-sm" href="mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(D.project.name)}&body=${encodeURIComponent(txt(p, S))}">E-Mail</a>` : ''}<button type="button" class="btn btn-secondary btn-sm" data-c="${i}">Kopieren</button></span></div>`).join('') || '<div class="form-hint">Noch keine freigegebenen Personen.</div>'}`;
+      m.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; draw(); }); m.querySelectorAll('[data-c]').forEach(b => b.onclick = async () => { const t = txt(...L[+b.dataset.c]); try { await navigator.clipboard.writeText(t); showToast('Nachricht kopiert', 'success'); } catch (e) { askPrompt('Nachricht kopieren', t, { label: 'Schließen' }); } }); };
+    draw();
+  }
+  async function sharePlan() {
+    try {
+      const r = await api.post(`/api/ev/${pid}/plan-link`, {}), url = location.origin + '/event-plan.html?t=' + encodeURIComponent(r.token);
+      const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Schichtplan teilen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-form">
+        <p class="form-hint">Jeder mit diesem Link sieht den Plan (nur Namen, keine Telefonnummern) und kann ihn drucken oder als PDF speichern.</p>
+        <input class="form-input" readonly id="spl" value="${esc(url)}" onclick="this.select()">
+        <label class="check-row" style="margin-top:12px;font-size:15px"><input type="checkbox" id="spl-run" ${D.show_run ? 'checked' : ''}> Helfer sehen auf ihrer eigenen Seite auch den Ablauf (ohne interne Punkte)</label>
+        <div class="modal-footer"><button type="button" class="btn btn-ghost" style="margin-right:auto;color:var(--danger)" id="spl-off">Link widerrufen</button><button type="button" class="btn btn-secondary" id="spl-cp">Kopieren</button><a class="btn btn-primary" href="${esc(url)}" target="_blank" rel="noopener">Öffnen / Drucken</a></div></div>`);
+      m.querySelector('#spl-run').onchange = async e => { try { await api.put(`/api/ev/${pid}/show-run`, { on: e.target.checked }); D.show_run = e.target.checked; } catch (x) { e.target.checked = !e.target.checked; showToast(x.message, 'error'); } };
+      m.querySelector('#spl-cp').onclick = async () => { try { await navigator.clipboard.writeText(url); showToast('Link kopiert', 'success'); } catch (e) { m.querySelector('#spl').select(); } };
+      m.querySelector('#spl-off').onclick = async () => { if (await askConfirm('Link widerrufen? Der bisherige Link funktioniert dann nicht mehr.')) { await api.post(`/api/ev/${pid}/plan-link`, { off: true }); close(); showToast('Widerrufen', 'success'); } };
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  // Mehrere Bereiche mit mehreren Zeitfenstern an einem oder mehreren Tagen auf einmal anlegen
+  function shiftBulk() {
+    const days = eventDays();
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Bereiche anlegen</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-form">
+      <div class="form-group"><label class="form-label">Bereiche (mit Komma trennen)</label><input class="form-input" id="sb-n" placeholder="Bar, Küche, Abwasch"></div>
+      <div class="form-group"><label class="form-label">Zeitfenster (mit Komma trennen)</label><input class="form-input" id="sb-t" value="10-14, 14-18, 18-22"></div>
+      <div class="form-group"><label class="form-label">Personen pro Zeitfenster</label><input class="form-input" type="number" min="1" id="sb-need" value="2"></div>
+      <div class="form-group"><label class="form-label">Tage</label>${days.length ? days.map(d => `<label class="check-row" style="padding:3px 0"><input type="checkbox" data-d="${d}" checked> ${esc(dshort(d))}</label>`).join('') : '<input class="form-input" type="date" id="sb-d">'}</div>
+      <label class="check-row" style="font-size:15px"><input type="checkbox" id="sb-su"> Helfer dürfen sich selbst eintragen</label>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="sb-ok">Anlegen</button></div></div>`);
+    m.querySelector('#sb-ok').onclick = () => {
+      const names = m.querySelector('#sb-n').value.split(',').map(x => x.trim()).filter(Boolean), need = m.querySelector('#sb-need').value;
+      const slots = m.querySelector('#sb-t').value.split(',').map(x => x.trim()).filter(Boolean).map(x => { const q = x.replace(/\s*uhr\s*/i, '').split(/\s*[-–]\s*/), f = v => { if (!v) return ''; const [h, mi] = v.replace('.', ':').split(':'); return String(+h).padStart(2, '0') + ':' + String(+(mi || 0)).padStart(2, '0'); }; return [f(q[0]), f(q[1])]; });
+      const ds = days.length ? [...m.querySelectorAll('[data-d]:checked')].map(x => x.dataset.d) : [m.querySelector('#sb-d').value];
+      if (!names.length || !slots.length || !ds.length) return showToast('Bitte Bereiche, Zeitfenster und Tag angeben', 'error');
+      act(async () => { for (const d of ds) for (const n of names) for (const [f, t] of slots) await api.post(`/api/ev/${pid}/shifts`, { name: n, day: d, t_from: f, t_to: t, need, signup: m.querySelector('#sb-su').checked, person_ids: [] }); close(); }, 'Angelegt');
+    };
+  }
+  function shiftForm(id) {
+    const x = id ? D.shifts.find(s => s.id === id) : { name: '', day: eventDays()[0] || '', t_from: '', t_to: '', need: '', place: '', note: '', group_id: '', person_ids: [] };
+    const sel = new Set(x.person_ids), people = D.persons.filter(p => p.status !== 'rejected');
+    const { m, close } = overlayModal(`
+      <div class="modal-header"><div class="modal-title">${id ? 'Schicht bearbeiten' : 'Schicht anlegen'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div>
+      <div class="modal-form">
+        <div class="form-group"><label class="form-label">Bereich</label><input class="form-input" id="sf-name" value="${esc(x.name)}" placeholder="z. B. Bar"></div>
+        <div class="sf-when"><div class="form-group"><label class="form-label">Tag</label><input class="form-input" type="date" id="sf-day" value="${esc(x.day || '')}"></div>
+          <div class="form-group"><label class="form-label">Von</label><input class="form-input" type="time" id="sf-from" value="${esc(x.t_from || '')}"></div><div class="form-group"><label class="form-label">Bis</label><input class="form-input" type="time" id="sf-to" value="${esc(x.t_to || '')}"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="form-group"><label class="form-label">Ort</label><input class="form-input" id="sf-place" value="${esc(x.place || '')}"></div><div class="form-group"><label class="form-label">Personen gebraucht</label><input class="form-input" type="number" min="0" id="sf-need" value="${x.need == null ? '' : x.need}"></div></div>
+        <div class="form-group"><label class="form-label">Hinweis für die Helfer</label><input class="form-input" id="sf-note" value="${esc(x.note || '')}" placeholder="z. B. Treffpunkt Containerbüro"></div>
+        <div class="form-group"><label class="form-label">Sichtbar für Gruppe (auch ohne eigene Person)</label><select class="form-select" id="sf-group"><option value="">– nur Gruppen mit eingeteilten Personen –</option>${D.groups.map(g => `<option value="${g.id}" ${x.group_id === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></div>
+        <details class="form-group" ${x.confirm || x.signup || x.min_need || x.reply_by ? 'open' : ''}><summary class="form-label" style="cursor:pointer;padding:6px 0">Zusagen und Selbsteintrag</summary>
+          <label class="check-row" style="font-size:15px"><input type="checkbox" id="sf-confirm" ${x.confirm ? 'checked' : ''}> Eingeteilte sollen zu- oder absagen</label>
+          <label class="check-row" style="font-size:15px"><input type="checkbox" id="sf-signup" ${x.signup ? 'checked' : ''}> Helfer dürfen sich selbst eintragen</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><label class="form-label" for="sf-reply">Antwort bis</label><input class="form-input" type="date" id="sf-reply" value="${esc(x.reply_by || '')}"></div><div><label class="form-label" for="sf-min">Mindestens nötig</label><input class="form-input" type="number" min="0" id="sf-min" value="${x.min_need == null ? '' : x.min_need}"></div></div></details>
+        ${(x.declined || []).length ? `<div class="notice notice-warning" style="margin:8px 0">Abgesagt: ${x.declined.map(d => esc((D.persons.find(p => p.id === d.id) || {}).name || '') + (d.note ? ' (' + esc(d.note) + ')' : '')).join(', ')}</div>` : ''}
+        <div id="sf-people"><div class="form-label" style="margin:8px 0 4px">Eingeteilt: <span id="sf-n">${sel.size}</span>${x.need ? ` von ${x.need}` : ''}</div>
+        <input class="form-input" id="sf-q" placeholder="Person suchen …" style="margin-bottom:6px">
+        <div id="sf-list" style="max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:10px;padding:4px 8px"></div><div id="sf-warn" class="form-hint" style="color:var(--red-text)"></div></div>
+        <div class="modal-footer">${id ? `<button type="button" class="btn btn-ghost" style="color:var(--danger);margin-right:auto" id="sf-del">Löschen</button>` : ''}<button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="button" class="btn btn-primary" id="sf-save">Speichern</button></div>
+      </div>`);
+    if (id) {   // Antippen heißt meist einteilen: Personen nach oben, Angaben darunter (seit 3.411.32)
+      const f = m.querySelector('.modal-form'), box = m.querySelector('#sf-people');
+      f.prepend(box); m.querySelector('.modal-title').textContent = x.name + (x.day ? ' · ' + [dshort(x.day), tm(x)].filter(Boolean).join(' ') : '');
+      const d = document.createElement('details'); d.className = 'form-group'; d.style.marginTop = '14px'; d.innerHTML = '<summary class="form-label" style="cursor:pointer;padding:6px 0">Zeit, Ort und Hinweis ändern</summary>';
+      const foot = f.querySelector('.modal-footer'); [...f.children].filter(e => e !== box && e !== foot && !e.classList.contains('notice')).forEach(e => d.append(e)); foot.before(d);
+    }
+    const draw = () => { const q = m.querySelector('#sf-q').value.toLowerCase();
+      m.querySelector('#sf-list').innerHTML = people.filter(p => sel.has(p.id) || !q || (p.name + ' ' + (p.group_name || '')).toLowerCase().includes(q)).map(p => `<label class="check-row" style="padding:3px 0"><input type="checkbox" data-p="${p.id}" ${sel.has(p.id) ? 'checked' : ''}> ${esc(p.name)} <span class="form-hint" style="margin:0">${esc(p.group_name || '')}</span>${{ ask: ' <span class="badge badge-warning">Antwort offen</span>', yes: ' <span class="badge badge-success">zugesagt</span>' }[(x.states || {})[p.id]] || ''}${(a => a ? ` <span class="form-hint" style="margin:0;color:var(--red-text)">abwesend: ${esc(a.kind)}</span>` : '')(absent(p.id, m.querySelector('#sf-day').value))}</label>`).join('') || '<div class="form-hint">Keine Personen.</div>';
+      m.querySelector('#sf-n').textContent = sel.size; };
+    m.querySelector('#sf-list').addEventListener('change', e => { const i = e.target.dataset.p; if (i) { e.target.checked ? sel.add(i) : sel.delete(i); m.querySelector('#sf-n').textContent = sel.size; } });
+    m.querySelector('#sf-q').addEventListener('input', draw); m.querySelector('#sf-day').addEventListener('change', draw); draw();
+    if (id) m.querySelector('#sf-del').addEventListener('click', async () => { if (await askConfirm(`Schicht „${x.name}“ löschen?`)) act(async () => { await api.del(`/api/ev/${pid}/shifts/${id}`); close(); }, 'Gelöscht'); });
+    m.querySelector('#sf-save').addEventListener('click', async () => {
+      const v = k => m.querySelector('#sf-' + k).value, day = v('day'), f = v('from'), t = v('to');
+      // Überschneidungen mit anderen Schichten derselben Person am selben Tag
+      const clash = []; if (day && f) D.shifts.filter(o => o.id !== id && o.day === day && o.t_from).forEach(o => { const oe = o.t_to || '23:59', me = t || '23:59'; if (f < oe && o.t_from < me) o.person_ids.filter(i => sel.has(i)).forEach(i => clash.push(`${(D.persons.find(p => p.id === i) || {}).name} (${o.name})`)); });
+      const away = [...sel].map(i => [D.persons.find(p => p.id === i), absent(i, day)]).filter(([p, a]) => p && a).map(([p, a]) => `${p.name} (${a.kind})`);
+      if (away.length && !await askConfirm('An diesem Tag abwesend: ' + away.slice(0, 6).join(', ') + '\nTrotzdem einteilen?')) return;
+      if (clash.length && !await askConfirm('Überschneidung: ' + clash.slice(0, 6).join(', ') + '\nTrotzdem speichern?')) return;
+      const body = { name: v('name'), day, t_from: f, t_to: t, place: v('place'), need: v('need'), note: v('note'), group_id: v('group'), person_ids: [...sel], confirm: m.querySelector('#sf-confirm').checked, signup: m.querySelector('#sf-signup').checked, reply_by: v('reply'), min_need: v('min') };
+      act(async () => { const r = await (id ? api.put(`/api/ev/${pid}/shifts/${id}`, body) : api.post(`/api/ev/${pid}/shifts`, body)); close(); if (r.again) setTimeout(() => showToast(r.again === 1 ? 'Zeit geändert: Eine Zusage muss neu bestätigt werden.' : `Zeit geändert: ${r.again} Zusagen müssen neu bestätigt werden.`, 'info'), 900); }, 'Gespeichert');
+    });
+  }
+
+  // ── Badge-Design ──
+  let ED = null, edGroup = '', edPerson = '';
+  function tBadges() {
+    const g = D.groups.find(x => x.id === edGroup);
+    if (!ED || ED._for !== edGroup) { ED = JSON.parse(JSON.stringify(g && g.tpl ? g.tpl : D.template)); ED._for = edGroup; }
+    const t = ED, fid = EvBadge.fmtId(t), f = EvBadge.FORMATS;
+    const sw = (k, label) => `<label class="check-row" style="margin:0 12px 4px 0"><input type="checkbox" ${t.show[k] ? 'checked' : ''} onchange="ED.show.${k}=this.checked;prev()"> ${label}</label>`;
+    const rg = (k, label, a, b) => `<div class="fld"><label class="l">${label}: <b id="sz-${k}">${t.size[k]}</b> pt</label><input type="range" min="${a}" max="${b}" value="${t.size[k]}" style="width:100%" oninput="ED.size.${k}=+this.value;$('sz-${k}').textContent=this.value;prev()"></div>`;
+    const sel = (key, opts) => `<select class="form-select" onchange="ED.${key}=this.value;prev()">${opts.map(([v, l]) => `<option value="${v}" ${t[key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    $('tab').innerHTML = `<div class="ev-ed"><div class="card">
+        <div class="fld"><label class="l">Design gilt für</label><select class="form-select" onchange="edGroup=this.value;ED=null;tBadges()"><option value="">Standard (alle Gruppen)</option>${D.groups.map(x => `<option value="${x.id}" ${edGroup === x.id ? 'selected' : ''}>nur ${esc(x.name)}${x.tpl ? ' ✓' : ''}</option>`).join('')}</select>
+          ${edGroup && !(g && g.tpl) ? '<div class="form-hint" style="margin:4px 0 0">Noch kein eigenes Design – beim Speichern wird dieses hier nur für die Gruppe angelegt.</div>' : ''}</div>
+        <div class="fld"><label class="l">Format</label><select class="form-select" onchange="setFmt(this.value)">${f.map(x => `<option value="${x.id}" ${fid === x.id ? 'selected' : ''}>${x.label}</option>`).join('')}</select></div>
+        ${fid === 'custom' ? `<div class="two fld"><div><label class="l">Breite mm</label><input class="form-input" type="number" min="30" max="300" value="${t.w}" oninput="ED.w=+this.value;prev()"></div><div><label class="l">Höhe mm</label><input class="form-input" type="number" min="20" max="300" value="${t.h}" oninput="ED.h=+this.value;prev()"></div></div>` : ''}
+        <div class="two fld"><div><label class="l">Farbband</label>${sel('band', [['top', 'oben'], ['left', 'links'], ['bottom', 'unten'], ['none', 'keins']])}</div><div><label class="l">Text im Band</label>${sel('bandText', [['group', 'Gruppe'], ['role', 'Funktion'], ['event', 'Eventname'], ['none', 'leer']])}</div></div>
+        <div class="fld"><label class="l">Bandbreite: <b id="bs">${t.bandSize}</b> mm</label><input type="range" min="4" max="40" value="${t.bandSize}" style="width:100%" oninput="ED.bandSize=+this.value;$('bs').textContent=this.value;prev()"></div>
+        <label class="check-row fld"><input type="checkbox" ${t.useGroupColor ? 'checked' : ''} onchange="ED.useGroupColor=this.checked;prev()"> Band in der Farbe der Gruppe</label>
+        <div class="two fld"><div><label class="l">Hintergrund</label><input type="color" value="${t.bg}" oninput="ED.bg=this.value;prev()"></div><div><label class="l">Schrift</label><input type="color" value="${t.fg}" oninput="ED.fg=this.value;prev()"></div></div>
+        <div class="two fld"><div><label class="l">Bandfarbe (sonst)</label><input type="color" value="${t.accent}" oninput="ED.accent=this.value;prev()"></div><div><label class="l">Ecken: <b id="rd">${t.radius}</b> mm</label><input type="range" min="0" max="12" value="${t.radius}" style="width:100%" oninput="ED.radius=+this.value;$('rd').textContent=this.value;prev()"></div></div>
+        <div class="two fld"><div><label class="l">Ausrichtung</label>${sel('align', [['left', 'links'], ['center', 'zentriert']])}</div><div><label class="l">Schrift</label>${sel('font', [['sans', 'Sans-Serif'], ['serif', 'Serif'], ['condensed', 'Schmal']])}</div></div>
+        <div class="fld"><label class="l">Hintergrundbild (Vorderseite)</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="btn btn-secondary btn-sm" style="cursor:pointer">Bild hochladen<input type="file" accept="image/*" hidden onchange="upBg(this,'bgImg')"></label>${t.bgImg ? `<img src="${esc(t.bgImg)}" style="height:34px;border-radius:4px"><button class="btn btn-ghost btn-sm" onclick="ED.bgImg='';tBadges()">Entfernen</button>` : ''}<button class="btn btn-ghost btn-sm" onclick="dlGuide()">Vorlage mit Hilfslinien (PNG)</button></div>
+          <div class="form-hint" style="margin:6px 0 0">Passende Größe für ${t.w} × ${t.h} mm: <b>${EvBadge.px(t.w)} × ${EvBadge.px(t.h)} px</b> (300 dpi, Druck). Mindestens ${EvBadge.px(t.w, 150)} × ${EvBadge.px(t.h, 150)} px (150 dpi). Wichtiges 3 mm (${EvBadge.px(3)} px) vom Rand entfernt halten. ${t.band !== 'none' ? `Das Farbband (${t.bandSize} mm = ${EvBadge.px(t.bandSize)} px) liegt über dem Bild – oder stelle das Band auf „keins“, wenn das Bild es selbst enthält.` : ''} Name, Foto und QR-Code werden darübergelegt; die Vorlage zeigt, wo.</div>
+          ${t.bgImg ? `<label class="l" style="margin-top:8px">Hintergrundfarbe darüberlegen (Lesbarkeit): <b id="sh">${t.shade}</b> %</label><input type="range" min="0" max="90" value="${t.shade}" style="width:100%" oninput="ED.shade=+this.value;$('sh').textContent=this.value;prev()">` : ''}</div>
+        <div class="fld"><label class="l">Hintergrundbild (Rückseite, optional)</label>
+          <div style="display:flex;gap:8px;align-items:center"><label class="btn btn-secondary btn-sm" style="cursor:pointer">Bild hochladen<input type="file" accept="image/*" hidden onchange="upBg(this,'bgBack')"></label>${t.bgBack ? `<img src="${esc(t.bgBack)}" style="height:34px;border-radius:4px"><button class="btn btn-ghost btn-sm" onclick="ED.bgBack='';tBadges()">Entfernen</button>` : ''}</div>
+          <div class="form-hint" style="margin:6px 0 0">Gleiche Größe: ${EvBadge.px(t.w)} × ${EvBadge.px(t.h)} px. Die Rückseite erscheint, sobald ein Bild oder Text eingetragen ist.</div></div>
+        <div class="fld"><label class="l">Zuschnitt für Schneidplotter &amp; Lanyard-Loch</label>
+          <div class="two"><div>${sel('hole', [['none', 'kein Loch'], ['round', 'Rund Ø 5 mm'], ['slot', 'Schlitz 12 × 3 mm']])}</div>${t.hole && t.hole !== 'none' ? `<div><input class="form-input" type="number" min="2" max="60" step="0.5" value="${t.holeY}" title="Abstand Lochmitte von oben (mm)" oninput="ED.holeY=+this.value;prev()"><div class="form-hint" style="margin:2px 0 0">mm von oben (Mitte des Lochs)</div></div>` : '<div></div>'}</div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><select class="form-select" id="cut-m" style="width:auto"><option value="single">Einzelnes Badge</option><option value="sheet">A4-Bogen (wie Druck „A4-Bogen“)</option><option value="fold">Schmetterling, einzeln</option><option value="foldsheet">Schmetterling, A4-Bogen</option></select><button class="btn btn-secondary btn-sm" onclick="dlCut()">Schnittkontur (SVG)</button></div>
+          <div class="form-hint" style="margin:6px 0 0">Rote Linie = Schnitt (Ecken ${t.radius} mm rund, Loch an Mitte oben), blau gestrichelt = Falz beim Schmetterling. Maße in mm, A4-Bogen mit 8 mm Rand und 3 mm Abstand – wie im Druck. Beim Schmetterling liegt der Schlitz auf der Falz. Speichere das Design vor dem Download nicht zwingend, die Datei folgt der Vorschau.</div></div>
+        <div class="fld"><label class="l">Eventname auf dem Badge</label><input class="form-input" value="${esc(t.eventName || '')}" placeholder="${esc(D.project.name)}" oninput="ED.eventName=this.value;prev()"></div>
+        <div class="fld"><label class="l">Logo</label><div style="display:flex;gap:8px;align-items:center"><label class="btn btn-secondary btn-sm" style="cursor:pointer">Hochladen<input type="file" accept="image/*" hidden onchange="upLogo(this)"></label>${t.logo ? `<img src="${esc(t.logo)}" style="height:28px;max-width:80px;object-fit:contain"><button class="btn btn-ghost btn-sm" onclick="ED.logo='';tBadges()">Entfernen</button>` : ''}</div></div>
+        <div class="fld"><label class="l">Anzeigen</label><div style="display:flex;flex-wrap:wrap">${sw('logo', 'Logo')}${sw('photo', 'Foto')}${sw('name', 'Name')}${sw('company', 'Firma')}${sw('role', 'Funktion')}${sw('group', 'Gruppe')}${sw('zones', 'Zonen')}${sw('qr', 'QR-Code')}${sw('event', 'Eventname')}</div></div>
+        ${rg('name', 'Name', 8, 30)}${rg('company', 'Firma', 5, 18)}${rg('role', 'Funktion', 5, 18)}${rg('band', 'Bandtext', 5, 18)}
+        <div class="fld"><label class="l">Rückseite (Text, optional)</label><textarea class="form-input" rows="3" oninput="ED.back=this.value;prev()" placeholder="z. B. Bei Fund bitte abgeben: Info-Point, Tel. …">${esc(t.back || '')}</textarea></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" onclick="saveTpl()">Speichern</button>${edGroup && g && g.tpl ? '<button class="btn btn-ghost" onclick="resetTpl()">Zurück zum Standard</button>' : ''}</div>
+      </div>
+      <div class="ev-prev"><select class="form-select" style="width:auto;max-width:100%" onchange="edPerson=this.value;prev()"><option value="">Beispielperson</option>${D.persons.filter(p => p.status === 'approved').map(p => `<option value="${p.id}" ${edPerson === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select><div id="prev"></div></div></div>`;
+    prev();
+  }
+  function prev() {
+    const t = ED, g = D.groups.find(x => x.id === edGroup) || D.groups[0] || {};
+    const pe = D.persons.find(p => p.id === edPerson);
+    const p = pe || { name: 'Anna Beispiel', role: 'Lichttechnik', company: 'Licht GmbH', group_name: g.name || 'Crew', group_color: g.color || '#1d1d1f', token: null };
+    const z = pe ? zonesOf(pe) : D.zones.filter(x => (g.zones || []).includes(x.id)).slice(0, 4);
+    const k = Math.min(1.6, 380 / (t.w * 3.7795)), tt = { ...t, eventName: t.eventName || D.project.name };
+    $('prev').innerHTML = `<div style="zoom:${k}">${EvBadge.front({ ...p, token: p.token }, tt, z, { holeMark: true })}</div>${t.back || t.bgBack ? `<div style="zoom:${k}">${EvBadge.back(t)}</div>` : ''}${!p.token ? '<div class="form-hint" style="margin:0">QR-Code erscheint bei echten Personen mit Pass.</div>' : ''}`;
+  }
+  function setFmt(id) { const f = EvBadge.FORMATS.find(x => x.id === id); if (f && f.w) { ED.w = f.w; ED.h = f.h; } else if (id === 'custom') { ED.w = ED.w || 90; } tBadges(); }
+  async function upBg(inp, key) {
+    if (!inp.files[0]) return;
+    try { const r = await EvBadge.bgImage(inp.files[0], ED); ED[key] = r.data; tBadges(); if (r.small) showToast(`Das Bild hat nur ${r.w} × ${r.h} px und kann im Druck unscharf wirken (empfohlen ${EvBadge.px(ED.w)} × ${EvBadge.px(ED.h)} px).`, 'warning', 7000); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function dlCut() { const m = $('cut-m').value, svg = EvBadge.cutSvg(ED, m), a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    a.download = await exportName({ project: pid, art: `Badge-Schnitt ${ED.w}x${ED.h}mm ${{ single: 'einzeln', sheet: 'A4', fold: 'Schmetterling', foldsheet: 'Schmetterling A4' }[m]}`, ext: 'svg' });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+  async function dlGuide() { const a = document.createElement('a'); a.href = EvBadge.guide(ED); a.download = await exportName({ project: pid, art: `Badge-Vorlage ${EvBadge.px(ED.w)}x${EvBadge.px(ED.h)}px`, ext: 'png' }); document.body.appendChild(a); a.click(); a.remove(); }
+  async function upLogo(inp) { try { ED.logo = await EvBadge.logo(inp.files[0]); tBadges(); } catch (e) { showToast(e.message, 'error'); } }
+  function saveTpl() {
+    const { _for, ...t } = ED;
+    if (!edGroup) return act(() => api.put(`/api/ev/${pid}/template`, t), 'Design gespeichert');
+    const g = D.groups.find(x => x.id === edGroup);
+    act(() => api.put(`/api/ev/${pid}/groups/${edGroup}`, { ...g, tpl: t, zones: g.zones }), 'Design für die Gruppe gespeichert');
+  }
+  function resetTpl() { const g = D.groups.find(x => x.id === edGroup); ED = null; act(() => api.put(`/api/ev/${pid}/groups/${edGroup}`, { ...g, tpl: null, zones: g.zones }), 'Gruppe nutzt wieder das Standard-Design'); }
+
+  // ── Kontrolle ──
+  let cam = null, lastCode = null, ctl = { zone: '', mode: 'in' }, offTimer = null;
+  function stopCam() { if (cam) { try { cam.stop(); } catch (e) {} cam = null; } }
+  async function tCheck() {
+    const inP = D.persons.filter(p => p.status === 'approved' && p.presence === 'in');
+    const sc = await api.get(`/api/ev/${pid}/scans`).catch(() => []);
+    $('tab').innerHTML = `<div class="ev-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="card">
+        <div class="ev-tools"><select class="form-select" style="width:auto" onchange="ctl.mode=this.value;tCheck()"><option value="in" ${ctl.mode === 'in' ? 'selected' : ''}>Einlass</option><option value="out" ${ctl.mode === 'out' ? 'selected' : ''}>Auslass</option><option value="check" ${ctl.mode === 'check' ? 'selected' : ''}>Nur prüfen</option></select>
+          ${ctl.mode.startsWith('meal:') ? '' : `<select class="form-select" style="width:auto" onchange="ctl.zone=this.value"><option value="">Haupteingang (ohne Zone)</option>${D.zones.map(z => `<option value="${z.id}" ${ctl.zone === z.id ? 'selected' : ''}>Zone: ${esc(z.name)}</option>`).join('')}</select>`}
+          <input class="form-input" style="width:170px" placeholder="Scanner-Name" title="z. B. Eingang Nord – erscheint in der Auswertung" value="${esc(devName())}" onchange="setDev(this.value)"></div>
+        <div id="off-st" class="form-hint" style="margin:0 0 8px"></div>
+        <div id="reader" style="width:100%;max-width:360px;margin:0 auto;border-radius:12px;overflow:hidden"></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin:10px 0"><button class="btn btn-primary btn-sm" id="cam-btn" onclick="startCam()">Kamera starten</button><button class="btn btn-secondary btn-sm" id="cam-stop" style="display:none" onclick="stopCam();$('cam-btn').style.display='';this.style.display='none'">Stopp</button></div>
+        <div style="display:flex;gap:8px"><input class="form-input" id="code-in" placeholder="Pass-Code eintippen / Handscanner" onkeydown="if(event.key==='Enter'){doScan(this.value);this.value=''}"><button class="btn btn-secondary" onclick="doScan($('code-in').value);$('code-in').value=''">Prüfen</button></div>
+        <div id="res"></div></div>
+      <div class="card"><div class="section-title">Vor Ort: ${inP.length}</div>
+        <div class="form-hint" style="margin:0 0 8px">${D.groups.map(g => { const n = inP.filter(p => p.group_id === g.id).length; return n ? `${esc(g.name)} ${n}` : ''; }).filter(Boolean).join(' · ') || 'Noch niemand eingecheckt.'}</div>
+        <div style="max-height:220px;overflow:auto">${inP.map(p => `<div class="ev-row" style="padding:5px 0">${av(p)}<div style="flex:1;min-width:0">${esc(p.name)}<div class="form-hint" style="margin:0">${esc(p.group_name || '')}</div></div><button class="btn btn-ghost btn-sm" onclick="doScan('${esc(p.token || '')}','out')">Auschecken</button></div>`).join('')}</div>
+        <div class="section-title" style="margin-top:16px">Letzte Scans</div>
+        <div style="max-height:200px;overflow:auto;font-size:13px">${sc.slice(0, 25).map(s => `<div style="padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:${s.result === 'ok' ? 'var(--green-text)' : 'var(--red-text)'};font-weight:700">${s.result === 'ok' ? '✓' : '✕'}</span> ${esc(s.person_name || 'Unbekannt')} · ${{ in: 'Ein', out: 'Aus', meal: 'Essen' }[s.direction] || 'Prüfung'}${s.zone_name ? ' · ' + esc(s.zone_name) : ''}${s.meal_name ? ' · ' + esc(s.meal_name) : ''}${s.device ? ' · ' + esc(s.device) : ''}${s.reason ? ' · ' + esc(s.reason) : ''} <span class="form-hint" style="margin:0">${esc(String(s.at).slice(11, 16))}</span></div>`).join('') || '<span class="form-hint">Noch keine Scans.</span>'}</div></div></div>`;
+    offState(); clearInterval(offTimer); let k = 0;
+    offTimer = setInterval(() => { if (tab !== 'check') return clearInterval(offTimer); syncQueue(); if (++k % 15 === 0) refreshSnap().then(offState); offState(); }, 20000);
+    const sn = lsGet(SK(), null); if (!sn || Date.now() - new Date(sn.at).getTime() > 300000) refreshSnap().then(offState); else syncQueue();
+  }
+  async function startCam() {
+    try {
+      if (!window.Html5Qrcode) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/js/vendor/html5-qrcode.min.js'; s.onload = res; s.onerror = () => rej(new Error('Scanner-Komponente nicht geladen')); document.head.appendChild(s); });
+      cam = new Html5Qrcode('reader');
+      await cam.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 220 } }, t => { if (t === lastCode) return; lastCode = t; (tab === 'loans' ? loanScan : doScan)(t); setTimeout(() => { lastCode = null; }, 2500); }, () => {});
+      $('cam-btn').style.display = 'none'; $('cam-stop').style.display = '';
+    } catch (e) { showToast('Kamera konnte nicht gestartet werden: ' + (e.message || e), 'error', 6000); cam = null; }
+  }
+  // ── Ausgabe: wer hat welches Funkgerät, welchen Schlüssel (seit 3.411.15) ──
+  let LO = { open: [], back: [], labels: [] }, loP = null, loMsg = null, loBusy = false;
+  async function tLoans() {
+    try { LO = await api.get(`/api/ev/${pid}/loans`); } catch (e) { $('tab').innerHTML = `<div class="card">${esc(e.message)}</div>`; return; }
+    if (tab !== 'loans') return;
+    $('tab').innerHTML = `<div class="ev-grid" style="grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))"><div class="card">
+        <div class="section-title">Ausgeben und zurücknehmen</div><p class="form-hint" style="margin:0 0 10px">Pass scannen oder Person wählen, dann das Gerät scannen. Ein ausgegebenes Gerät noch einmal scannen bucht es zurück.</p>
+        <div id="lo-p"></div><div id="reader" style="width:100%;max-width:360px;margin:0 auto;border-radius:12px;overflow:hidden"></div>
+        <div style="display:flex;gap:8px;justify-content:center;margin:10px 0"><button class="btn btn-secondary btn-sm" id="cam-btn" onclick="startCam()">Kamera starten</button><button class="btn btn-secondary btn-sm" id="cam-stop" style="display:none" onclick="stopCam();$('cam-btn').style.display='';this.style.display='none'">Stopp</button></div>
+        <form style="display:flex;gap:8px" onsubmit="event.preventDefault();loanScan($('lo-code').value);$('lo-code').value=''"><input class="form-input" id="lo-code" autocomplete="off" autocapitalize="off" placeholder="Code scannen oder eintippen" aria-label="Code"><button class="btn btn-secondary" type="submit">OK</button></form>
+        <div id="lo-msg" role="status" aria-live="polite"></div>
+        <form style="display:flex;gap:8px;margin-top:14px" onsubmit="event.preventDefault();loanFree()"><input class="form-input" id="lo-free" list="lo-l" maxlength="120" placeholder="Ohne QR-Code, z. B. Schlüssel Tor 2" aria-label="Gegenstand ohne QR-Code"><datalist id="lo-l">${LO.labels.map(l => `<option value="${esc(l)}">`).join('')}</datalist><button class="btn btn-secondary" type="submit">Ausgeben</button></form></div>
+      <div class="card"><div class="section-title">Noch draußen: ${LO.open.length}</div><div id="lo-list"></div></div></div>`;
+    drawLoP(); drawLoList(); drawLoMsg();
+  }
+  function drawLoP() {
+    const e = $('lo-p'); if (!e) return;
+    e.innerHTML = loP ? `<div class="ev-row" style="background:var(--accent-soft, var(--fill));border-radius:12px;padding:10px 12px"><div style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(loP.name)}</b><div class="form-hint" style="margin:0">${LO.open.filter(l => l.person_id === loP.id).map(l => esc(l.label)).join(', ') || 'Hat noch nichts'}</div></div><button type="button" class="btn btn-secondary btn-sm" onclick="loP=null;loMsg=null;drawLoP();drawLoMsg()">Fertig</button></div>`
+      : `<select class="form-select" aria-label="Person wählen" onchange="loP=D.persons.find(p=>p.id===this.value)||null;drawLoP()"><option value="">Person wählen …</option>${D.persons.filter(p => p.status !== 'rejected').slice().sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => `<option value="${p.id}">${esc(p.name)}${p.group_name ? ' (' + esc(p.group_name) + ')' : ''}</option>`).join('')}</select>`;
+  }
+  function drawLoMsg() { const e = $('lo-msg'); if (e) e.innerHTML = loMsg ? `<div class="notice ${loMsg.bad ? 'notice-danger' : 'notice-success'}" style="margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:space-between"><span style="overflow-wrap:anywhere">${esc(loMsg.t)}</span>${loMsg.undo ? `<button type="button" class="btn btn-secondary btn-sm" style="flex:none" onclick="loUndo()">Rückgängig</button>` : ''}</div>` : ''; }
+  function drawLoList() {
+    const by = new Map(); LO.open.forEach(l => { const k = l.person_id || l.person_name; by.set(k, [...(by.get(k) || []), l]); });
+    const t = x => new Date(x).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    $('lo-list').innerHTML = ([...by.values()].map(L => `<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;gap:8px"><b style="overflow-wrap:anywhere">${esc(L[0].person_name)}</b>${L[0].phone ? `<a class="link" href="tel:${esc(String(L[0].phone).replace(/[^+0-9]/g, ''))}">Anrufen</a>` : ''}</div>${L.map(l => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;padding-top:6px"><span style="min-width:0;overflow-wrap:anywhere">${l.qty > 1 ? l.qty + '× ' : ''}${esc(l.label)} <span class="form-hint" style="margin:0">seit ${t(l.out_at)}</span></span><button type="button" class="btn btn-secondary btn-sm" style="flex:none" onclick="loBack('${l.id}')">Zurück</button></div>`).join('')}</div>`).join('') || '<p class="form-hint" style="margin:0">Alles zurück oder noch nichts ausgegeben.</p>')
+      + (LO.back.length ? `<details style="margin-top:12px"><summary class="form-label" style="cursor:pointer">Zurückgegeben (${LO.back.length})</summary>${LO.back.map(l => `<div class="form-hint" style="margin:4px 0 0;overflow-wrap:anywhere">${esc(l.label)} · ${esc(l.person_name)} · ${t(l.back_at)}</div>`).join('')}</details>` : '');
+  }
+  const loBuzz = ok => { if (navigator.vibrate) navigator.vibrate(ok ? 60 : [120, 60, 120]); };
+  async function loRefresh() { LO = await api.get(`/api/ev/${pid}/loans`); if (tab !== 'loans') return; drawLoP(); drawLoList(); drawLoMsg(); document.querySelector('#lo-list').previousElementSibling.textContent = 'Noch draußen: ' + LO.open.length; }
+  async function loanScan(code) {
+    code = String(code || '').trim(); if (!code || loBusy) return; loBusy = true;
+    try {
+      const r = await api.post(`/api/ev/${pid}/loans/scan`, { code, person_id: loP && loP.id });
+      if (r.type === 'person') { loP = r.person; loMsg = { t: `${r.person.name}: jetzt das Gerät scannen.` }; }
+      else if (r.type === 'need') loMsg = { t: `${r.label}: Bitte zuerst den Pass scannen oder eine Person wählen.`, bad: 1 };
+      else loMsg = r.type === 'out' ? { t: `${r.label} an ${r.person_name} ausgegeben.`, undo: [r.id, 'back'] } : { t: `${r.label} zurück von ${r.person_name}.`, undo: [r.id, 'reopen'] };
+      loBuzz(r.type !== 'need'); await loRefresh();
+    } catch (e) { loMsg = { t: e.message, bad: 1 }; loBuzz(false); drawLoMsg(); }
+    loBusy = false; const i = $('lo-code'); if (i && !cam) i.focus();
+  }
+  async function loanFree() { const v = $('lo-free').value.trim(); if (!loP) { loMsg = { t: 'Bitte zuerst den Pass scannen oder eine Person wählen.', bad: 1 }; return drawLoMsg(); } try { const r = await api.post(`/api/ev/${pid}/loans`, { person_id: loP.id, label: v }); $('lo-free').value = ''; loMsg = { t: `${v} an ${loP.name} ausgegeben.`, undo: [r.id, 'back'] }; await loRefresh(); } catch (e) { loMsg = { t: e.message, bad: 1 }; drawLoMsg(); } }
+  async function loBack(id) { try { const l = LO.open.find(x => x.id === id); await api.post(`/api/ev/${pid}/loans/${id}/back`, {}); loMsg = { t: `${l.label} zurück von ${l.person_name}.`, undo: [id, 'reopen'] }; await loRefresh(); } catch (e) { showToast(e.message, 'error'); } }
+  async function loUndo() { const u = loMsg && loMsg.undo; if (!u) return; try { await api.post(`/api/ev/${pid}/loans/${u[0]}/${u[1]}`, {}); loMsg = { t: 'Zurückgenommen.' }; await loRefresh(); } catch (e) { loMsg = { t: e.message, bad: 1 }; drawLoMsg(); } }
+
+  // ── Offline: Pass-Daten werden mitgeladen; ohne Netz prüft das Gerät selbst und schickt die Scans später ──
+  const devName = () => { try { return localStorage.getItem('ev_dev') || ''; } catch (e) { return ''; } };
+  const setDev = v => { try { localStorage.setItem('ev_dev', v.trim().slice(0, 40)); } catch (e) {} };
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+  const SK = () => 'ev_off_' + pid, QK = () => 'ev_q_' + pid, isNet = e => /Keine Verbindung/.test((e && e.message) || '');
+  async function refreshSnap() { try { lsSet(SK(), await api.get(`/api/ev/${pid}/offline`)); } catch (e) {} }
+  async function syncQueue() {
+    const q = lsGet(QK(), []); if (!q.length) return;
+    try { const r = await api.post(`/api/ev/${pid}/scan/batch`, { scans: q }); lsSet(QK(), []); const diff = r.results.filter((x, i) => x.ok !== q[i].ok).length;
+      showToast(`${q.length} Offline-Scans übertragen${diff ? ` – bei ${diff} weicht das Ergebnis ab (siehe Protokoll)` : ''}`, diff ? 'warning' : 'success'); refreshSnap(); } catch (e) {}
+    offState();
+  }
+  function offState() { const e = $('off-st'); if (!e) return; const n = lsGet(QK(), []).length, S = lsGet(SK(), null);
+    e.innerHTML = (navigator.onLine === false ? '<b style="color:var(--red-text)">Kein Netz</b> – Scans werden auf diesem Gerät geprüft und gespeichert. ' : '<span style="color:var(--green-text)">Online</span> · ') + (S ? 'Pass-Daten von ' + new Date(S.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr' : 'Pass-Daten werden geladen …') + (n ? ` · <b>${n} Scan${n === 1 ? '' : 's'} warten auf Übertragung</b> <a href="#" onclick="syncQueue();return false">Jetzt senden</a>` : ''); }
+  const berlinNow = d => { const f = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d); return { day: f.slice(0, 10), time: f.slice(11, 16) }; };
+  function localScan(b) {
+    const S = lsGet(SK(), null), dir = b.meal_id ? 'meal' : b.direction;
+    if (!S) return { ok: false, reason: 'Kein Netz und noch keine Pass-Daten auf diesem Gerät – einmal mit Netz öffnen.', direction: dir };
+    const code = b.code.replace(/^EVP:/i, ''), p = S.persons.find(x => x.token === code), { day, time } = berlinNow(new Date(b.at));
+    const zone = b.zone_id && S.zones.find(z => z.id === b.zone_id), meal = b.meal_id && S.meals.find(m => m.id === b.meal_id), dl2 = v => String(v || '').split(',').filter(Boolean);
+    let ok = true, reason = '', mealInfo = null; const eff = p ? (dl2(p.days).length ? dl2(p.days) : dl2(p.group_days)) : [];
+    const fd = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.';
+    if (!p) { ok = false; reason = 'Unbekannter oder gesperrter Pass'; }
+    else if (eff.length && !eff.includes(day)) { ok = false; reason = `Heute nicht gültig (gültig: ${eff.map(fd).join(', ')})`; }
+    else if (zone && !S.group_zones.some(x => x.group_id === p.group_id && x.zone_id === zone.id)) { ok = false; reason = `Kein Zutritt: ${zone.name}`; }
+    else if (zone && dl2(zone.days).length && !dl2(zone.days).includes(day)) { ok = false; reason = `${zone.name} nur am ${dl2(zone.days).map(fd).join(', ')}`; }
+    else if (zone && zone.t_from && zone.t_to && (zone.t_from <= zone.t_to ? (time < zone.t_from || time > zone.t_to) : (time < zone.t_from && time > zone.t_to))) { ok = false; reason = `${zone.name} nur ${zone.t_from}–${zone.t_to} Uhr`; }
+    else if (meal) {
+      const u = S.used.find(x => x.person_id === p.id && x.meal_id === meal.id), used = u ? u.n : 0;
+      if (meal.groups.length && !meal.groups.includes(p.group_id)) { ok = false; reason = `${meal.name}: nicht für diese Gruppe`; }
+      else if (meal.per_day && used >= meal.per_day) { ok = false; reason = `${meal.name}: schon eingelöst (${used}/${meal.per_day})`; }
+      else { if (u) u.n++; else S.used.push({ person_id: p.id, meal_id: meal.id, n: 1 }); }
+      mealInfo = { name: meal.name, used: used + (ok ? 1 : 0), per_day: meal.per_day };
+    }
+    else if (dir === 'in' && p.presence === 'in' && !zone) reason = 'Bereits eingecheckt';
+    if (ok && p && (dir === 'in' || dir === 'out') && !zone) p.presence = dir;
+    lsSet(SK(), S);
+    const q = lsGet(QK(), []); q.push({ code, direction: b.direction, zone_id: b.zone_id, meal_id: b.meal_id, at: b.at, device: b.device, ok }); lsSet(QK(), q);
+    return { ok, reason, direction: dir, zone: zone && zone.name, meal: mealInfo, offline: true, person: p && { id: p.id, name: p.name, role: p.role, company: p.company, group_name: p.group_name, group_color: p.group_color, photo: null } };
+  }
+  async function doScan(code, dir) {
+    code = String(code || '').trim(); if (!code) return;
+    const mode = dir || ctl.mode, meal = mode.startsWith('meal:') ? mode.slice(5) : null;
+    const b = { code, zone_id: meal ? null : (ctl.zone || null), direction: meal ? 'check' : mode, meal_id: meal, device: devName(), at: new Date().toISOString() };
+    let r;
+    try { r = await api.post(`/api/ev/${pid}/scan`, b); }
+    catch (e) { if (!isNet(e)) { showToast(e.message, 'error'); return; } r = localScan(b); }
+    const p = r.person, lbl = r.meal ? 'Verpflegung' : 'Zutritt';
+    $('res').innerHTML = `<div class="ev-res ${r.ok ? 'ok' : 'no'}">${p && p.photo ? `<img class="av" src="${esc(p.photo)}" alt="">` : ''}<h2>${r.ok ? '✓ ' + lbl : '✕ Kein ' + lbl}</h2>${p ? `<div style="font-size:18px;font-weight:700">${esc(p.name)}</div><div>${esc([p.role, p.company].filter(Boolean).join(' · '))}</div><div class="ev-chip" style="margin-top:6px"><i class="ev-dot" style="background:${esc(p.group_color || '#999')}"></i>${esc(p.group_name || 'ohne Gruppe')}</div>` : ''}${r.meal ? `<div style="margin-top:6px">${esc(r.meal.name)}${r.meal.per_day ? ` · ${r.meal.used}/${r.meal.per_day} heute` : ''}</div>` : ''}${r.reason ? `<div style="margin-top:8px;font-weight:600">${esc(r.reason)}</div>` : ''}${r.offline ? '<div class="form-hint" style="margin-top:6px">Offline geprüft – wird später übertragen</div>' : ''}</div>`;
+    if (navigator.vibrate) navigator.vibrate(r.ok ? 60 : [120, 60, 120]);
+    if (r.offline) { offState(); return; }
+    try {
+      [D, MI] = await Promise.all([api.get('/api/ev/' + encodeURIComponent(pid)), api.get(`/api/projects/${encodeURIComponent(pid)}/modules`)]);
+      const keep = $('res').innerHTML; await tCheck(); $('res').innerHTML = keep;
+      if (cam) { $('cam-btn').style.display = 'none'; $('cam-stop').style.display = ''; }
+    } catch (e) { offState(); }
+    syncQueue();
+  }
+  window.addEventListener('online', () => { syncQueue(); refreshSnap(); });
+  load();
+</script>
+</body>
+</html>

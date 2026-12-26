@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Kunde – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/billing.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="breadcrumb">
+      <a href="/customers.html">Kunden</a>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current" id="bc-name">Laden …</span>
+    </div>
+    <div class="topbar">
+      <div style="min-width:0">
+        <h1 class="page-title" id="title">Kunde</h1>
+        <p class="page-subtitle" id="subtitle"></p>
+      </div>
+      <div class="topbar-actions" id="actions"></div>
+    </div>
+    <div id="content"><div class="loading-overlay"><div class="loading-spinner"></div> Laden …</div></div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script src="/js/billing.js"></script>
+<script>
+  initSidebar('customers');
+  const id = new URLSearchParams(location.search).get('id');
+  let c = null;
+
+  async function load() {
+    try { c = await api.get(`/api/billing/customers/${encodeURIComponent(id)}`); render(); }
+    catch (e) { document.getElementById('content').innerHTML = `<div class="empty-state"><div class="empty-title">${esc(e.message)}</div><a class="btn btn-secondary" href="/customers.html">Zur Übersicht</a></div>`; }
+  }
+
+  function field(label, value) {
+    return value ? `<div><div class="form-label">${esc(label)}</div><div style="margin-top:4px;white-space:pre-line">${value}</div></div>` : '';
+  }
+
+  function render() {
+    document.title = `${c.display_name} – TechWaWi`;
+    document.getElementById('bc-name').textContent = c.display_name;
+    document.getElementById('title').textContent = c.display_name;
+    document.getElementById('subtitle').innerHTML = [esc(c.number), c.kind === 'privat' ? 'Privatperson' : 'Firma / Verein', c.archived_at ? '<span class="badge badge-subtle">archiviert</span>' : ''].filter(Boolean).join(' <span class="muted">·</span> ');
+    document.getElementById('actions').innerHTML = `
+      <div class="menu-wrap">
+        <button class="btn btn-primary" id="new-btn"><i data-icon="plus"></i> Neuer Beleg</button>
+        <div class="menu" id="new-menu">
+          <button onclick="createDoc('invoice')"><i data-icon="receipt"></i> Rechnung</button>
+          <button onclick="createDoc('offer')"><i data-icon="edit"></i> Angebot</button>
+          <button onclick="createDoc('order')"><i data-icon="check"></i> Auftragsbestätigung</button>
+        </div>
+      </div>
+      <button class="btn btn-secondary" onclick="Billing.openCustomerEditor(c, load)"><i data-icon="edit"></i> Bearbeiten</button>
+      <div class="menu-wrap">
+        <button class="btn btn-secondary btn-icon" id="more-btn" aria-label="Weitere Aktionen"><i data-icon="menu"></i></button>
+        <div class="menu" id="more-menu">
+          <button onclick="archive(${c.archived_at ? 'false' : 'true'})"><i data-icon="archive"></i> ${c.archived_at ? 'Reaktivieren' : 'Archivieren'}</button>
+          ${c.documents.length ? '' : '<hr /><button class="danger" onclick="removeCustomer()"><i data-icon="trash"></i> Löschen</button>'}
+        </div>
+      </div>`;
+    Billing.bindMenu(document.getElementById('new-btn'), document.getElementById('new-menu'));
+    Billing.bindMenu(document.getElementById('more-btn'), document.getElementById('more-menu'));
+
+    const s = c.stats || {};
+    const contact = [c.email ? `<a class="link" href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '', c.phone ? `<a class="link" href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ''].filter(Boolean).join('<br>');
+    document.getElementById('content').innerHTML = `
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-label">Umsatz netto (gesamt)</div><div class="kpi-value">${Billing.money(s.revenue_net || 0)}</div><div class="kpi-sub">${s.document_count || 0} Belege</div></div>
+        <div class="kpi"><div class="kpi-label">Offen</div><div class="kpi-value" style="color:${s.open_cents ? 'var(--orange-text)' : 'inherit'}">${Billing.money(s.open_cents || 0)}</div><div class="kpi-sub">aus festgeschriebenen Rechnungen</div></div>
+        <div class="kpi"><div class="kpi-label">Letzter Beleg</div><div class="kpi-value" style="font-size:20px">${s.last_date ? Billing.dateDE(s.last_date) : '–'}</div><div class="kpi-sub">&nbsp;</div></div>
+      </div>
+      <div class="editor-grid">
+        <section class="card" style="padding:0;overflow:hidden">
+          <div class="card-header" style="padding:16px 20px 0"><h2 class="card-title"><i data-icon="receipt"></i> Belege</h2></div>
+          ${c.documents.length ? `<div class="table-wrapper" style="border:none;box-shadow:none;border-radius:0;margin-top:8px">
+            <table class="doc-table"><thead><tr><th>Beleg</th><th>Datum</th><th class="num">Betrag</th><th>Status</th></tr></thead>
+            <tbody>${c.documents.map(d => `
+              <tr onclick="location.href='/document.html?id=${esc(d.id)}'">
+                <td><div class="doc-number">${esc(Billing.TYPE_SHORT[d.type])} ${d.number ? esc(d.number) : '<span class="muted">Entwurf</span>'}</div>${d.title ? `<div class="doc-title">${esc(d.title)}</div>` : ''}</td>
+                <td class="nowrap">${Billing.dateDE(d.doc_date)}</td>
+                <td class="num money">${Billing.money(d.gross_cents)}</td>
+                <td>${Billing.stateBadge(d.state)}</td>
+              </tr>`).join('')}</tbody></table></div>` : '<div class="empty-inline" style="padding:16px 20px 20px">Noch keine Belege für diesen Kunden.</div>'}
+        </section>
+        <aside class="editor-side">
+          <section class="card">
+            <div class="card-header"><h2 class="card-title"><i data-icon="user"></i> Stammdaten</h2></div>
+            <div style="display:flex;flex-direction:column;gap:14px;font-size:14px">
+              ${field('Rechnungsanschrift', (c.address_lines || []).map(esc).join('\n'))}
+              ${field('Kontakt', contact)}
+              ${field('USt-IdNr.', esc(c.vat_id || ''))}
+              ${field('Bestellnummer / Leitweg-ID', esc(c.buyer_reference || ''))}
+              ${field('Zahlungsziel', c.payment_terms_days ? `${c.payment_terms_days} Tage` : '')}
+              ${field('Stammrabatt', c.discount_pct ? `${Billing.num(c.discount_pct)} %` : '')}
+              ${field('Liefer-/Veranstaltungsadresse', esc(c.delivery_address || ''))}
+              ${field('Notizen', esc(c.notes || ''))}
+            </div>
+          </section>
+        </aside>
+      </div>`;
+  }
+
+  async function createDoc(type) {
+    try {
+      const d = await api.post('/api/billing/documents', { type, customer_id: c.id, lines: [] });
+      location.href = `/document.html?id=${encodeURIComponent(d.id)}`;
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  async function archive(on) {
+    try { await api.post(`/api/billing/customers/${encodeURIComponent(c.id)}/archive`, { archived: on }); showToast(on ? 'Kunde archiviert' : 'Kunde reaktiviert', 'success'); load(); }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+  async function removeCustomer() {
+    if (!await askConfirm(`Kunde „${c.display_name}“ in den Papierkorb legen?`)) return;
+    try { await api.del(`/api/billing/customers/${encodeURIComponent(c.id)}`); location.href = '/customers.html'; }
+    catch (e) { showToast(e.message, 'error'); }
+  }
+
+  (async () => {
+    if (!id) { location.href = '/customers.html'; return; }
+    if (await Billing.ensureAccess()) load();
+  })();
+</script>
+</body>
+</html>

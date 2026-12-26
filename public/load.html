@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Laden – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .ld-v { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; margin-bottom: 14px; } .ld-v .card { padding: 14px 16px; margin: 0; }
+  .ld-bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; margin: 8px 0 6px; } .ld-bar span { display: block; height: 100%; background: var(--green); } .ld-bar.o span { background: var(--red); }
+  .ld-g { font-size: 15px; font-weight: 600; margin: 18px 0 4px; } .ld-g span { font-weight: 400; color: var(--text-muted); font-size: 13px; }
+  .ld-r { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); } .ld-r:last-child { border-bottom: 0; } .ld-r > input[type=checkbox] { width: 28px; height: 28px; flex: none; }
+  .ld-m { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ld-m b { font-weight: 600; font-size: 15.5px; } .ld-r.d .ld-m { opacity: .5; } .ld-s { font-size: 13px; color: var(--text-muted); }
+  .ld-e { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .ld-e .form-select, .ld-e .form-input { width: auto; } .ld-e input { max-width: 110px; }
+  @media (max-width: 640px) { .ld-v { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .ld-v .card { padding: 10px 12px; border-radius: 14px; } .ld-v .ld-bar { height: 5px; margin: 6px 0 4px; } .ld-v b { font-size: 14.5px; } .ld-top .segmented, .ld-top > span { flex: 1 1 auto; } .ld-top > span .btn { flex: 1; } .ld-top .segmented-item { flex: 1; } }
+  .ld-gh { display: flex; gap: 8px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; } .ld-gh .form-select { width: auto; }
+  @media (max-width: 640px) { .ld-top > span .btn { flex: 1 1 40%; } }
+  .ld-scan { position: sticky; top: 8px; z-index: 5; margin-bottom: 14px; } .ld-cam { position: relative; height: 220px; border-radius: 14px; overflow: hidden; background: #000; margin-bottom: 10px; } .ld-cam #ld-r { position: absolute; inset: 0; } .ld-cam video { position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover; } .ld-cam div div, .ld-cam canvas { display: none !important; } .ld-last { font-size: 17px; font-weight: 600; min-height: 26px; overflow-wrap: anywhere; }
+  .ld-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="#" id="up" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Laden</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <div id="scan"></div><div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script src="/js/offline.js"></script>
+<script>
+  initSidebar('projects');
+  const $ = id => document.getElementById(id), pid = new URLSearchParams(location.search).get('project') || '', url = p => `/api/projects/${encodeURIComponent(pid)}/load${p || ''}`;
+  const plan = canWrite('projects'), tick = plan || canWrite('scan'), GR = { 1: ['Zuerst einladen', 'kommt zuletzt raus'], 2: ['Danach', ''], 3: ['Zuletzt einladen', 'wird zuerst gebraucht'] };
+  let D = null, trip = 'out', veh = '', edit = false, busy = 0; try { trip = sessionStorage.getItem('ld_trip_' + pid) === 'back' ? 'back' : 'out'; } catch (e) {}
+  $('up').href = '/project-detail.html?id=' + encodeURIComponent(pid);
+  const kg = n => (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString('de-DE') + ' kg';
+  const sum = L => ({ kg: L.reduce((n, r) => n + (r.kg || 0), 0), miss: L.filter(r => r.kg == null || r.src === 'partial').length });
+  const wTxt = (s, n) => n === 0 ? 'leer' : s.kg ? `${s.miss ? 'mindestens ' : ''}${kg(s.kg)}` : 'Gewicht unbekannt';
+  // ── Ohne Netz (seit 3.411.22): Haken landen zuerst im Gerät und gehen dann der Reihe nach zum Server ──
+  const QK = 'wawi_loadq_' + pid, CK = 'wawi_load_' + pid, mem = {}, G = k => { try { return JSON.parse(localStorage.getItem(k)) || null; } catch (e) { return mem[k] || null; } }, P = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { mem[k] = v; } }, net = e => !e.status || e.status === 429 || e.status >= 502;
+  let off = false, kept = false, busyQ = false, stand = null; const queue = () => G(QK) || [];
+  const take = n => { D = { known: [], codes: {}, ...D, ...n }; P(CK, { at: Date.now(), D }); queue().forEach(q => { const r = D.rows.find(x => x.ref === q.ref); if (r) r[q.trip] = q.on ? r[q.trip] || { at: q.at, who: '' } : null; }); };
+  async function load() { try { take(await api.get(url())); off = false; stand = null; } catch (e) { const c = net(e) && G(CK); if (!c) { $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; return; } off = true; stand = c.at; take(c.D); } $('sub').textContent = D.project.name; draw(); flush(); if (window.Offline) kept = await Offline.keep(['/js/vendor/html5-qrcode.min.js', '/manifest.webmanifest']); }
+  async function flush() {
+    if (busyQ) return; busyQ = true; let ch = false; try { for (let L = queue(); L.length; L = queue()) { const q = L[0]; try { take(await api.post(url('/tick'), { refs: [q.ref], on: q.on, trip: q.trip, at: q.at })); off = false; stand = null; } catch (e) { if (net(e)) { off = true; break; } showToast(`${q.name}: ${e.message}`, 'error', 6000); if (e.status === 401) break; } P(QK, queue().filter(x => x.id !== q.id)); ch = true; } } finally { busyQ = false; }
+    if (ch) { P(CK, { at: Date.now(), D }); if (!edit && !document.querySelector('.modal-overlay')) keepY(); } note();
+  }
+  const keepY = () => { const y = scrollY; draw(); scrollTo(0, y); };
+  function note() { const e = $('ld-off'); if (!e) return; const n = queue().length; e.innerHTML = off || n > 3 ? `<div class="notice notice-warning" style="margin-bottom:14px">${off ? 'Keine Verbindung. ' : ''}${n ? `${n === 1 ? 'Ein Haken wartet' : n + ' Haken warten'} in diesem Gerät und ${n === 1 ? 'wird' : 'werden'} nachgeschickt.` : 'Du kannst trotzdem abhaken und scannen.'}${stand ? ` Liste vom ${new Date(stand).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })} Uhr.` : ''}${off && !kept && !(navigator.serviceWorker && navigator.serviceWorker.controller) ? ' Lass die Seite offen.' : ''}</div>` : ''; }
+  addEventListener('online', () => { flush(); });
+  // ── Scannen: ordnet den Aufkleber im Gerät zu, geht also auch ohne Netz ──
+  let cam = null, lastC = '', lastT = 0, say = '';
+  const beep = ok => { try { if (navigator.vibrate) navigator.vibrate(ok ? 60 : [90, 50, 90]); const a = beep.a = beep.a || new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = ok ? 1100 : 240; g.gain.value = 0.12; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + (ok ? 0.09 : 0.3)); } catch (e) { /* stumm */ } };
+  function hit(code) {
+    code = String(code).trim(); if (!code) return; const c = (D.codes || {})[code], r = c && D.rows.find(x => x.ref === c[0]); let ok = true;
+    if (!r) { ok = false; say = 'Steht nicht auf der Packliste'; } else if (c[1]) { ok = false; say = `${c[1]} gehört in ${r.name}. Scanne das Case.`; } else if (r[trip]) { say = `${r.name} ist schon geladen`; } else { say = `${r.name} geladen`; setDone(r.ref, true, 1); }
+    beep(ok); const e = $('ld-last'); if (e) { e.textContent = say; e.style.color = ok ? 'var(--green-text)' : 'var(--red-text)'; }
+  }
+  async function scan() {
+    if (cam) { const c = cam; cam = null; try { await c.stop(); } catch (e) { /* schon aus */ } $('scan').innerHTML = ''; return; }
+    $('scan').innerHTML = `<section class="card ld-scan"><div class="ld-cam" id="ld-cam"><div id="ld-r"></div></div><div class="ld-last" id="ld-last" aria-live="assertive">Aufkleber vor die Kamera halten</div><form id="ld-f" style="display:flex;gap:8px;margin-top:8px"><input class="form-input" id="ld-i" placeholder="oder Handscanner" aria-label="Code eingeben" autocomplete="off" style="flex:1;min-width:0"><button type="button" class="btn btn-secondary" onclick="scan()">Fertig</button></form></section>`;
+    $('ld-f').onsubmit = e => { e.preventDefault(); hit($('ld-i').value); $('ld-i').value = ''; $('ld-i').focus(); }; cam = { stop: async () => {} };
+    try { if (!window.Html5Qrcode) await new Promise((y, n) => { const s = document.createElement('script'); s.src = '/js/vendor/html5-qrcode.min.js'; s.onload = y; s.onerror = () => n(new Error('lib')); document.head.appendChild(s); }); if (!cam) return; const q = new Html5Qrcode('ld-r'); await q.start({ facingMode: 'environment' }, { fps: 10 }, t => { const n = Date.now(); if (t === lastC && n - lastT < 2500) { lastT = n; return; } lastC = t; lastT = n; hit(t); }, () => {}); if (cam) cam = q; else q.stop(); }
+    catch (e) { if ($('ld-cam')) { $('ld-cam').remove(); $('ld-last').textContent = 'Keine Kamera. Nimm einen Handscanner oder hake in der Liste ab.'; $('ld-i').focus(); } }
+  }
+  // Mehrere laden gleichzeitig: alle 10 Sekunden abgleichen, außer es wird gerade bearbeitet
+  setInterval(async () => { if (!D || edit || busy || document.hidden || document.querySelector('.modal-overlay')) return; try { const n = await api.get(url()); off = false; stand = null; if (queue().length) return flush(); if (!busy && !edit && JSON.stringify([n.rows, n.vehicles]) !== JSON.stringify([D.rows, D.vehicles])) { take(n); keepY(); } else note(); } catch (e) { if (net(e)) { off = true; note(); } } }, 10000);
+  function draw() {
+    const R = D.rows, one = D.vehicles.length === 1 ? D.vehicles[0].id : null, vOf = r => r.vehicle_id || one || '';
+    if (!R.length) { $('root').innerHTML = '<div class="card"><p class="muted" style="margin:0">Auf der Packliste steht noch nichts.</p></div>'; return; }
+    const S = R.filter(r => !veh || (veh === '-' ? !vOf(r) : vOf(r) === veh)), done = R.filter(r => r[trip]).length;
+    const card = (n, L, cap, id) => { const s = sum(L), p = cap ? s.kg / cap : 0; return `<button type="button" class="card" style="text-align:left;font:inherit;color:inherit;cursor:pointer;${veh === id ? 'outline:2px solid var(--accent)' : ''}" onclick="veh=veh==='${id}'?'':'${id}';draw()" aria-pressed="${veh === id}"><b style="overflow-wrap:anywhere">${esc(n)}</b><div class="ld-s">${L.filter(r => r[trip]).length} von ${L.length} geladen</div>${cap ? `<div class="ld-bar ${p > 1 ? 'o' : ''}"><span style="width:${Math.min(100, p * 100)}%"></span></div>` : ''}<div class="ld-s" ${p > 1 ? 'style="color:var(--red-text);font-weight:600"' : ''}>${wTxt(s, L.length)}${cap ? (L.length ? ` von ${kg(cap)}` : `, ${kg(cap)} Nutzlast`) : ''}${p > 1 ? ', überladen' : ''}</div></button>`; };
+    const none = R.filter(r => !vOf(r)), all = sum(R);
+    $('root').innerHTML = `<div class="ld-top"><div class="segmented" role="tablist">${[['out', 'Hinfahrt'], ['back', 'Rückfahrt']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${trip === k}" class="segmented-item ${trip === k ? 'active' : ''}" onclick="setTrip('${k}')">${t}</button>`).join('')}</div>${tick || plan ? `<span style="display:flex;gap:8px;flex-wrap:wrap">${tick ? '<button type="button" class="btn btn-primary btn-sm" onclick="scan()">Scannen</button>' : ''}<a class="btn btn-secondary btn-sm" href="/loadplan.html?project=${encodeURIComponent(pid)}">Ladeplan</a>${plan ? `<button type="button" class="btn btn-secondary btn-sm" onclick="vehicles()">Fahrzeuge</button><button type="button" class="btn ${edit ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="edit=!edit;draw()">${edit ? 'Fertig' : 'Bearbeiten'}</button>` : ''}</span>` : ''}</div><div id="ld-off"></div>
+      ${D.vehicles.length ? `<div class="ld-v">${D.vehicles.map(v => card(v.name, R.filter(r => vOf(r) === v.id), v.payload_kg, v.id)).join('')}${none.length ? card('Ohne Fahrzeug', none, null, '-') : ''}</div>` : ''}
+      <section class="card"><b style="font-size:17px">${done} von ${R.length} geladen</b><div class="ld-bar"><span style="width:${Math.round(done / R.length * 100)}%"></span></div><div class="ld-s">${wTxt(all)}${all.miss ? `, bei ${all.miss} ${all.miss === 1 ? 'Position' : 'Positionen'} fehlt das Gewicht${edit ? '' : plan ? ' (unter „Bearbeiten“ ergänzen)' : ''}` : ''}</div>
+      ${done === R.length ? `<div class="notice notice-success" style="margin-top:12px">${trip === 'out' ? 'Alles geladen. Gute Fahrt!' : 'Alles wieder eingeladen, nichts bleibt liegen.'}</div>` : ''}
+      ${[1, 2, 3].map(g => { const L = S.filter(r => r.grp === g); return L.length ? `<div class="ld-gh"><div class="ld-g">${GR[g][0]}${GR[g][1] ? ` <span>${GR[g][1]}</span>` : ''}</div>${edit && D.vehicles.length > 1 ? `<select class="form-select" aria-label="${GR[g][0]}: alle einem Fahrzeug zuordnen" onchange="setAll(${g}, this.value)"><option value="">Alle in …</option>${D.vehicles.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>` : ''}</div>${L.map(row).join('')}${''}` : ''; }).join('') || '<p class="muted">In diesem Fahrzeug ist noch nichts eingeplant. Unter „Bearbeiten“ kannst du Positionen zuordnen.</p>'}</section>`;
+    note(); }
+  function row(r) {
+    const v = D.vehicles.find(x => x.id === r.vehicle_id), d = r[trip];
+    const s = [r.kg != null ? `${r.src === 'partial' ? 'mindestens ' : ''}${kg(r.kg)}${r.src === 'spec' ? ' laut Datenblatt' : ''}` : '', D.vehicles.length > 1 && !veh ? (v ? esc(v.name) : 'ohne Fahrzeug') : '', d ? `geladen${d.who ? ' von ' + esc(d.who) : ''}` : trip === 'out' && !r.packed ? '<span style="color:var(--orange-text, #b86e00)">noch nicht gepackt</span>' : ''].filter(Boolean).join(' · ');
+    return `<div class="ld-r ${d ? 'd' : ''}"><input type="checkbox" id="c-${esc(r.ref)}" ${d ? 'checked' : ''} ${tick ? '' : 'disabled'} onchange="setDone('${esc(r.ref)}', this.checked)"><label class="ld-m" for="c-${esc(r.ref)}"><b>${r.qty > 1 ? r.qty + '× ' : ''}${esc(r.name)}</b><div class="ld-s">${s}</div>${edit ? '' : ''}</label></div>${edit ? `<div class="ld-e" style="padding:0 0 12px 40px"><select class="form-select" aria-label="Reihenfolge" onchange="setPlan('${esc(r.ref)}', { grp: this.value })">${[1, 2, 3].map(g => `<option value="${g}" ${r.grp === g ? 'selected' : ''}>${GR[g][0]}</option>`).join('')}</select>${D.vehicles.length > 1 ? `<select class="form-select" aria-label="Fahrzeug" onchange="setPlan('${esc(r.ref)}', { vehicle_id: this.value })"><option value="">Fahrzeug …</option>${D.vehicles.map(x => `<option value="${x.id}" ${r.vehicle_id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}${r.kind === 'free' ? '' : `<input class="form-input" inputmode="decimal" aria-label="Gewicht in kg" placeholder="${r.kind === 'case' ? 'kg gepackt' : r.qty > 1 ? 'kg je Stück' : 'kg'}" value="${r.unit_kg && r.src === 'own' ? String(r.unit_kg).replace('.', ',') : ''}" onchange="setKg('${esc(r.ref)}', this.value)">`}</div>` : ''}`;
+  }
+  async function send(fn) { busy++; try { const n = await fn(); D = { ...D, ...n }; } catch (e) { showToast(e.message, 'error'); try { D = { ...D, ...(await api.get(url())) }; } catch (x) { /* bleibt */ } } busy--; if (!busy) draw(); }
+  function setTrip(t) { trip = t; try { sessionStorage.setItem('ld_trip_' + pid, t); } catch (e) {} draw(); }
+  function setDone(ref, on, quiet) { const r = D.rows.find(x => x.ref === ref); r[trip] = on ? { at: '', who: '' } : null; if (!quiet && navigator.vibrate) navigator.vibrate(30); P(QK, [...queue(), { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), ref, on, trip, at: new Date().toISOString(), name: r.name }]); keepY(); note(); flush(); }
+  function setAll(g, v) { if (!v) return; const one = D.vehicles.length === 1 ? D.vehicles[0].id : null, refs = D.rows.filter(r => r.grp === g && (!veh || (veh === '-' ? !(r.vehicle_id || one) : r.vehicle_id === veh))).map(r => r.ref); send(() => api.put(url('/plan'), { refs, vehicle_id: v })); }
+  const setPlan = (ref, x) => send(() => api.put(url('/plan'), { refs: [ref], ...x })), setKg = (ref, v) => send(() => api.put(url('/weight'), { ref, kg: v }));
+  function vehicles() {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Fahrzeuge</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form"><div id="vl"></div><button type="button" class="btn btn-ghost btn-sm" id="va">${icon('plus')} Fahrzeug</button><datalist id="vk">${(D.known || []).map(k => `<option value="${esc(k.name)}">`).join('')}</datalist><div class="form-hint" style="margin-top:10px">Nutzlast: zulässiges Gesamtgewicht minus Leergewicht aus dem Fahrzeugschein. Fahrer, Mitfahrer und Tank zählen mit, plane dafür Reserve ein. Die Maße der Ladefläche braucht nur der Ladeplan: Miss die engste Stelle, also zwischen den Radkästen und unter der Türkante.</div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    const vl = m.querySelector('#vl'), add = v => { const d = document.createElement('div'); d.style.cssText = 'display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap'; d.dataset.id = v.id || ''; d.innerHTML = `<input class="form-input" data-n list="vk" maxlength="60" placeholder="z. B. Sprinter" aria-label="Name" value="${esc(v.name || '')}" style="flex:1;min-width:0"><input class="form-input" data-p inputmode="decimal" placeholder="Nutzlast kg" aria-label="Nutzlast in kg" value="${v.payload_kg || ''}" style="width:112px"><button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Entfernen">${icon('trash')}</button><span style="display:flex;gap:8px;flex-basis:100%;align-items:center">${[['len_cm', 'Länge'], ['wid_cm', 'Breite'], ['hei_cm', 'Höhe']].map(([k, l]) => `<label style="flex:1;min-width:0;font-size:12px;color:var(--text-muted)">${l} cm<input class="form-input" data-d="${k}" inputmode="numeric" aria-label="Ladefläche ${l} in cm" value="${v[k] || ''}" style="margin-top:3px"></label>`).join('')}</span>`; d.querySelector('button').onclick = () => d.remove(); d.querySelector('[data-n]').onchange = e => { const k = (D.known || []).find(x => x.name === e.target.value), p = d.querySelector('[data-p]'); if (k && k.payload_kg && !p.value) p.value = k.payload_kg; if (k) d.querySelectorAll('[data-d]').forEach(x => { if (!x.value && k[x.dataset.d]) x.value = k[x.dataset.d]; }); }; vl.appendChild(d); };
+    (D.vehicles.length ? D.vehicles : [{}]).forEach(add); m.querySelector('#va').onclick = () => add({});
+    m.querySelector('form').addEventListener('submit', async e => { e.preventDefault(); try { D = { ...D, ...(await api.put(url('/vehicles'), { vehicles: [...vl.children].map(d => ({ id: d.dataset.id, name: d.querySelector('[data-n]').value, payload_kg: d.querySelector('[data-p]').value, ...Object.fromEntries([...d.querySelectorAll('[data-d]')].map(x => [x.dataset.d, x.value])) })) })) }; veh = ''; close(); draw(); } catch (x) { showToast(x.message, 'error'); } });
+  }
+  load().then(() => { if (new URLSearchParams(location.search).get('vehicles') && D && canWrite('projects')) { history.replaceState(null, '', location.pathname + '?project=' + encodeURIComponent(pid)); vehicles(); } });
+</script>
+</body>
+</html>

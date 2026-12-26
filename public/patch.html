@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Kanalliste – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .card { margin-bottom: 14px; } .sf-s { font-size: 13px; color: var(--text-muted); } .sf-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; } .sf-h .section-title { margin: 0; } .sf-r { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); } .sf-r:last-child { border-bottom: 0; } .sf-r .g { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sf-r .g b { font-weight: 600; } .pt-n { width: 34px; flex: none; font-weight: 700; font-variant-numeric: tabular-nums; } .sf-r button.g { background: none; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; } .pt-c { display: flex; gap: 6px; flex: none; } .pt-c .btn { min-width: 62px; min-height: 40px; padding-left: 10px; padding-right: 10px; } .pt-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 14px; } .pt-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rs-print { display: none; } @media print { html { background: #fff !important; } .badge { border: 1px solid #999; color: #000 !important; background: none !important; } .notice, .notice * { color: #000 !important; } .rs-print { display: block !important; } :root { color-scheme: light !important; } input, select { color: #000 !important; -webkit-text-fill-color: #000; opacity: 1 !important; background: none !important; appearance: auto; } input::placeholder { color: transparent !important; -webkit-text-fill-color: transparent; } .sidebar, .hamburger, .breadcrumb, .bottom-nav, .mobile-nav, nav, .topbar, .no-print, .modal-overlay { display: none !important; } body, .main-content, .card { background: #fff !important; color: #000 !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 0 12px !important; max-width: none !important; } .sf-s, .form-hint, .muted { color: #444 !important; } .sf-r { break-inside: avoid; } @page { size: A4; margin: 14mm; } }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:860px">
+    <div class="breadcrumb"><a href="#" id="up" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Kanalliste</h1><p class="page-subtitle" id="sub"></p></div><button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Drucken</button></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const $ = i => document.getElementById(i), pid = new URLSearchParams(location.search).get('project') || '', url = `/api/projects/${encodeURIComponent(pid)}/patch`, may = canWrite('projects'); let D = null, mode = 'list', open = false; $('up').href = '/project-detail.html?id=' + encodeURIComponent(pid);
+  async function load() { try { D = await api.get(url); draw(); } catch (e) { if (!D) $('root').innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+  const run = async (fn, t) => { try { D = await fn(); draw(); if (t) showToast(t, 'success'); return true; } catch (e) { showToast(e.message, 'error'); } };
+  setInterval(() => { if (mode === 'check' && !document.hidden && !document.querySelector('.modal-overlay')) load(); }, 5000); // beim Linecheck arbeiten zwei Leute gleichzeitig
+  const fine = r => r.stage_at && r.desk_at && !r.trouble, sub = r => [r.mic, r.p48 ? '48 V' : '', r.stand, r.box].filter(Boolean).map(esc).join(', ');
+  function row(r) {
+    if (mode === 'check') return `<div class="sf-r" style="align-items:center"><span class="pt-n">${r.ch}</span><span class="g"><b>${esc(r.name)}</b><span class="sf-s" style="display:block">${[r.mic, r.p48 ? '48 V' : '', r.box].filter(Boolean).map(esc).join(', ')}</span>${r.trouble ? `<span class="badge badge-danger" style="white-space:normal;margin-top:4px">${esc(r.trouble)}</span>` : ''}</span><span class="pt-c">${[['stage', 'Bühne'], ['desk', 'Pult']].map(([k, l]) => `<button type="button" class="btn ${r[k + '_at'] ? 'btn-primary' : 'btn-secondary'} btn-sm" aria-pressed="${!!r[k + '_at']}" onclick="tick('${r.id}','${k}',${!r[k + '_at']})">${l}</button>`).join('')}<button type="button" class="btn btn-ghost btn-icon btn-sm" style="min-width:36px;padding:0 6px;${r.trouble ? 'color:var(--red-text)' : 'color:var(--text-muted)'}" aria-label="Problem bei ${esc(r.name)}" title="Problem" onclick="trouble('${r.id}')">${icon('alert')}</button></span></div>`;
+    const inner = `<b>${esc(r.name)}</b><span class="sf-s" style="display:block">${sub(r)}${r.note ? `<br>${esc(r.note)}` : ''}</span>`; return `<div class="sf-r"><span class="pt-n">${r.ch}</span>${may ? `<button type="button" class="g" onclick="edit('${r.id}')">${inner}</button>` : `<span class="g">${inner}</span>`}</div>`;
+  }
+  function draw() {
+    $('sub').textContent = D.project.name; const I = D.rows.filter(r => r.kind === 'in'), O = D.rows.filter(r => r.kind === 'out'), n = D.plan.reduce((s, p) => s + p.rows.length, 0), ok = D.rows.filter(fine).length, F = L => mode === 'check' && open ? L.filter(r => !fine(r)) : L;
+    const card = (t, k, L) => L.length || (may && k === 'in' && mode === 'list') ? `<section class="card"><div class="sf-h"><h2 class="section-title">${t}</h2>${may && mode === 'list' ? `<button type="button" class="btn btn-secondary btn-sm no-print" onclick="edit(null,'${k}')">+ ${k === 'in' ? 'Kanal' : 'Weg'}</button>` : ''}</div>${F(L).map(row).join('') || `<p class="muted" style="margin:0">${L.length ? 'Alles geprüft.' : 'Noch keine Kanäle.'}</p>`}</section>` : '';
+    $('root').innerHTML = `<h1 class="rs-print" style="font-size:20px;margin:0 0 12px">Kanalliste ${esc(D.project.name)}</h1>${D.rows.length ? `<div class="pt-top no-print"><div class="segmented" role="tablist">${[['list', 'Liste'], ['check', 'Linecheck']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${mode === k}" class="segmented-item ${mode === k ? 'active' : ''}" onclick="mode='${k}';draw()">${l}</button>`).join('')}</div>${mode === 'check' ? `<label class="check-row" style="margin:0;font-size:14px"><input type="checkbox" ${open ? 'checked' : ''} onchange="open=this.checked;draw()"> Nur offene</label>` : ''}</div>` : ''}
+      ${mode === 'check' ? `<div class="notice ${ok === D.rows.length ? 'notice-success' : ''} no-print" style="margin-bottom:14px">${ok} von ${D.rows.length} fertig. Bühne: Kabel steckt und Mikrofon steht. Pult: Signal ist da.</div>` : ''}
+      ${may && n && mode === 'list' ? `<section class="card no-print"><div class="sf-h"><h2 class="section-title">Aus dem Bühnenplan</h2><button type="button" class="btn btn-primary btn-sm" onclick="fromPlan()">Ansehen</button></div><p class="sf-s" style="margin:0">${n === 1 ? 'Ein Vorschlag' : n + ' Vorschläge'} aus ${D.plan.map(p => '„' + esc(p.name) + '“').join(', ')}</p></section>` : ''}
+      ${!D.rows.length && !n ? `<section class="card no-print"><p class="muted" style="margin:0">Stell im Bühnenplan Schlagzeug, Mikrofone oder Verstärker auf, dann entstehen hier die Kanäle von selbst. Du kannst sie auch von Hand eintragen.</p></section>` : ''}${card('Eingänge', 'in', I)}${card('Monitorwege', 'out', O)}
+      ${may && !O.length && mode === 'list' ? '<p class="no-print"><button type="button" class="btn btn-ghost btn-sm" onclick="edit(null,\'out\')">+ Monitorweg</button></p>' : ''}${mode === 'list' && D.kit.length ? `<section class="card"><h2 class="section-title">Das braucht ihr dafür</h2>${D.kit.map(k => `<div class="sf-r"><span class="g">${esc(k.name)}</span><span>${k.n}</span></div>`).join('')}</section>` : ''}
+      ${may && D.rows.length ? `<div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">${mode === 'list' ? `<button type="button" class="btn btn-secondary btn-sm" onclick="share()">Link für die Band</button><button type="button" class="btn btn-ghost btn-sm" onclick="run(()=>api.post(url+'/renumber'),'Neu nummeriert')">Lücken schließen</button>` : '<button type="button" class="btn btn-ghost btn-sm" onclick="reset()">Alle Haken entfernen</button>'}</div>` : ''}`;
+  }
+  const tick = (id, k, on) => { const r = D.rows.find(x => x.id === id); r[k + '_at'] = on ? 'x' : null; draw(); run(() => api.post(`${url}/${id}/check`, { [k]: on })); };
+  async function trouble(id) { const r = D.rows.find(x => x.id === id), t = await askPrompt(`Was stimmt bei „${r.name}“ nicht?`, r.trouble || '', { label: 'Speichern' }); if (t !== null) run(() => api.post(`${url}/${id}/check`, { trouble: t })); }
+  async function reset() { if (await askConfirm('Alle Haken und Probleme entfernen?\n\nGut vor dem nächsten Auftritt.')) run(() => api.post(url + '/reset')); }
+  function edit(id, kind) {
+    const r = D.rows.find(x => x.id === id) || { kind }, out = r.kind === 'out', next = Math.max(0, ...D.rows.filter(x => x.kind === r.kind).map(x => x.ch)) + 1, f = (i, l, v, ph, x = '') => `<div class="form-group"><label class="form-label" for="${i}">${l}</label><input class="form-input" id="${i}" maxlength="60" value="${esc(v || '')}" placeholder="${ph}" ${x}></div>`, U = k => [...new Set(D.rows.map(x => x[k]).filter(Boolean))].map(x => `<option value="${esc(x)}">`).join('');
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">${id ? (out ? 'Monitorweg' : 'Kanal') + ' ' + r.ch : out ? 'Neuer Monitorweg' : 'Neuer Kanal'}</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form"><div class="pt-2" style="grid-template-columns:84px 1fr">${f('p-c', 'Nummer', String(r.ch || next), '', 'inputmode="numeric" required')}${f('p-n', out ? 'Für wen?' : 'Was?', r.name, out ? 'z. B. Gesang' : 'z. B. Gesang Lead', 'required')}</div>${out ? '' : f('p-m', 'Mikrofon oder DI', r.mic, 'z. B. SM58', 'list="p-ml"') + `<datalist id="p-ml">${U('mic')}</datalist>`}<div class="pt-2">${out ? '' : f('p-s', 'Stativ', r.stand, 'optional', 'list="p-sl"') + `<datalist id="p-sl">${U('stand')}</datalist>`}${f('p-b', out ? 'Ausgang' : 'Stagebox', r.box, out ? 'z. B. Mix 3' : 'z. B. SB1-3')}</div>${out ? '' : `<label class="check-row" style="font-size:15px"><input type="checkbox" id="p-p" ${r.p48 ? 'checked' : ''}> 48 V Phantomspeisung</label>`}${f('p-o', 'Notiz', r.note, 'optional')}<div class="modal-footer">${id ? '<button type="button" class="btn btn-ghost" id="p-x" style="color:var(--red-text)">Löschen</button>' : '<button type="button" class="btn btn-secondary" data-close>Abbrechen</button>'}<button type="submit" class="btn btn-primary">Speichern</button></div></form>`);
+    const v = s => (m.querySelector(s) || {}).value || ''; if (!id) setTimeout(() => m.querySelector('#p-n').focus(), 60); if (id) m.querySelector('#p-x').onclick = async () => { if (await run(() => api.del(`${url}/${id}`))) close(); };
+    m.querySelector('form').onsubmit = async e => { e.preventDefault(); const b = { kind: r.kind, ch: v('#p-c').trim(), name: v('#p-n'), mic: v('#p-m'), stand: v('#p-s'), box: v('#p-b'), note: v('#p-o'), p48: (m.querySelector('#p-p') || {}).checked }; if (await run(() => id ? api.put(`${url}/${id}`, b) : api.post(url, b))) close(); };
+  }
+  function fromPlan() {
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Aus dem Bühnenplan</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><form class="modal-form"><p class="form-hint" style="margin-top:0">Übliche Abnahme als Vorschlag. Namen und Mikrofone kannst du danach ändern, der Plan bleibt, wie er ist.</p>${D.plan.map(p => `<div class="form-label" style="margin-top:12px">${esc(p.name)}</div>${p.rows.map(r => `<label class="check-row" style="font-size:15px;padding:6px 0"><input type="checkbox" value="${esc(r.src)}" checked><span>${esc(r.name)} <span class="sf-s">${r.kind === 'out' ? 'Monitorweg' : sub(r)}</span></span></label>`).join('')}`).join('')}<div class="modal-footer"><button type="button" class="btn btn-secondary" data-close>Abbrechen</button><button type="submit" class="btn btn-primary">Übernehmen</button></div></form>`);
+    m.querySelector('form').onsubmit = async e => { e.preventDefault(); if (await run(() => api.post(url + '/plan', { src: [...m.querySelectorAll(':checked')].map(x => x.value) }), 'Übernommen')) close(); };
+  }
+  async function share() {
+    if (!D.token && !(await run(() => api.post(url + '/link', { on: true })))) return; const l = `${location.origin}/k/${D.token}`;
+    const { m, close } = overlayModal(`<div class="modal-header"><div class="modal-title">Link für die Band</div><button class="modal-close" aria-label="Schließen" data-close>×</button></div><div class="modal-form"><p style="margin:0 0 12px">Wer den Link hat, sieht die Kanalliste ohne Anmeldung. Ändern geht dort nicht.</p><input class="form-input" readonly value="${esc(l)}" aria-label="Link" onclick="this.select()"><div class="modal-footer"><button type="button" class="btn btn-ghost" id="s-x">Widerrufen</button><button type="button" class="btn btn-primary" id="s-c">Kopieren</button></div></div>`);
+    m.querySelector('#s-x').onclick = async () => { if (await run(() => api.post(url + '/link', { on: false }), 'Link widerrufen')) close(); }; m.querySelector('#s-c').onclick = async () => { try { await navigator.clipboard.writeText(l); showToast('Link kopiert', 'success'); } catch (e) { m.querySelector('input').select(); } };
+  }
+  load();
+</script>
+</body>
+</html>

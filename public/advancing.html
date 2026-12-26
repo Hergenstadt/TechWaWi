@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Advancing – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .ad-add { display: grid; grid-template-columns: 1fr 150px 110px auto; gap: 8px; margin-bottom: 14px; }
+  .ad-row { display: flex; align-items: center; gap: 10px; padding: 11px 4px; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
+  .ad-row:last-child { border-bottom: 0; }
+  .ad-main { flex: 1; min-width: 0; } .ad-main b { font-weight: 600; }
+  .ad-sub { font-size: 12.5px; color: var(--text-muted, #8e8e93); }
+  .ad-pill { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: var(--fill); white-space: nowrap; }
+  .ad-pill.eingegangen { background: rgba(255,159,10,.18); } .ad-pill.geprüft { background: rgba(52,199,89,.18); }
+  .ad-sec { font-weight: 600; margin: 16px 0 4px; } .ad-kv { display: grid; grid-template-columns: 220px 1fr; gap: 4px 12px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .ad-kv span:first-child { color: var(--text-muted, #8e8e93); } .ad-kv span:last-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ad-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  @media (max-width: 640px) { .ad-add { grid-template-columns: 1fr 1fr; } .ad-add input:first-child, .ad-add button { grid-column: 1 / -1; } .ad-kv { grid-template-columns: 1fr; } }
+  @media print { .sidebar, .breadcrumb, .ad-bar, .hamburger, .topbar .btn { display: none !important; } }
+</style>
+</head>
+<body class="no-sidebar">
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:900px">
+    <div class="breadcrumb">
+      <a href="/projects.html" id="bc-back" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a>
+      <a href="/projects.html" data-up>Projekte</a><span class="breadcrumb-sep">›</span>
+      <a href="/projects.html" id="bc-proj" data-up>Projekt</a><span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current">Advancing</span>
+    </div>
+    <div class="topbar"><div><h1 class="page-title">Advancing</h1><p class="page-subtitle" id="sub"></p></div></div>
+    <section class="card" id="view"></section>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const qs = new URLSearchParams(location.search), pid = qs.get('project') || '', view = document.getElementById('view');
+  let D = null, pname = '';
+  const toast = e => showToast(e.message || String(e), 'error');
+  const link = a => location.origin + '/advancing-form.html?t=' + encodeURIComponent(a.token);
+  const dfmt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }) : '';
+  function bc() { const u = '/project-detail.html?id=' + encodeURIComponent(pid); document.getElementById('bc-back').href = u; const a = document.getElementById('bc-proj'); a.href = u; a.textContent = pname || 'Projekt'; }
+  async function load() {
+    if (!pid) { view.innerHTML = '<p class="text-muted">Bitte Advancing aus einem Projekt öffnen.</p>'; return; }
+    try { D = await api.get('/api/adv/' + encodeURIComponent(pid)); } catch (e) { view.innerHTML = `<p class="text-muted">${esc(e.message)}</p>`; return; }
+    api.get('/api/projects/' + encodeURIComponent(pid)).then(p => { pname = p.name || (p.project && p.project.name) || ''; bc(); document.getElementById('sub').textContent = pname; }).catch(() => {});
+    bc(); render();
+  }
+  function render() { const id = new URLSearchParams(location.search).get('id'), a = id && D.acts.find(x => x.id === id); view.innerHTML = a ? vAct(a) : vList(); }
+  function openAct(id) { history.replaceState(null, '', location.pathname + '?project=' + encodeURIComponent(pid) + (id ? '&id=' + id : '')); render(); window.scrollTo(0, 0); }
+  function vList() {
+    const c = s => D.acts.filter(x => x.status === s).length;
+    return `<form class="ad-add" onsubmit="event.preventDefault();add(this)"><input class="form-input" name="n" placeholder="Act oder Dienstleister, z. B. Band XY" maxlength="120"><input class="form-input" type="date" name="d" aria-label="Tag"><input class="form-input" type="time" name="s" aria-label="Uhrzeit"><button class="btn btn-primary">Anlegen</button></form>` +
+      (D.acts.length ? `<div class="ad-sub" style="margin-bottom:6px">${c('offen')} offen · ${c('eingegangen')} eingegangen · ${c('geprüft')} geprüft</div>` + D.acts.map(a => `<a class="ad-row" href="#" onclick="openAct('${a.id}');return false"><div class="ad-main"><b>${esc(a.name)}</b><div class="ad-sub">${[dfmt(a.day), a.slot].filter(Boolean).join(' · ') || 'ohne Termin'}</div></div><span class="ad-pill ${a.status}">${esc(a.status)}</span></a>`).join('')
+        : '<p class="text-muted">Noch kein Act angelegt. Lege einen an, öffne ihn und schicke den Link.</p>');
+  }
+  function vAct(a) {
+    const miss = D.must.filter(k => !String(a.data[k] == null ? '' : a.data[k]).trim());
+    const sec = D.form.map(s => { const rows = s.fields.filter(f => String(a.data[f.key] == null ? '' : a.data[f.key]).trim()).map(f => `<div class="ad-kv"><span>${esc(f.label)}</span><span>${esc(a.data[f.key])}</span></div>`).join(''); return rows ? `<div class="ad-sec">${esc(s.title)}</div>${rows}` : ''; }).join('');
+    const mail = `mailto:${encodeURIComponent(a.data.k_mail || '')}?subject=${encodeURIComponent('Advancing ' + pname)}&body=${encodeURIComponent('Hallo, bitte tragt eure Angaben für ' + pname + ' hier ein: ' + link(a))}`;
+    return `<p><a href="#" onclick="openAct();return false">‹ Alle Acts</a></p>
+      <h2 class="section-title" style="margin:0">${esc(a.name)} <span class="ad-pill ${a.status}">${esc(a.status)}</span></h2>
+      <div class="ad-sub">${[dfmt(a.day), a.slot].filter(Boolean).join(' · ')}${a.submitted_at ? ' · abgeschickt ' + new Date(a.submitted_at).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : ''}</div>
+      <div class="ad-bar"><button class="btn btn-secondary btn-sm" onclick="copy('${a.id}')">Link kopieren</button><a class="btn btn-secondary btn-sm" href="${mail}">Per Mail senden</a><button class="btn btn-ghost btn-sm" onclick="newLink('${a.id}')">Neuer Link</button><button class="btn btn-ghost btn-sm" onclick="window.print()">Drucken</button></div>
+      <div class="ad-bar">${D.statuses.map(s => `<button class="btn ${a.status === s ? 'btn-primary' : 'btn-secondary'} btn-sm" onclick="setSt('${a.id}','${s}')">${s}</button>`).join('')}</div>
+      ${miss.length && a.status !== 'offen' ? `<p class="ad-sub" style="color:var(--orange,#ff9f0a)">Es fehlen noch: ${miss.map(k => esc(D.form.flatMap(s => s.fields).find(f => f.key === k).label)).join('; ')}</p>` : ''}
+      ${sec || '<p class="text-muted">Noch keine Angaben eingegangen.</p>'}
+      <div class="ad-sec">Interne Notiz</div><textarea class="form-input" id="note" rows="3" maxlength="1000" placeholder="Nur für euer Team, nicht im Link sichtbar">${esc(a.note || '')}</textarea>
+      <div class="ad-bar"><button class="btn btn-secondary btn-sm" onclick="saveNote('${a.id}')">Notiz speichern</button><button class="btn btn-ghost btn-sm" onclick="del('${a.id}')">Act löschen</button></div>`;
+  }
+  async function add(f) { try { const r = await api.post('/api/adv/' + encodeURIComponent(pid) + '/acts', { name: f.n.value, day: f.d.value, slot: f.s.value }); await load(); openAct(r.act.id); } catch (e) { toast(e); } }
+  async function setSt(id, s) { try { await api.put('/api/adv/acts/' + id, { status: s }); await load(); } catch (e) { toast(e); } }
+  async function saveNote(id) { try { await api.put('/api/adv/acts/' + id, { note: document.getElementById('note').value }); showToast('Notiz gespeichert'); await load(); } catch (e) { toast(e); } }
+  async function newLink(id) { if (!await askConfirm('Der bisherige Link funktioniert danach nicht mehr. Fortfahren?')) return; try { await api.post('/api/adv/acts/' + id + '/newlink', {}); await load(); showToast('Neuer Link erstellt'); } catch (e) { toast(e); } }
+  async function del(id) { if (!await askConfirm('Act mit allen Angaben löschen?')) return; try { await api.del('/api/adv/acts/' + id); await load(); openAct(); } catch (e) { toast(e); } }
+  async function copy(id) { const a = D.acts.find(x => x.id === id); try { await navigator.clipboard.writeText(link(a)); showToast('Link kopiert'); } catch (e) { showToast('Kopieren nicht möglich. Link: ' + link(a), 'info', 8000); } }
+  load();
+</script>
+</body>
+</html>

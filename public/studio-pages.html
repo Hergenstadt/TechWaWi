@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <title>Seitenansicht – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token'))location.replace('/login.html');}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body { margin: 0; background: var(--bg); }
+    .pp-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--material); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); font-size: 13px; }
+    .pp-bar b { font-size: 14px; } .pp-bar .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pp-st { color: var(--text-muted); white-space: nowrap; } .pp-st.live::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green, #34C759); margin-right: 6px; vertical-align: 1px; }
+    .pp-pages { display: grid; grid-template-columns: repeat(var(--n, 1), var(--pw, 700px)); justify-content: center; gap: 18px; padding: 18px; }
+    .pvp { position: relative; background: #fff; box-shadow: 0 1px 8px rgba(0,0,0,.28); cursor: pointer; width: var(--pw, 700px); aspect-ratio: 595.28 / 841.89; }
+    .pvp canvas { display: block; width: 100%; height: 100%; }
+    .pvp i { position: absolute; left: 0; right: 0; bottom: -16px; font-style: normal; font-size: 11px; color: var(--text-muted); text-align: center; }
+    .pv-hl { position: absolute; left: 0; right: 0; background: rgba(10,132,255,.12); border-top: 2px solid var(--accent); border-bottom: 2px solid var(--accent); pointer-events: none; }
+    .seg { display: inline-flex; background: var(--fill); border-radius: 8px; padding: 2px; } .seg button { border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 12.5px; padding: 4px 10px; border-radius: 6px; cursor: pointer; } .seg button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+    @media (max-width: 640px) { .pp-bar { flex-wrap: wrap; } }
+    .pp-err { margin: 40px auto; max-width: 520px; text-align: center; color: var(--text-dim); }
+  </style>
+</head>
+<body>
+  <div class="pp-bar"><b>Seitenansicht</b><span class="grow text-muted" id="pp-t"></span><span class="pp-st" id="pp-st">lädt …</span>
+    <div class="seg" role="group" aria-label="Seiten nebeneinander"><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="0">Auto</button></div>
+    <button class="btn btn-secondary btn-sm" id="pp-r">Aktualisieren</button></div>
+  <div class="pp-pages" id="pp"></div>
+<script src="/js/app.js"></script>
+<script>
+  // Seitenansicht im eigenen Fenster (seit 3.410.42): zum Beispiel auf einem zweiten Bildschirm.
+  // Aktualisiert sich nach jedem Speichern im Editor (BroadcastChannel), Klick auf eine Stelle springt im Editor dorthin.
+  const id = new URLSearchParams(location.search).get('id');
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel('wawi-studio-' + id) : null;
+  let lib = null, pdf = null, map = [], hash = [], busy = false, again = false, marked = -1, cols = +(localStorage.getItem('sd_pp_n') || 0);
+  const box = document.getElementById('pp'), st = document.getElementById('pp-st');
+  function layout() {
+    const W = document.documentElement.clientWidth - 36, H = innerHeight - 90;
+    let n = cols; if (!n) { const pw0 = Math.min(W, H * 595.28 / 841.89); n = Math.max(1, Math.min(4, Math.floor((W + 18) / (pw0 + 18)))); if (n === 1 && W > 1.6 * pw0) n = 2; }
+    const pw = Math.floor(Math.min((W - 18 * (n - 1)) / n, cols ? 9999 : H * 595.28 / 841.89 * 1.25));
+    box.style.setProperty('--n', n); box.style.setProperty('--pw', pw + 'px');
+    document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', +b.dataset.n === cols));
+    return pw;
+  }
+  async function load() {
+    if (busy) { again = true; return; } busy = true;
+    try { do { again = false; await run(); } while (again); } finally { busy = false; }
+  }
+  async function run() {
+    const t0 = performance.now(); st.className = 'pp-st'; st.textContent = 'aktualisiert …';
+    try {
+      if (!lib) { lib = await import('/vendor/pdfjs/pdf.min.mjs'); lib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs'; }
+      const r = await fetch('/api/studio/docs/' + encodeURIComponent(id) + '/preview', { method: 'POST', headers: { ...getAuthHeader(), 'Content-Type': 'application/json' }, body: '{}' });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error || ('Server meldet ' + r.status)); }
+      const ab = await r.arrayBuffer(), ml = new DataView(ab).getUint32(0); let o = {}; try { o = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 4, ml))); } catch (e) {}
+      const nd = await lib.getDocument({ data: new Uint8Array(ab, 4 + ml) }).promise, old = pdf, oh = hash;
+      pdf = nd; map = o.m || []; hash = o.h || [];
+      const pw = layout(); let ws = [...box.querySelectorAll('.pvp')];
+      while (ws.length < pdf.numPages) { const d = document.createElement('div'); d.className = 'pvp'; d.dataset.p = ws.length; d.innerHTML = '<canvas></canvas><i></i>'; box.appendChild(d); ws.push(d); }
+      while (ws.length > pdf.numPages) ws.pop().remove();
+      ws.forEach((d, k) => { d.querySelector('i').textContent = 'Seite ' + (k + 1); if (!oh.length || oh[k] !== hash[k] || !d.firstChild.width) d.dataset.stale = '1'; });
+      await paint(); if (old) try { old.destroy(); } catch (e) {}
+      if (marked >= 0) mark(marked, false);
+      st.className = 'pp-st live'; st.textContent = `${pdf.numPages} Seite${pdf.numPages === 1 ? '' : 'n'} · ${Math.round(performance.now() - t0)} ms`;
+    } catch (e) { st.className = 'pp-st'; st.textContent = 'Fehler: ' + (e.message || e); if (!pdf) box.innerHTML = `<div class="pp-err">Die Seitenansicht lässt sich nicht laden.<br>${esc(e.message || '')}</div>`; }
+  }
+  async function paint() {
+    const p = pdf, pw = parseFloat(getComputedStyle(box).getPropertyValue('--pw')) || 700, dpr = Math.min(2, devicePixelRatio || 1), top = scrollY - 900, bot = scrollY + innerHeight + 900;
+    for (const d of box.querySelectorAll('.pvp')) {
+      if (p !== pdf) return; if (!d.dataset.stale) continue; const r = d.getBoundingClientRect(), y = r.top + scrollY; if (y + r.height < top || y > bot) continue;
+      const pg = await p.getPage(+d.dataset.p + 1), vp = pg.getViewport({ scale: pw / 595.28 * dpr }), off = document.createElement('canvas'); off.width = Math.round(vp.width); off.height = Math.round(vp.height);
+      await pg.render({ canvasContext: off.getContext('2d'), viewport: vp }).promise; if (p !== pdf) return;
+      const c = d.firstChild; c.width = off.width; c.height = off.height; c.getContext('2d').drawImage(off, 0, 0); delete d.dataset.stale;
+    }
+  }
+  function mark(i, scroll) {
+    marked = i; box.querySelectorAll('.pv-hl').forEach(x => x.remove()); const m = map.filter(x => x.i === i); if (!m.length || !pdf) return;
+    const a = m[0], z = m[m.length - 1], pw = parseFloat(getComputedStyle(box).getPropertyValue('--pw')) || 700, sc = pw / 595.28; let first = null;
+    for (let p = a.p0; p <= z.p1; p++) { const d = box.querySelector(`.pvp[data-p="${p}"]`); if (!d) continue; const y0 = p === a.p0 ? a.y0 : 60, y1 = p === z.p1 ? z.y1 : 780; const h = document.createElement('div'); h.className = 'pv-hl'; h.style.top = (y0 * sc) + 'px'; h.style.height = Math.max(6, (y1 - y0) * sc) + 'px'; d.appendChild(h); if (!first) first = h; }
+    if (scroll && first) { const r = first.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 20) scrollTo({ top: r.top + scrollY - innerHeight / 3, behavior: 'smooth' }); setTimeout(paint, 400); }
+  }
+  box.addEventListener('click', (e) => { const d = e.target.closest('.pvp'); if (!d || !pdf) return; const pw = d.getBoundingClientRect().width, p = +d.dataset.p, yy = (e.clientY - d.getBoundingClientRect().top) / (pw / 595.28); let best = null; map.forEach(x => { if ((x.p0 < p || (x.p0 === p && x.y0 <= yy)) && (x.p1 > p || (x.p1 === p && x.y1 >= yy))) best = x; }); if (best) { mark(best.i, false); if (bc) bc.postMessage({ t: 'jump', i: best.i }); } });
+  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { cols = +b.dataset.n; try { localStorage.setItem('sd_pp_n', cols); } catch (e) {} layout(); box.querySelectorAll('.pvp').forEach(d => { d.dataset.stale = '1'; }); paint(); if (marked >= 0) mark(marked, false); }));
+  document.getElementById('pp-r').addEventListener('click', load);
+  let rt = null; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); box.querySelectorAll('.pvp').forEach(d => { d.dataset.stale = '1'; }); paint(); if (marked >= 0) mark(marked, false); }, 150); });
+  let sr = null; addEventListener('scroll', () => { clearTimeout(sr); sr = setTimeout(paint, 60); }, { passive: true });
+  if (bc) bc.onmessage = (e) => { const m = e.data || {}; if (m.t === 'saved') load(); else if (m.t === 'focus') mark(m.i, true); else if (m.t === 'title') { document.getElementById('pp-t').textContent = m.title || ''; document.title = (m.title || 'Dokument') + ' – Seitenansicht'; } };
+  if (bc) bc.postMessage({ t: 'hello' });
+  load();
+</script>
+</body>
+</html>

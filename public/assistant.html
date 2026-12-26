@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Projekt-Assistent – TechWaWi</title>
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+<style>
+  .card { margin-bottom: 14px; } .sf-s { font-size: 13px; color: var(--text-muted); } .sf-h { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin-bottom: 4px; } .sf-h .section-title { margin: 0; }
+  .as-chips { display: flex; gap: 8px; flex-wrap: wrap; } .as-chips label { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; padding: 9px 15px; min-height: 40px; cursor: pointer; font-size: 15px; } .as-chips input { position: absolute; opacity: 0; pointer-events: none; } .as-chips label:has(:checked) { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; } .as-chips label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .form-group + .form-group { margin-top: 14px; } .as-2 .form-group { margin-top: 0; min-width: 0; } .card > .section-title { margin-bottom: 10px; } .as-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .as-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 18px; }
+  .as-r { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); } .as-r:last-child { border-bottom: 0; } .as-r > input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; } .as-r .g { flex: 1; min-width: 0; overflow-wrap: anywhere; } .as-r .g b { font-weight: 600; } .as-r.w { flex-wrap: wrap; } .as-r .x { flex: 1 1 100%; padding-left: 32px; min-width: 0; } .as-r .x select { max-width: 460px; } .as-q { display: flex; align-items: center; gap: 4px; flex: none; } .as-q b { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; } .as-r.off .x select, .as-r.off .as-q { display: none; }
+  .as-t { width: 48px; flex: none; font-variant-numeric: tabular-nums; font-weight: 600; } .as-foot { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; margin: 4px 0 24px; } .as-foot .btn-primary { flex: 1; max-width: 340px; margin-left: auto; }
+</style>
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in" style="max-width:820px">
+    <div class="breadcrumb"><a href="/projects.html" class="btn btn-secondary btn-sm" style="margin-right:8px" data-up>‹ Zurück</a></div>
+    <div class="topbar"><div><h1 class="page-title">Projekt-Assistent</h1><p class="page-subtitle" id="sub">Ein paar Angaben, dann steht das Projekt mit Packliste, Fristen und Ablauf.</p></div></div>
+    <div id="root"><div class="loading-spinner"></div></div>
+  </main>
+</div>
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('projects');
+  const $ = i => document.getElementById(i), root = $('root'), may = canWrite('projects'); let C = null, F = { name: '', kind: '', start: '', end: '', from: '', to: '', visitors: '', place: '', tech: [], on: [], helpers: false, client: false }, P = null, busy = false;
+  const invoice = !!(getCurrentUser() || {}).can_invoice, dd = d => new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  async function init() { if (!may) { root.innerHTML = '<div class="card">Zum Anlegen von Projekten fehlt dir das Recht.</div>'; return; } try { C = await api.get('/api/assistant'); ask(); } catch (e) { root.innerHTML = `<div class="card">${esc(e.message)}</div>`; } }
+
+  // ── Schritt 1: Eckdaten ──
+  function ask() {
+    const box = (k, l, on) => `<label class="check-row" style="font-size:15px;padding:5px 0"><input type="checkbox" data-on="${k}" ${on ? 'checked' : ''}> ${esc(l)}</label>`;
+    root.innerHTML = `<form id="f1"><section class="card"><div class="form-group"><label class="form-label" for="a-n">Wie heißt das Projekt?</label><input class="form-input" id="a-n" maxlength="120" required value="${esc(F.name)}" placeholder="z. B. Sommerfest Musikverein"></div>
+        <div class="form-group"><div class="form-label" id="l-k">Was wird es?</div><div class="as-chips" role="radiogroup" aria-labelledby="l-k">${C.kinds.map(k => `<label><input type="radio" name="kind" value="${k.key}" ${F.kind === k.key ? 'checked' : ''}>${esc(k.name)}</label>`).join('')}</div></div></section>
+      <section class="card"><h2 class="section-title">Wann und wo?</h2><div class="as-2"><div class="form-group"><label class="form-label" for="a-s">Erster Tag</label><input class="form-input" type="date" id="a-s" value="${F.start}"></div><div class="form-group"><label class="form-label" for="a-e">Letzter Tag</label><input class="form-input" type="date" id="a-e" value="${F.end}"></div><div class="form-group"><label class="form-label" for="a-f">Beginn</label><input class="form-input" type="time" id="a-f" value="${F.from}"></div><div class="form-group"><label class="form-label" for="a-t">Ende</label><input class="form-input" type="time" id="a-t" value="${F.to}"></div><div class="form-group"><label class="form-label" for="a-p">Ort</label><select class="form-select" id="a-p"><option value="">Noch offen</option>${C.places.map(([k, l]) => `<option value="${k}" ${F.place === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div><div class="form-group"><label class="form-label" for="a-v">Besucher ungefähr</label><input class="form-input" id="a-v" inputmode="numeric" value="${esc(F.visitors)}" placeholder="z. B. 200"></div></div></section>
+      <section class="card"><h2 class="section-title">Was macht ihr?</h2><div class="as-chips">${C.tech.map(([k, l]) => `<label><input type="checkbox" data-tech="${k}" ${F.tech.includes(k) ? 'checked' : ''}>${esc(l)}</label>`).join('')}</div></section>
+      <section class="card"><h2 class="section-title">Was trifft zu?</h2><div class="as-g">${C.on.map(([k, l]) => box(k, l, F.on.includes(k))).join('')}<label class="check-row" style="font-size:15px;padding:5px 0"><input type="checkbox" id="a-h" ${F.helpers ? 'checked' : ''}> Mit Helfern und Schichten</label>${invoice ? `<label class="check-row" style="font-size:15px;padding:5px 0"><input type="checkbox" id="a-c" ${F.client ? 'checked' : ''}> Für einen Kunden, mit Angebot</label>` : ''}</div></section>
+      <div class="as-foot"><button type="submit" class="btn btn-primary">Vorschlag ansehen</button></div></form>`;
+    const f = $('f1'), get = () => { F = { name: $('a-n').value.trim(), kind: (f.querySelector('[name=kind]:checked') || {}).value || '', start: $('a-s').value, end: $('a-e').value, from: $('a-f').value, to: $('a-t').value, visitors: $('a-v').value.replace(/[.\s]/g, ''), place: $('a-p').value, tech: [...f.querySelectorAll('[data-tech]:checked')].map(x => x.dataset.tech), on: [...f.querySelectorAll('[data-on]:checked')].map(x => x.dataset.on), helpers: $('a-h').checked, client: !!($('a-c') || {}).checked }; };
+    f.addEventListener('change', e => {
+      if (e.target.name === 'kind') { const k = C.kinds.find(x => x.key === e.target.value); f.querySelectorAll('[data-tech]').forEach(x => { x.checked = k.tech.includes(x.dataset.tech); }); f.querySelectorAll('[data-on]').forEach(x => { x.checked = k.on.includes(x.dataset.on); }); $('a-h').checked = !!k.helpers; if (!$('a-p').value) $('a-p').value = k.place; $('a-p').dispatchEvent(new Event('change')); }
+      if (e.target.id === 'a-s' && (!$('a-e').value || $('a-e').value < e.target.value)) { $('a-e').value = e.target.value; $('a-e').dispatchEvent(new Event('change')); } if (e.target.dataset.on === 'live' && e.target.checked) f.querySelector('[data-on=music]').checked = true;
+    });
+    f.onsubmit = async e => { e.preventDefault(); get(); if (!F.kind) return showToast('Bitte wählen, was es wird.', 'warning'); try { P = await api.post('/api/assistant/plan', F); show(); window.scrollTo(0, 0); } catch (x) { showToast(x.message, 'error'); } };
+  }
+
+  // ── Schritt 2: Vorschlag ──
+  function show() {
+    P.needs.forEach(n => { n.ref = n.options[0].ref; n.n = n.qty; }); const L = P.level;
+    const sum = [F.start ? (F.end && F.end !== F.start ? `${dd(F.start)} bis ${dd(F.end)}` : dd(F.start)) : 'noch ohne Datum', F.visitors ? `${Number(F.visitors).toLocaleString('de-DE')} Besucher` : ''].filter(Boolean).join(', ');
+    root.innerHTML = `<section class="card"><div class="sf-h"><h2 class="section-title">${esc(F.name)}</h2><button type="button" class="btn btn-secondary btn-sm" onclick="ask()">Ändern</button></div><p class="sf-s" style="margin:0">${esc(sum)}</p></section>
+      <section class="card" id="s-eq"></section>
+      ${P.tasks.length ? `<section class="card"><h2 class="section-title">Fristen</h2>${L && L.early ? '<div class="notice notice-warning" style="margin-bottom:6px">Bei dieser Größe früh mit Gemeinde, Polizei und Feuerwehr sprechen.</div>' : ''}${P.tasks.map(t => `<label class="as-r"><input type="checkbox" data-task="${t.key}" checked><span class="g"><b>${esc(t.title)}</b><span class="sf-s" style="display:block">${t.late ? `<b style="color:var(--red-text)">war am ${dd(t.due)} fällig, jetzt direkt klären</b>` : 'bis ' + dd(t.due)}, ${t.law ? 'Frist nach ' + esc(t.law) : 'Richtwert'}</span></span></label>`).join('')}<p class="sf-s" style="margin:8px 0 0">Keine Rechtsberatung und nicht vollständig. Maßgeblich ist, was eure Gemeinde verlangt.</p></section>` : !F.start && F.on.length ? '<section class="card"><h2 class="section-title">Fristen</h2><p class="sf-s" style="margin:0">Mit einem Datum schlägt der Assistent auch die Anmeldungen vor.</p></section>' : ''}
+      ${P.run.length ? `<section class="card"><h2 class="section-title">Ablauf</h2>${P.run.map((r, i) => `<label class="as-r"><input type="checkbox" data-run="${i}" checked><span class="as-t">${r.t_from}</span><span class="g">${esc(r.title)}${r.internal ? ' <span class="sf-s">nur intern</span>' : ''}</span></label>`).join('')}<p class="sf-s" style="margin:8px 0 0">Anhaltspunkte. Im Ablauf des Projekts kannst du jede Zeit ändern.</p></section>` : ''}
+      <details class="card"><summary class="section-title" style="cursor:pointer;margin:0">Module (${P.modules.filter(m => m.on).length}) <span class="sf-s" style="font-weight:400">zum Ändern antippen</span></summary>${P.modules.map(m => `<label class="as-r"><input type="checkbox" data-mod="${m.key}" ${m.on ? 'checked' : ''} ${m.key === 'equipment' ? 'onchange="eq()"' : ''}><span class="g"><b>${esc(m.name)}</b><span class="sf-s" style="display:block">${esc(m.why)}</span></span></label>`).join('')}</details>
+      <div class="as-foot"><button type="button" class="btn btn-secondary" onclick="ask()">Zurück</button><button type="button" class="btn btn-primary" id="go" onclick="go()">Projekt anlegen</button></div>`; eq();
+  }
+  const cur = n => n.options.find(o => o.ref === n.ref), live = () => P.needs.filter(n => n.on && (!n.dep || passive())), passive = () => P.needs.some(n => n.on && ['top', 'sub'].includes(n.key) && cur(n).passive);
+  function eq() {
+    const el = $('s-eq'), on = (document.querySelector('[data-mod=equipment]') || {}).checked !== false, G = [...P.gaps, ...(P.ampGap && passive() ? [{ key: 'amp', label: 'Endstufe', qty: 1, text: 'Passive Boxen brauchen eine.' }] : [])]; el.hidden = !on;
+    const old = new Set([...el.querySelectorAll('[data-gap]:not(:checked)')].map(x => x.dataset.gap)), setsOn = new Set([...el.querySelectorAll('[data-set]:checked')].map(x => x.dataset.set));
+    el.innerHTML = `<h2 class="section-title">Packliste</h2>${!P.needs.length && !G.length && !P.sets.length ? '<p class="sf-s" style="margin:0">Für diese Angaben gibt es keinen Vorschlag. Du packst danach selbst.</p>' : ''}
+      ${P.sets.length ? `<div class="form-label" style="margin-top:6px">Eure Sets</div>${P.sets.map(s => `<label class="as-r"><input type="checkbox" data-set="${esc(s.id)}" ${setsOn.has(s.id) ? 'checked' : ''}><span class="g"><b>${esc(s.name)}</b><span class="sf-s" style="display:block">${s.n} Teile${s.note ? ', ' + esc(s.note) : ''}</span></span></label>`).join('')}<div class="form-label" style="margin-top:14px">Einzeln, kommt zum Set dazu</div>` : ''}
+      ${P.needs.map((n, i) => { if (n.dep && !passive()) return ''; const o = cur(n), few = n.on && n.n < n.want && o.free < n.want && !P.gaps.some(g => g.key === n.key), note = t => `<span class="sf-s" style="display:block;margin-top:4px;color:var(--orange-text)">${t}</span>`;
+        return `<div class="as-r w ${n.on ? '' : 'off'}"><input type="checkbox" aria-label="${esc(n.label)}" ${n.on ? 'checked' : ''} onchange="P.needs[${i}].on=this.checked;eq()"><span class="g"><b>${esc(n.label)}</b>${n.why ? ` <span class="sf-s">${esc(n.why)}</span>` : ''}${n.options.length > 1 ? '' : `<span class="sf-s" style="display:block">${esc(o.name)} (${o.free} frei)</span>`}</span><span class="as-q"><button type="button" class="btn btn-secondary btn-sm" aria-label="${esc(n.label)} weniger" onclick="qty(${i},-1)" ${n.n > 1 ? '' : 'disabled'}>−</button><b>${n.n}</b><button type="button" class="btn btn-secondary btn-sm" aria-label="${esc(n.label)} mehr" onclick="qty(${i},1)" ${n.n < o.free ? '' : 'disabled'}>+</button></span>${n.on && (n.options.length > 1 || few || o.doubt) ? `<div class="x">${n.options.length > 1 ? `<select class="form-select" aria-label="${esc(n.label)} auswählen" onchange="pick(${i},this.value)">${n.options.map(q => `<option value="${esc(q.ref)}" ${q.ref === n.ref ? 'selected' : ''}>${esc(q.name)} (${q.free} frei)</option>`).join('')}</select>` : ''}${few ? note(`${n.want} wären üblich, frei ${o.free === 1 ? 'ist 1' : 'sind ' + o.free}.`) : ''}${o.doubt ? note('Laut Beschreibung nicht zuverlässig.') : ''}</div>` : ''}</div>`; }).join('')}
+      ${G.length ? `<div class="form-label" style="margin-top:14px">Das fehlt euch, als Aufgabe anlegen</div>${G.map(g => `<label class="as-r"><input type="checkbox" data-gap="${esc(g.key)}" ${old.has(g.key) ? '' : 'checked'}><span class="g"><b>${g.qty > 1 ? g.qty + '× ' : ''}${esc(g.label)}</b><span class="sf-s" style="display:block">${g.part ? `Üblich sind ${g.part + g.qty}, frei ${g.part === 1 ? 'ist' : 'sind'} ${g.part}.` : g.owned ? 'Im Bestand, aber an diesen Tagen nicht genug frei.' : 'Nicht im Bestand.'} ${esc(g.text)}</span></span></label>`).join('')}` : ''}
+      ${P.needs.length ? '<p class="sf-s" style="margin:10px 0 0">Der Assistent wählt nach Art des Geräts. Ob eine Anlage für eure Besucherzahl laut genug ist, entscheidest du. Kabel kommen danach über „Verkabelung“ dazu.</p>' : ''}`;
+  }
+  function pick(i, ref) { const n = P.needs[i]; n.ref = ref; n.n = Math.min(n.want, cur(n).free); eq(); }
+  function qty(i, d) { const n = P.needs[i]; n.n = Math.max(1, Math.min(cur(n).free, n.n + d)); eq(); }
+  async function go() {
+    if (busy) return; busy = true; $('go').disabled = true; const val = k => [...root.querySelectorAll(`[data-${k}]:checked`)].map(x => x.dataset[k]);
+    try {
+      const r = await api.post('/api/assistant/create', { ...F, modules: val('mod'), picks: live().map(n => ({ key: n.key, ref: n.ref, qty: n.n })), sets: val('set'), tasks: val('task'), gaps: val('gap'), run: val('run') });
+      if (r.left.length) await askConfirm(`Das Projekt ist angelegt. Inzwischen nicht mehr frei: ${r.left.join(', ')}.`, { label: 'Zum Projekt', danger: false }); location.href = '/project-detail.html?id=' + encodeURIComponent(r.id);
+    } catch (e) { busy = false; $('go').disabled = false; showToast(e.message, 'error'); }
+  }
+  init();
+</script>
+</body>
+</html>

@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TechWaWi" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=4" />
+  <link rel="icon" type="image/svg+xml" href="/icons/logo.svg?v=4" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=4" />
+  <title>Hilfe & Einführung – TechWaWi</title>
+  <meta name="description" content="Kurze Anleitungen zu TechWaWi und der Rundgang zum Wiederholen." />
+  <script>(function(){try{if(!localStorage.getItem('wawi_token')){var n=location.pathname+location.search;location.replace('/login.html'+(n&&n!=='/'&&!/^\/index(\.html)?$/.test(location.pathname)?'?next='+encodeURIComponent(n):''));}}catch(e){}})();</script>
+  <script>(function(){try{var t=localStorage.getItem('wawi_theme')||'system';if(t==='system')t=window.matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
+  <script src="/js/i18n.js"></script>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<button class="hamburger" id="hamburger" aria-hidden="true"></button>
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main-content fade-in">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title">Hilfe &amp; Einführung</h1>
+        <p class="page-subtitle">Anleitungen, Alltags-Tipps und Antworten auf häufige Fragen</p>
+      </div>
+    </div>
+
+    <section class="card help-hero">
+      <div class="tour-icon"><i data-icon="sparkles"></i></div>
+      <div class="help-hero-text">
+        <b>Rundgang durch TechWaWi</b>
+        <p id="tour-status">Zeigt dir in gut zwei Minuten direkt im Programm, wo was ist.</p>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="startTour()"><i data-icon="sparkles"></i> Rundgang starten</button>
+    </section>
+
+    <div class="search-input-wrapper" style="max-width:860px;margin-bottom:12px">
+      <span class="search-icon" aria-hidden="true"><i data-icon="search"></i></span>
+      <input type="search" class="search-input" id="help-search" placeholder="Frage oder Stichwort eingeben, z. B. „Kamera“, „zurückgeben“, „Projekt“ …" autocomplete="off" enterkeyhint="search" />
+    </div>
+    <div class="chip-row" id="help-chips" style="max-width:860px;margin-bottom:12px" aria-label="Häufige Suchbegriffe"></div>
+    <div class="help-list" id="help-list"></div>
+    <div class="empty-inline" id="help-empty" style="display:none;max-width:860px">Nichts gefunden. Probiere ein anderes Wort (z. B. „Scanner“, „Projekt“, „Passwort“) – oder frag einen Admin.</div>
+  </main>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+  initSidebar('help');
+  const cl = CL();
+  const me = getCurrentUser() || {};
+  const isAdmin = me.role === 'admin';
+  const canBilling = isAdmin || (typeof getPerm === 'function' && getPerm('documents') > 0);
+  // Artikel: [id, Icon, Titel/Frage, HTML, Suchbegriffe (optional)]
+  const ARTICLES = [
+    ['Erste Schritte', [
+      ['start', 'grid', 'Die Übersicht', `
+        <p>Nach dem Anmelden landest du auf der <b>Übersicht</b>. Oben stehen Zahlen (z. B. wie viel verfügbar oder ausgeliehen ist), darunter Listen wie <i>Nächste Termine</i>, <i>Projekte</i>, <i>Braucht Aufmerksamkeit</i> und deine Ausleihen.</p>
+        <p>Ein Tipp auf eine Kachel oder einen Eintrag bringt dich direkt an die richtige Stelle.</p>
+        <div class="help-tip"><b>Anpassen:</b> Regler-Symbol oben rechts → bei einem Platz auf <b>Ändern</b> tippen und in der Galerie wählen, was dort stehen soll. Am Computer kannst du Plätze auch per Drag &amp; Drop tauschen. Das gilt nur für dich; „Standard wiederherstellen“ setzt alles zurück.</div>
+        <p><b>Einzelne Projekte</b> lassen sich als eigene Karte anheften (siehe „Projekte auf der Übersicht anheften“). <b>Live-Karten</b> bewegen sich und aktualisieren sich alle 30 Sekunden von selbst: <i>Bestand live</i> (Ring), <i>Bewegungen · 30 Tage</i> (Kurve), <i>Belegung · 14 Tage</i>, <i>Countdown</i> bis zum nächsten Projekt, <i>Live-Aktivität</i> und <i>Meistgenutzt</i>. Fährst du über ein Diagramm (oder tippst darauf), siehst du die Werte des Tages.</p>`, 'dashboard startseite kacheln widgets live diagramm countdown galerie anpassen'],
+      ['login', 'key', 'Anmelden: Passwort oder Pocket ID', `
+        <p>Es gibt zwei Wege, sich anzumelden. Beide führen zum selben Konto:</p>
+        <ul>
+          <li><b>Benutzername und Passwort:</b> Name (z. B. „Admin“) und dein Passwort eingeben, <b>Anmelden</b>.</li>
+          <li><b>Mit Pocket ID anmelden:</b> Auf den Button unter dem Formular tippen. Du meldest dich dann bei Pocket ID an (z. B. mit Passkey oder Face&nbsp;ID) und landest direkt in TechWaWi – ohne Passwort einzutippen. Den Button siehst du nur, wenn ein Admin Pocket ID eingerichtet hat.</li>
+        </ul>
+        <div class="help-tip"><b>Wichtig:</b> Pocket ID erkennt dich über deine <b>E-Mail-Adresse</b>. Sie muss bei deinem Konto in TechWaWi hinterlegt sein und mit der in Pocket ID übereinstimmen. Neue Konten entstehen über Pocket ID nie von selbst – ein Admin legt sie an.</div>
+        <p>Nach 10 falschen Passwörtern ist die Anmeldung 15 Minuten gesperrt. Bei längerer Inaktivität (Standard 30 Minuten) wirst du automatisch abgemeldet; eine Minute vorher fragt TechWaWi „Noch da?“.</p>`, 'anmeldung login einloggen passkey oidc sso gesperrt'],
+      ['nav', 'menu', 'Navigation auf Computer, iPad und Handy', `
+        <p>Am Computer und iPad quer findest du alle Bereiche links in der Seitenleiste. Auf dem Handy und iPad hochkant gibt es unten eine Leiste mit <b>Übersicht</b>, <b>Artikel</b>, <b>Scanner</b> und <b>${esc(cl.p)}</b> – alles Weitere (Projekte, Kalender, Verlauf, Konto, Hilfe) steckt hinter <b>Mehr</b>.</p>
+        <p>Fehlt dir ein Bereich in der Navigation? Dann hast du dafür kein Recht – ein Admin kann dir die Rolle anpassen.</p>`, 'menü mehr seitenleiste tab leiste'],
+      ['plan3d', 'box', 'Site-Planner in 3D', `
+        <p>Im Plan oben links <b>3D</b> wählen. Oben rechts sitzt der <b>Würfel</b>: Klick auf eine Fläche, Kante oder Ecke dreht die Ansicht dorthin, das Haus führt zur Startansicht. Unter <b>Ansicht</b> gibt es Draufsicht, Vorne, Seiten, Iso, Publikum und Bühne, eigene Ansichten lassen sich speichern.</p>
+        <p><b>Bearbeiten:</b> Objekt anklicken und ziehen. Es rastet am Raster, Kante an Kante, an Fluchtlinien, Türen und Fenster in Wänden und Lampen an Traversen ein; grün heißt frei, rot heißt Überschneidung. Alt hält das Einrasten aus. R dreht 90°, Q/E 15°, Bild auf/ab ändert die Höhe, Pfeile schieben, Strg+D dupliziert, Entf löscht.</p>
+        <p><b>Wände</b> (Taste U): oben, Schnitt (Wände vor dem Raum senken sich ab), unten oder durchsichtig. <b>Rundgang</b> (G): mit W A S D durch den Raum laufen. <b>Anzeigen</b>: Lichtkegel, Show-Modus, Beschriftungen, Schatten, Türen offen, Schnitthöhe.</p>
+        <p>Der <b>Plan-Check</b> zeigt Lampen ohne Befestigung, Überschneidungen und zugestellte Türen; Klick wählt sie aus. <b>Export</b>: Bild, Bildmappe (4 Ansichten), 360°-Panorama, GLB, OBJ und USDZ für AR auf dem iPhone. Alle Kürzel zeigt die Taste ?.</p>
+        <p>Taste <b>H</b> blendet die Seitenleisten aus (mehr Platz), die Auswahl-Leiste unten bietet Höhe, Drehen, Duplizieren und Löschen. Objekte aus der Bibliothek lassen sich direkt in die 3D-Fläche ziehen. Unter Export gibt es zusätzlich ein <b>Rundflug-Video</b>.</p>
+        <p><b>Umschalt+Klick</b> auf eine freie Fläche stempelt eine Kopie des gewählten Objekts. Ist ein Objekt gewählt, wird die Wand davor im Kreis durchsichtig. Das Mausrad zoomt zur Mausposition.</p>
+        <p><b>VR (SteamVR, z. B. HTC Vive Pro):</b> In Chrome oder Edge über die sichere Adresse (https, Port 3443) öffnen, SteamVR starten, in 3D auf <b>VR</b>. Trigger halten zielt, loslassen springt, Trackpad links/rechts dreht, Griff-Taste wechselt den Startpunkt. Der VR-Knopf erklärt, was fehlt, und bietet das Zertifikat zum Installieren an.</p>
+        <p><b>Stream Deck:</b> Plugin laden im Planer unter Ansicht → „Stream Deck einrichten …“ (XL, 15 Tasten oder Mini; Adresse und Schlüssel sind eingebaut), dann doppelklicken (legt auch ein Profil an). Im Planer unter Ansicht „Stream Deck verbinden“ anhaken. Die Tasten steuern den zuletzt aktiven Planer-Tab und zeigen den Zustand an.</p>`, '3d würfel viewcube rundgang wände sims export glb obj usdz panorama lichtkegel einrasten snapping'],
+      ['inventur', 'scan', 'Inventur: Bestand zählen', `
+        <p>Ein Admin startet die Inventur unter <b>Einstellungen → Stammdaten → Inventur öffnen</b>. Du wählst, ob der ganze Bestand, ein Lagerort, ein Case oder eine Kategorie gezählt wird. Der Bestand wird beim Start eingefroren.</p>
+        <ol>
+          <li><b>Digital zählen:</b> QR-Code scannen (Kamera oder Handscanner) oder in der Liste <b>Da</b>, <b>Fehlt</b> oder <b>Defekt</b> antippen. Ein Case-QR zählt alle Artikel des Cases mit.</li>
+          <li><b>Gedruckt zählen:</b> <b>Zählliste drucken</b> gibt eine Liste mit Kästchen für den Rundgang aus. Die Ergebnisse trägst du danach in der App ein.</li>
+          <li><b>Abschließen:</b> Offene Artikel werden als „fehlt“ eingetragen, defekte Artikel im Bestand als defekt markiert. Das <b>Protokoll</b> mit allen Abweichungen kannst du drucken.</li>
+        </ol>
+        <p>Scannst du etwas, das nicht zur Auswahl gehört, steht es als Zusatzfund im Protokoll. Ausleihen bleiben unverändert.</p>`, 'inventur zählen bestand zählliste protokoll lager abgleich'],
+      ['app', 'phone', 'TechWaWi als App auf dem Handy', `
+        <p>TechWaWi läuft im Browser, lässt sich aber wie eine App auf den Home-Bildschirm legen:</p>
+        <ol>
+          <li>Adresse in <b>Safari</b> (iPhone/iPad) öffnen und anmelden.</li>
+          <li><b>Teilen</b>-Symbol → <b>Zum Home-Bildschirm</b> → <b>Hinzufügen</b>.</li>
+          <li>Ab jetzt startet TechWaWi bildschirmfüllend mit eigenem Symbol. Android/Chrome: Menü (drei Punkte) → <b>Zum Startbildschirm</b>.</li>
+        </ol>
+        <div class="help-tip"><b>Kamera:</b> Beim ersten Scan fragt das Gerät nach der Kamera-Erlaubnis. Wurde sie abgelehnt: iPhone <i>Einstellungen → Safari → Kamera</i> (bzw. bei der App-Verknüpfung die Website-Einstellung) auf „Fragen“ oder „Erlauben“ stellen.</div>
+        <div class="help-tip"><b>Es erscheinen trotzdem Leisten oben und unten?</b> Dann ist die Verknüpfung noch ein altes Lesezeichen. Löschen und neu hinzufügen, danach nur noch über das Symbol auf dem Home-Bildschirm starten. Belege, Etiketten und PDFs öffnen sich in einem eigenen Fenster mit „Fertig“ – das ist bei iOS normal.</div>
+        <div class="help-tip"><b>Designfarbe:</b> Unten in der Seitenleiste (Palette-Symbol) wählst du deine eigene Farbe für Knöpfe und Menü. Sie gilt nur für dich, auf allen deinen Geräten.</div>
+        <p>Im Alltag am schnellsten: Scanner-Tab unten in der Mitte, Kamera starten, QR-Code ins Bild halten.</p>`, 'handy app iphone ipad home bildschirm pwa installieren android vollbild adressleiste leiste safari webapp'],
+    ]],
+
+    ['Im Alltag arbeiten', [
+      ['rules', 'check', 'Die wichtigsten Grundregeln', `
+        <ul>
+          <li><b>Immer scannen, nicht merken.</b> Ausbuchen beim Mitnehmen, Zurückgeben beim Zurückbringen – dann stimmt der Bestand, und jeder sieht, wo ein Gerät steckt.</li>
+          <li><b>Immer auf ein Projekt buchen</b>, wenn es für eine Veranstaltung ist. So passt die Packliste, und Belege lassen sich später direkt daraus erstellen.</li>
+          <li><b>Defekte sofort melden:</b> Artikel scannen, <b>Defekt melden</b> antippen, kurz beschreiben, was los ist, und am besten ein Foto dazu.</li>
+          <li><b>Kleinkram als Zubehör</b> ablegen (Tasche, Klemme, Netzteil), nicht als eigenen Artikel – so wird bei der Rückgabe automatisch nach dem Zubehör gefragt.</li>
+          <li><b>Der Lagerort stimmt.</b> Beim Zurückgeben das richtige Lager wählen; Cases bringen ihren Inhalt mit.</li>
+          <li><b>Einmal pro Woche</b> auf der Übersicht <i>Braucht Aufmerksamkeit</i> durchgehen: Defekte, lange Ausgeliehenes, offene Rückgaben.</li>
+        </ul>`, 'best practice regeln tipps alltag empfehlung'],
+      ['flow', 'project', 'Eine Veranstaltung von Anfang bis Ende', `
+        <p><b>1. Vorbereitung (Tage vorher)</b></p>
+        <ol>
+          <li>Unter <b>Projekte</b> das Projekt anlegen: Name, Zeitraum, ggf. Kunde.</li>
+          <li>Karte <b>Equipment</b> → <b>+ Equipment</b>: Artikel und ${esc(cl.p)} auf einmal ankreuzen. Was nicht im System steht, tippst du in die Suche und wählst <b>frei eintragen</b>. Kabel und Nachträge liegen hinter <b>⋯</b>.</li>
+          <li>Karte <b>Zeitplan</b> (über die volle Breite): mit <b>+ Aufbau</b> und <b>+ Abbau</b> beliebig viele Tage mit Uhrzeit eintragen – sie erscheinen automatisch im Kalender. Weitere Termine (Show, Besprechung) mit <b>+ Termin</b>.</li>
+          <li>Gibt es einen Konflikt (Gerät steht zeitgleich in einem anderen Projekt), warnt TechWaWi. Buchen bleibt erlaubt – sprecht euch ab.</li>
+        </ol>
+        <p><b>2. Beim Laden</b></p>
+        <ol>
+          <li>Oben im blauen Streifen <b>Alles packen</b> – oder im Equipment die Zeilen ankreuzen und unten <b>Packen</b> drücken. Oder <b>Scanner: Packen &amp; Zurück</b> und alles scannen, was mitgeht; die Liste hakt sich live ab.</li>
+          <li>Steht etwas nicht auf der Liste, fragt TechWaWi nach einem <b>Nachtrag</b> – bestätigen, damit es später mit abgerechnet wird.</li>
+          <li>Freie Positionen (nicht im System) werden mit <b>Packen</b> und <b>Zurück</b> gebucht, in der Liste oder im Scanner.</li>
+        </ol>
+        <p><b>3. Danach</b></p>
+        <ol>
+          <li>Filter <b>Unterwegs</b>, Zeilen ankreuzen, <b>Zurückbuchen</b>, Lager wählen – oder per Scanner zurückscannen. Bei Zubehör erscheint die Checkliste.</li>
+          <li>Beschädigtes sofort über <b>Defekt melden</b> eintragen. Es steht dann mit Foto in der <b>Werkstatt</b>, und beim Ausbuchen oder Einplanen wird gewarnt.</li>
+          <li><b>Teilrückgabe</b>: kommt nur ein Teil zurück, kreuzt du genau diesen Teil an und buchst ihn zurück – das Projekt bleibt offen.</li>
+          <li><b>Projekt abschließen …</b> (unten im Equipment oder unter <b>Mehr</b>): zeigt, was noch unterwegs ist. „Alles ist wieder da“ bucht den Rest auf einmal zurück.</li>
+          <li>Wenn abgerechnet wird: <b>Belege → Neu aus Projekt</b> (Angebot, Lieferschein, Rechnung).</li>
+        </ol>`, 'veranstaltung event ablauf checkliste packen workflow zurück projekt'],
+      ['spontan', 'scan', 'Spontan etwas ausleihen (ohne Projekt)', `
+        <p>Für kurze, private oder interne Ausleihen reicht der Scanner: QR-Code scannen → <b>Ausbuchen auf mich</b>. Zurück genauso: scannen → <b>Zurückgeben</b>.</p>
+        <p>Weißt du schon, dass es für eine Veranstaltung ist, wähle vor dem Ausbuchen <b>Für Projekt</b> – die Wahl bleibt für die Sitzung gemerkt.</p>
+        <div class="help-tip">Soll ein Gerät nur <i>reserviert</i> werden, ohne es schon mitzunehmen, nimm im Kalender eine <b>Vormerkung</b> (siehe „Termin, Vormerkung oder Projekt?“).</div>`, 'ausleihen spontan privat kurz mitnehmen'],
+      ['event', 'users', 'Personen, Schichten & Zutritt (Modul)', `
+        <p>Für Projekte mit vielen Beteiligten: Am Projekt über <b>Module</b> „Personen, Schichten &amp; Zutritt“ hinzufügen. Gilt nur für dieses Projekt und lässt sich wieder abwählen. Die Seite hat die Tabs Personen, Gruppen, Schichten, Zonen, Badges und Kontrolle.</p>
+        <ul>
+          <li><b>Personen und Gruppen</b> (Crew, Helfer, Firmen …): Du legst Personen von Hand an oder importierst eine Liste, mit Foto, Firma und Rolle. Personen und Gruppen können auf einzelne <b>Tage</b> beschränkt werden. Nach der Freigabe entsteht der Pass mit QR-Code.</li>
+          <li><b>Schichten</b>: Ein Schichtplan als Matrix (Bereiche × Zeiten), Personen einteilen, Überschneidungen werden gewarnt. Du kannst ihn per Link teilen, drucken oder exportieren. Jede Person hat über <b>Helferlink</b> eine eigene Handyseite mit Schichten.</li>
+          <li><b>Zonen</b> regeln, wer wohin darf – auf Wunsch nur an bestimmten Tagen oder Uhrzeiten. Pro Gruppe legst du fest, welche Zonen sie betreten darf.</li>
+          <li><b>Badges</b>: Format und Aussehen frei einstellbar, auch je Gruppe anders. Dazu ein <b>Hintergrundbild</b> für Vorder- und Rückseite: TechWaWi nennt die passende Pixelgröße und bietet eine <b>Vorlage mit Hilfslinien</b> zum Download. Mit „Hintergrundfarbe darüberlegen“ bleibt Text auch auf bunten Bildern lesbar.</li>
+          <li><b>Schneidplotter</b>: Im Badge-Design stellst du ein optionales <b>Lanyard-Loch</b> ein und lädst die <b>Schnittkontur als SVG</b> – einzeln, als A4-Bogen oder für den Schmetterling. Rote Linie = Schnitt, blau gestrichelt = Falz.</li>
+          <li><b>Kontrolle</b>: Du scannst Pässe: Grün = Zutritt, Rot = gesperrt, falsche Zone oder falscher Tag. Ohne Netz prüft das Gerät selbst und schickt die Scans nach, sobald es wieder Verbindung hat. Gib jedem Scanner einen Namen (z. B. „Eingang Nord“).</li>
+          <li>Personenliste und Schichtplan lassen sich als CSV für Excel exportieren.</li>
+        </ul>`, 'personen helfer gruppen schicht schichtplan export zutritt badge zone kontrolle scan qr offline lanyard plotter'],
+      ['belegung', 'calendar', 'Ist ein Gerät frei? – der Belegungsplan', `
+        <p>Auf der Seite jedes Geräts (bei mehreren Exemplaren auf der Produktseite) zeigt die Karte <b>Belegung</b> eine Zeitleiste; alle Geräte auf einen Blick siehst du im <b>Kalender</b> unter <b>Gerätebelegung</b> (mit <b>Anzeigen</b> aufklappen): Wann ist das Gerät in welchem Projekt, vorgemerkt oder gerade ausgeliehen? Die rote Linie ist heute, oben rechts schaltest du zwischen 6 Wochen, 12 Wochen und 6 Monaten um.</p>
+        <ul>
+          <li><b>Blau</b>: Projekt (auch wenn das Gerät über seinen Koffer im Projekt steckt). Klick öffnet das Projekt.</li>
+          <li><b>Orange</b>: Vormerkung aus dem Kalender.</li>
+          <li><b>Grün</b>: aktuell ausgeliehen, bis heute.</li>
+          <li><b>Roter Rahmen</b>: zwei Buchungen überschneiden sich – hier musst du eine verschieben.</li>
+        </ul>
+        <p>Beim Vormerken und beim Hinzufügen zu einem Projekt fragt TechWaWi vorher nach, wenn das Gerät im Zeitraum schon belegt oder ausgeliehen ist – du entscheidest, ob du trotzdem buchst.</p>
+        <div class="help-tip">Zurückgegebene und abgeschlossene Projekte erscheinen nicht mehr. Ohne Buchungen steht nur eine kleine graue Zeile da.</div>`, 'belegung zeitleiste frei gebucht verfügbar plan überschneidung'],
+      ['plaene', 'edit', 'Pläne zeichnen: Site-Plan & Truss-Plan (Beta)', `
+        <p>Am Handy öffnen Pläne als reine Ansicht: verschieben, zoomen, antippen für Infos. Zeichnen geht am Rechner oder Tablet. In jedem Projekt gibt es die Karte <b>Pläne</b> mit <b>+ Site-Plan</b> (Bühne, Gelände, Halle) und <b>+ Truss-Plan</b> (Traversen, Kettenzüge, Licht). Beides ist ein Beta-Test und wird Stück für Stück erweitert.</p>
+        <ul>
+          <li><b>Bibliothek links</b>: Objekte ins Plan-Feld ziehen (am Handy antippen). Podeste, Zelt, Halle und LED-Wand lassen sich an den Ecken auf die richtige Größe ziehen, der runde Punkt dreht.</li>
+          <li><b>Kabel</b> (K): Typ oben wählen (Tasten 1–5: DMX, Strom, Audio, Netzwerk, Video), Punkte klicken, Doppelklick beendet; das Werkzeug bleibt für das nächste Kabel aktiv (Esc beendet). Die Länge inklusive Reserve steht direkt am Kabel und in der Kabel-Summe rechts.</li>
+          <li><b>Messen</b> (M) für Abstände, <b>Text</b> (T) für Beschriftungen, Mausrad zoomt, Leertaste halten zum Verschieben.</li>
+          <li><b>Ebenen</b>: Ton, Licht, Video, Strom, Bühne, Gelände lassen sich ein-/ausblenden und sperren – so entstehen getrennte Pläne aus einer Datei.</li>
+          <li><b>Listen</b>: Alles im Plan zählt automatisch mit. Verknüpfe eine Zeile mit einem Gerät und klicke <b>Verknüpfte Geräte ins Projekt übernehmen</b> – sie landen auf der Packliste (mit Warnung, wenn sie nicht frei sind). Dazu DMX-Patch mit Überschneidungs-Warnung.</li>
+          <li><b>Presets</b>: Deine Stamm-Locations (Halle, Festplatz, Standardaufbau) speicherst du über <b>Presets</b> – ganzer Plan oder nur die Auswahl. Beim Anlegen eines neuen Plans kannst du direkt mit einem Preset starten oder es später in einen Plan einfügen.</li>
+          <li><b>Bibliothek</b>: über 320 Symbole im Plan-Stil (flach, linienbetont wie in CAD-Plänen): Bühne, Gelände, Möbel, Ton, Licht, Nebel &amp; Effekte, Video (inkl. Action-Cams, Cine-, Systemkameras, Slider, Dolly), Strom &amp; Netz, Stative, Rigging und Traversen F24/F33/F34/F44/F54/Ladder in vielen Längen mit Ecken, T, Kreuz, Bögen und Kreisen. Bei der Geräte-Verknüpfung siehst du nur die passende Inventar-Kategorie (Subwoofer → Lautsprecher), mit Haken auch alle. Generische Objekte wie Zäune, Tische oder Zelte stehen unter „Sonstiges zum Bestellen“.</li>
+          <li><b>Plotten</b>: Papier (A4–A1), Maßstab (automatisch oder 1:50, 1:100 …), Schriftfeld; im Druckdialog als PDF speichern oder direkt zum Plotter. Nur sichtbare Ebenen werden gedruckt.</li>
+          <li><b>Zusammen arbeiten (Beta)</b>: Mehrere Personen können denselben Plan gleichzeitig öffnen. Du siehst die Mauszeiger der anderen mit Namen, ihre Auswahl ist gestrichelt markiert, oben erscheinen ihre Initialen. Änderungen werden pro Objekt automatisch zusammengeführt; ändern zwei Personen exakt dasselbe Objekt gleichzeitig, gewinnt die zuletzt speichernde.</li>
+          <li><b>Treppen</b>: „Treppe 1,2 × 3 m“ und „Bühnentreppe“ gibt es gerade, <b>L-förmig</b> (mit Viertelpodest) und <b>U-förmig</b> (mit Zwischenpodest). Die Form wählst du in den Eigenschaften unter „Treppenform“, dort auch Laufbreite und „Gespiegelt“. In 3D erscheinen Läufe und Podeste so, wie sie gezeichnet sind, und man kann darüber laufen. Ist die Fläche für die Form zu klein, bleibt es bei der geraden Treppe (Hinweis im Feld). Anfassen und Auswählen gilt weiter für das ganze Rechteck.</li>
+          <li><b>Boden und Stockwerke</b>: Der Boden ist immer 10 cm dick; mit „Höhe Unterkante“ legst du ihn auf die gewünschte Höhe. Die 3D-Ansicht zeigt alle Stockwerke zusammen.</li>
+          <li><b>Beschallung und Stockwerke</b>: Lautsprecher und Funk aus der Beschallung liegen auf einem Stockwerk (anfangs dem ersten). Bist du auf einem anderen, erscheint unten der Hinweis „Die Beschallung liegt auf …“ mit „Auf dieses Stockwerk legen“.</li>
+          <li><b>Beamer</b>: Mit „Bild projizieren“ wirft der Beamer in 3D ein Bild auf die Leinwand oder Wand vor dem Objektiv. Steht er tiefer oder höher als die Leinwand, zielt er automatisch auf die nächste Leinwand davor (bis 40° seitlich).</li>
+          <li><b>Traversen einrasten</b>: Ziehst du eine Traverse, Ecke oder ein T-Stück in die Nähe eines Anschlusses, rastet sie mit passender Drehung ein (grüner Kreis). Geräte (Scheinwerfer, Kettenzüge, Kameras) rasten auf der Traverse ein und wandern beim Verschieben oder Drehen mit. Im Reiter Listen steht die Traversen-Stückliste mit Richtgewicht.</li>
+        </ul>
+        <p><b>Belegungspläne:</b> Im Tab „Listen“ findest du Leuchtendatenbank, Auto-Patch und die PDFs „Licht“ (DMX-Adressen je Universum) und „Ton“ (Eingangsliste, Ausgänge). Leuchte und Mode wählst du am Objekt; Ton-Kanäle trägst du am Objekt ein oder vergibst sie mit „Ton nummerieren“.</p>
+        <p><b>Symbole per KI:</b> Passt ein Inventar-Symbol nicht, öffne im Tab „Inventar“ → „Symbole zuordnen“ und klicke bei dem Artikel auf <b>KI</b> – Claude zeichnet ein passendes Symbol (braucht den Claude-API-Schlüssel aus den Einstellungen).</p>
+        <p><b>Neu:</b> Stockwerke, Wand-/Tür-/Fenster-Werkzeug und Umbau-Ansicht (Site-Plan); im Truss-Plan Ansichten Oben/Vorne/Seite mit Unterkante und Dachhöhe. Plotten exportiert als PDF mit Legende und Bemaßung. Im Tab „Inventar“ der Bibliothek kannst du jedem Artikel ein Symbol zuordnen oder ein eigenes SVG hochladen. Mehrere Personen können gleichzeitig arbeiten, Mauszeiger der anderen sind sichtbar.</p>
+        <div class="help-tip">Gespeichert wird automatisch. Strg+Z macht rückgängig, Strg+D dupliziert, R dreht um 90°, F zeigt alles.</div>`, 'plan plaene site truss traverse bühne gelände zeichnen plot drucken kabel packliste dmx patch treppe treppen l-form u-form boden stockwerk'],
+      ['neu', 'plus', 'Ein neues Gerät aufnehmen – so geht es sauber', `
+        <ol>
+          <li><b>Artikel → + Artikel</b>: Name (so, wie ihr es nennt), Hersteller, Modell, Kategorie und Lagerort. Mehrere gleiche Geräte legst du in einem Rutsch an („Mehrfach anlegen“).</li>
+          <li>Zubehör gleich eintragen („Zubehör (optional)“).</li>
+          <li>Technische Daten und Bild suchen lassen und den Vorschlag prüfen – oder von Hand eintragen.</li>
+          <li><b>QR-Etikett drucken</b> und aufkleben. Bei mehreren Exemplaren steht die Nummer groß auf dem Etikett.</li>
+          <li>Vermietbar? Dann in der Preisliste den Tagespreis eintragen (der Preisrechner hilft, wenn der Wiederbeschaffungswert bekannt ist).</li>
+        </ol>`, 'neues gerät anlegen aufnehmen artikel hinzufügen etikett'],
+      ['weekly', 'alert', 'Wöchentlicher Kurz-Check', `
+        <ul>
+          <li><b>Braucht Aufmerksamkeit</b> auf der Übersicht: defekte Geräte reparieren oder aussortieren, lange Ausgeliehenes erfragen, offene Rückgaben klären.</li>
+          <li><b>Wetter &amp; Wind</b> (Modul im Projekt): Ort suchen und den zulässigen Wind aus dem Prüfbuch eintragen. Der schwächste Aufbau bestimmt die Stufen. Messungen vor Ort kommen ins Windprotokoll. Zum DWD-Wetterdienst Bright Sky gehen nur die gerundeten Koordinaten.</li>
+          <li><b>Auslagen &amp; Fahrten</b> (Modul im Projekt): Jeder trägt seine eigenen ein. Alles sehen und erstatten kann, wer Rechte auf Finanzen oder Belege hat.</li>
+          <li><b>Angebote nachfassen</b>: Unter Belege, Angebote steht, wer seit über einer Woche nicht geantwortet hat.</li>
+          <li><b>Versicherung</b> (Artikel, Werkstatt): Werte, fehlende Seriennummern, Policen und im Ernstfall die Diebstahlliste für Polizei und Versicherung.</li>
+          <li><b>Strom-Check</b> (Modul im Projekt): Rechnet den Bedarf aus der Packliste und zeigt, welcher Anschluss reicht. Fehlende Wattzahlen trägst du dort einmal ein, sie gelten dann überall.</li>
+          <li><b>Kurzanleitung</b> (am Artikel oder Case): Aufbau, Fehlerhilfe und Fotos für Helfer, lesbar per eigenem QR-Aufkleber ohne Anmeldung. Gemeldete Probleme stehen in der Werkstatt.</li>
+          <li><b>Angebot online</b>: Stelle im Angebot Positionen auf „Auf Wunsch“ oder ordne sie einem Paket zu. Nach dem Festschreiben erstellst du rechts den Link. Firmen und Vereine bestellen darüber verbindlich, Privatkunden schicken nur ihre Auswahl.</li>
+          <li><b>Vorprüfung &amp; Kapazität</b> (Projektmodul): zeigt, welche Unterlagen ihr voraussichtlich braucht, und rechnet aus Fläche und Ausgängen die höchste Personenzahl. Gilt für Baden-Württemberg und ersetzt keine Genehmigung.</li>
+          <li><b>Live-Tag</b> (Projektmodul): das Tagebuch für den Veranstaltungstag. Lass die Seite offen, dann gehen Einträge auch ohne Netz nicht verloren.</li>
+          <li><b>Kanalliste</b> (Projektmodul): Vorschläge aus dem Bühnenplan übernehmen, dann beim Linecheck für Bühne und Pult getrennt abhaken.</li>
+          <li><b>Bühnen-Timer</b> (Projektmodul): Link auf dem Bildschirm der Bühne öffnen, Zeit und Nachrichten vom Handy steuern.</li>
+          <li><b>Laden ohne Netz</b>: Öffne „Laden“ vor der Abfahrt einmal auf jedem Gerät. Danach kannst du auch ohne Verbindung scannen und abhaken. Ausbuchen im Lager braucht weiter eine Verbindung.</li>
+          <li><b>Besucher zählen</b>: Richte im Live-Tag die Eingänge ein und schick den Link an die Helfer. Stimmt die Zahl nicht mehr, zähl nach und trag sie unter „Besucher“ ein.</li>
+          <li><b>Ladeplan</b>: Trag unter „Laden“ bei „Fahrzeuge“ die Maße der Ladefläche ein, dann öffne „Ladeplan“. Fehlende Maße ergänzt du dort. Ein Teil soll nichts tragen? Nimm den Haken bei „Darauf darf etwas stehen“ weg.</li>
+          <li><b>Sets</b>: Unter „Artikel“, „Sets“ legst du feste Zusammenstellungen an, zum Beispiel eure kleine Anlage. Im Projekt stehen sie bei „+ Equipment“ ganz oben. Oder du speicherst eine fertige Packliste im Menü „⋯“ als Set.</li>
+          <li><b>Oft dabei</b>: Was in mindestens drei früheren Projekten meist zusammen mitkam, wird beim Hinzufügen vorgeschlagen.</li>
+          <li><b>Passt das zusammen?</b>: Im Projekt steht beim Equipment, was auf der Packliste noch fehlt, damit alles funktioniert, zum Beispiel die Endstufe zu passiven Boxen. „Passt so“ blendet einen Hinweis aus. Eigene Regeln legst du unter „Artikel“, „Sets“, „Regeln“ an.</li>
+          <li><b>Zeitleiste</b> im Kalender: alle Projekte und Geräte auf einer Zeitachse. Zieh einen Projektbalken auf den neuen Termin oder tippe ihn am Handy an. Termine, Schichten und offene Aufgaben wandern mit, Belege behalten ihr Datum.</li>
+          <li><b>Geräteakte</b>: Auf der Artikelseite beim Verlauf. Zeigt Einsätze, Schäden, Prüfungen und Kosten eines Geräts. Trag dort Wartung und Ersatzteile ein und bis wann die Garantie läuft, dann erinnert dich TechWaWi rechtzeitig.</li>
+          <li><b>Team-Kasse</b> unter „Finanzen“: Ausgaben eintragen, Stände sehen, Projekte abrechnen. Zuerst Mitglieder wählen und unter „Wem gehört was?“ die Geräte zuordnen. Mitglieder ohne Finanzrecht öffnen sie über „Mein Tag“. Sie ersetzt keine Buchhaltung.</li>
+          <li><b>Vormerken aus Belegen:</b> Steht das Equipment schon im Projekt, ist es dort eingeplant und wird nicht noch einmal vorgemerkt. Bei Belegen ohne Projekt setzt du beim Festschreiben den Haken „Equipment im Kalender vormerken“.</li>
+          <li><b>Team eintragen</b> bei den Personen eines Projekts holt eure Leute aus TechWaWi. Ihre Schichten stehen dann unter „Mein Tag“.</li>
+          <li><b>Verkabelung</b> (Modul im Projekt) schlägt aus der Packliste vor, was wo eingesteckt wird, zeichnet den Plan und prüft die Anschlüsse. Die Kabelliste vergleicht mit eurem Bestand. Geräte, die nicht aus eurem Lager kommen, trägst du mit „Anderes Gerät …“ ein.</li>
+          <li><b>Projekt-Assistent</b> („Mit Assistent“ auf der Projektseite) macht aus ein paar Angaben ein Projekt mit Packliste, Fristen, Ablauf und Modulen. Er wählt nach Art des Geräts aus dem, was an den Tagen frei ist. Ob eine Anlage für eure Besucherzahl reicht, entscheidest du.</li>
+          <li><b>Mein Tag</b> im Menü zeigt deine Schichten, Aufgaben und den Ablauf. Fehlen deine Schichten, muss die Person im Projekt mit deinem Zugang verknüpft werden (Person bearbeiten).</li>
+          <li><b>Zusagen von Helfern</b>: In der Schicht unter <b>Zusagen und Selbsteintrag</b> anhaken, dann im Schichtplan auf <b>Helfer anschreiben</b>. Jeder antwortet über seinen eigenen Link.</li>
+          <li><b>Aufgaben &amp; Fristen</b>: Im Projekt auf <b>Fristen vorschlagen</b> tippen und ankreuzen, was zutrifft. Dann je Aufgabe eintragen, wer sich kümmert. Verschiebt sich die Veranstaltung, noch einmal vorschlagen lassen: Offene Fristen wandern mit.</li>
+          <li><b>Ablauf</b> (im Projekt beim Zeitplan): Programmpunkte je Tag, auch als Liste aus Excel oder einer Mail. Verzögert sich etwas, den Punkt öffnen und alles Spätere mit verschieben.</li>
+          <li><b>Laden</b> (im Projekt beim Equipment): Liste von oben nach unten einladen und abhaken. Gilt für Hin- und Rückfahrt getrennt.</li>
+          <li><b>Funkgeräte und Schlüssel</b> gibst du im Projekt unter <b>Personen, Schichten &amp; Zutritt</b>, Reiter <b>Ausgabe</b>, an Helfer aus.</li>
+          <li><b>Falsch gescannt?</b> Auf „Packen &amp; Zurück“ direkt nach dem Scan auf <b>Rückgängig</b> tippen.</li>
+          <li><b>Gehört dazu</b>: Auf der Artikelseite hinterlegen, was immer mit muss, zum Beispiel Klemme und Sicherungsseil. Beim Einplanen wird es vorgeschlagen.</li>
+          <li><b>Prüfungen</b> unter Artikel, <b>Werkstatt</b>: Fällige Geräte prüfen, anhaken und als bestanden eintragen. Prüfpläne (zum Beispiel DGUV V3 jedes Jahr) legst du dort selbst an.</li>
+          <li>Artikelliste nach <b>Defekt</b> filtern: Ist der Zustand noch aktuell? Repariert → in der <b>Werkstatt</b> (Knopf auf der Artikelseite) auf <b>Repariert</b> tippen.</li>
+          <li>Kommende Projekte: Ist das Equipment vollständig und frei?</li>
+          <li>Kalender: Vormerkungen, aus denen nichts wurde, löschen – sonst blockieren sie Geräte.</li>
+        </ul>`, 'check woche routine wartung aufräumen'],
+      ['calendar', 'calendar', 'Kalender: Monatsblatt und Abwesenheiten', `
+        <p>Im Kalender gibt es neben der Liste ein optionales <b>Monatsblatt</b> (Mo–So): Projekte, Vormerkungen und Termine erscheinen als durchgehende Balken über mehrere Tage, Tage mit Eintrag sind getönt. Vor/zurück blättert durch die Monate, <b>Heute</b> springt zurück, ein Klick auf einen Tag zeigt die Einträge darunter, ein Klick auf ein Projekt öffnet es. Standardmäßig ist es ausgeblendet; über <b>Anzeigen</b> schaltest du es ein, TechWaWi merkt sich die Wahl.</p>
+        <p><b>Abwesenheiten</b> (Kalender → Abwesenheiten): Urlaub oder „nicht verfügbar“ je Person mit Zeitraum. Der Schichtplan markiert abwesende Personen beim Einteilen, fragt beim Speichern nach und listet bestehende Konflikte über dem Plan.</p>
+        <p><b>Vormerken ohne Projekt:</b> Am Artikel und am Case gibt es den Button <b>Vormerken</b> (Zweck, Zeitraum, Notiz). Überschneidungen mit anderen Vormerkungen werden gemeldet; anstehende stehen als Karte „Vormerkungen“ am Artikel bzw. Case und im Kalender.</p>`, 'kalender monat monatsblatt abwesenheit urlaub vormerken vormerkung schicht'],
+      ['pins', 'grid', 'Projekte auf der Übersicht anheften', `
+        <p>In der Übersicht (Regler-Symbol oben rechts) gibt es <b>+ Projekt</b>: Das Projekt erscheint als eigene Karte mit Zeitraum, Countdown, Zahl der Artikel/zurück/Termine, Fortschritt und Links zu Projekt und Übergabe. Du kannst beliebig viele anheften und mit <b>✕</b> wieder entfernen. Nach der Projektwahl bietet TechWaWi auch <b>Advancing</b>, <b>Controlling</b> und <b>Übergabe</b> als eigene Karte an, praktisch, um sie nur für ein laufendes Projekt hinzulegen.</p>
+        <p>Am Handy sind unten Artikel, Kabel, Scanner und Projekte; Übersicht und Cases erreichst du über <b>Mehr</b>.</p>`, 'übersicht dashboard projekt karte anheften countdown'],
+    ]],
+
+    ['Equipment', [
+      ['items', 'tag', 'Artikel finden und anlegen', `
+        <ol>
+          <li><b>Artikel</b> öffnen und oben suchen – nach Name, Hersteller, Modell, Seriennummer, Zubehör oder QR-Code.</li>
+          <li>Mit den Filtern nach Status (verfügbar, ausgeliehen, defekt), Kategorie und Lagerort eingrenzen. Die Ansicht (Symbole, Kacheln, Liste, Details) wählst du rechts neben der Suche; die Größe mit dem Regler.</li>
+          <li>Neues Gerät: <b>+ Artikel</b>, Namen eintragen, Kategorie und Lagerort wählen, speichern. Der QR-Code wird automatisch erzeugt.</li>
+        </ol>
+        <p>Auf der Seite eines Artikels siehst du Zustand, Zubehör, Verlauf und Mietpreis. Dort druckst du auch das <b>QR-Etikett</b>.</p>`, 'artikel suchen finden filter ansicht liste kacheln'],
+      ['products', 'box', 'Produkte und Exemplare (z. B. „4× Funkmikro“)', `
+        <p>Gleiche Geräte sind <b>ein Produkt</b> mit mehreren <b>Exemplaren</b>. In der Artikelliste steht es einmal mit „4×“ und „3 von 4 verfügbar“. Ein Klick öffnet die <b>Produktseite</b>.</p>
+        <ul>
+          <li><b>Gemeinsam</b> für alle Exemplare: Name, Hersteller, Modell, Kategorie, technische Daten, Bilder, Dokumente, Preise. Eine Änderung gilt sofort für alle.</li>
+          <li><b>Je Exemplar</b>: Nummer, Seriennummer, QR-Code, Zustand, Lagerort, Case, Ausleihe, Notiz, Zubehör, Vermietbar.</li>
+          <li>Exemplar antippen klappt die Details auf. Mehrere ankreuzen → gemeinsam ausleihen, zurückgeben, umlagern oder Etiketten drucken.</li>
+          <li><b>+ Exemplar</b> legt ein weiteres an (Daten, Bilder, Preise werden kopiert, der QR-Code ist neu).</li>
+        </ul>`, 'exemplar produkt mehrfach gleich nummer durchnummerieren'],
+      ['condition', 'wrench', 'Wann ändere ich den Zustand?', `
+        <p>Vier Stufen pro Exemplar: <b>Neu</b>, <b>Gut</b>, <b>Okay</b>, <b>Defekt</b>. Ändern geht per Klick direkt in der Liste oder in den Details.</p>
+        <ul>
+          <li><b>Bei der Rückgabe</b> kurz hinsehen: Hat sich etwas verändert, gleich anpassen – dann weiß der Nächste Bescheid.</li>
+          <li><b>Defekt</b>, sobald ein Gerät nicht zuverlässig funktioniert. Es wird automatisch aus der Vermietung genommen und erscheint unter <i>Braucht Aufmerksamkeit</i>. Schreib dazu eine <b>Bemerkung</b> (Was ist kaputt? Seit wann? Wer hatte es?).</li>
+          <li><b>Okay</b> für Gebrauchsspuren ohne Funktionsproblem (Kratzer, wackeliger Griff).</li>
+          <li><b>Nach der Reparatur</b> wieder auf Gut/Okay stellen – es ist dann sofort wieder vermietbar.</li>
+        </ul>`, 'zustand defekt kaputt neu gut okay reparatur schaden'],
+      ['accessory', 'plug', 'Zubehör ohne eigenen QR-Code', `
+        <p>Kleinteile (Tasche, Klemme, Netzteil, Gaffer im Case) trägst du als <b>Zubehör</b> mit Name und Anzahl ein – am Artikel oder am ${esc(cl.s)}. Zubehör geht immer mit raus.</p>
+        <p>Bei der <b>Rückgabe</b> erscheint eine Checkliste: alles angehakt, Fehlendes abwählen. Fehlendes wird als „fehlt“ markiert und bleibt sichtbar, bis es wieder da ist.</p>
+        <p>Bei Produkten mit mehreren Exemplaren fragt TechWaWi, ob das Zubehör für alle oder nur für ein Exemplar gelten soll.</p>`, 'zubehör zubehoer checkliste fehlt vollständig kabel tasche'],
+      ['cases', 'case', esc(cl.p), `
+        <p>Ein <b>${esc(cl.s)}</b> fasst mehrere Artikel zusammen, zum Beispiel einen Koffer mit Mikrofonen. Unter <b>${esc(cl.p)}</b> legst du ihn an und fügst Artikel hinzu. Ein ${esc(cl.s)} hat einen <b>Lagerort</b>; Artikel darin übernehmen ihn automatisch.</p>
+        <p>Scannst du den QR-Code des ${esc(cl.s)}, buchst du es mit dem gesamten Inhalt aus und später wieder ein. Scannst du einen Artikel, der in einem ${esc(cl.s)} liegt, fragt TechWaWi: nur den Artikel oder das ganze ${esc(cl.s)}?</p>`, 'case koffer flightcase inhalt'],
+      ['fixed', 'lock', 'Fest verbaut, Privatgeräte und Fremdbestand', `
+        <p><b>Fest verbaut / Privat (FV)</b>: Geräte, die dauerhaft irgendwo hängen oder privat sind. Pflicht ist ein Ansprechpartner. Beim Scannen erscheint ein Hinweis, wo das Gerät steckt; nur eine <b>Notfall-Entnahme</b> (mit Grund) ist möglich. Zum Ausblenden in der Artikelliste gibt es den Haken „FV / Privat ausblenden“.</p>
+        <p><b>Fremdbestand</b> gehört nicht euch (z. B. aus einem externen Lager): Er lässt sich normal ein- und ausbuchen und packen, wird aber <b>nie berechnet</b> – nicht in Belegen, nicht in der Preisliste.</p>`, 'fest verbaut privat fremdbestand fremd eigentümer notfall entnahme fv'],
+      ['labels', 'printer', 'QR-Etiketten drucken (Katasymbol-Drucker)', `
+        <p>Jedes Exemplar, ${esc(cl.s)} und Lager hat einen QR-Code. <b>Etikett drucken</b> (Artikelseite, Produktseite mit Mehrfachauswahl, ${esc(cl.s)}, Lagerorte) öffnet das Druckfenster mit Vorschau. Die Vorschau zeigt genau die Punkte, die gedruckt werden.</p>
+        <ol>
+          <li>Drucker einschalten. Er darf <b>nicht gleichzeitig</b> mit der Katasymbol-App (Handy/Mac) verbunden sein.</li>
+          <li><b>Bluetooth verbinden</b> und den Drucker (<code>T0…</code>) wählen – keine Kopplung in den Systemeinstellungen nötig. Alternativ <b>Per USB-Kabel</b>.</li>
+          <li>Das eingelegte Etikett wird automatisch erkannt (z. B. 30 × 20 mm). Kopien und Druckstärke wählen, <b>Drucken</b>.</li>
+          <li>Aussehen anpassen: <b>Ausrichtung</b> (quer oder hoch), <b>Schrift</b> dünn bis dick, <b>QR-Code-Größe</b> (klein oder groß) und ob <b>Text</b> mit aufs Etikett soll. Die Vorschau zeigt jede Änderung sofort, die Einstellungen werden gemerkt.</li>
+        </ol>
+        <div class="help-tip"><b>Browser:</b> Direktdruck geht in <b>Chrome oder Edge</b> am Mac/PC und in Chrome auf Android – nicht in Safari. Auf iPhone/iPad mit der App <b>Bluefy</b>. Sonst „Als Bild“ speichern und in der Katasymbol-App drucken.</div>
+        <p>Die Verbindung hält, solange die Seite offen ist. Per USB verbindet sich der Drucker beim nächsten Mal automatisch. Ist ein Etikett unleserlich, einfach neu drucken – der Code bleibt derselbe.</p>`, 'etikett qr code drucken aufkleber label katasymbol supvan t50 bluetooth usb drucker'],
+      ['faq-printer', 'printer', 'Der Etikettendrucker verbindet sich nicht', `
+        <ul>
+          <li><b>Mac zeigt den Drucker als Tastatur:</b> Der Mac hat ihn per „klassischem“ Bluetooth gekoppelt. Das brauchen wir nicht – in den Systemeinstellungen → Bluetooth beim Drucker auf (i) → <b>Ignorieren</b>. Danach in TechWaWi über „Bluetooth verbinden“ wählen.</li>
+          <li>Der Drucker nimmt nur <b>eine Verbindung</b> gleichzeitig: Katasymbol-App auf Handy und Mac schließen, ggf. Bluetooth am Handy kurz aus.</li>
+          <li>Taucht er in der Auswahl nicht auf: Drucker aus- und einschalten, näher ran, Seite neu laden.</li>
+          <li>Klappt Bluetooth gar nicht: <b>USB-Kabel</b> anstecken und „Per USB-Kabel“ wählen.</li>
+          <li>„Etikett nicht erkannt“: Es braucht Original-Etiketten mit Chip. Klappe öffnen, Rolle richtig einlegen.</li>
+          <li>Druck zu blass oder zu dunkel: Druckstärke ändern (Standard 4).</li>
+        </ul>`, 'drucker verbindet nicht bluetooth tastatur katasymbol usb etikett blass'],
+      ['docs', 'file', 'Technische Daten, Dokumente und Bemerkungen', `
+        <p>Am Artikel/Produkt: <b>Technische Daten</b> (Specs, Bild – per Suche im Netz oder von Hand), <b>Dokumente &amp; Links</b> (Handbücher, Datenblätter, bis 40 MB) und <b>Bemerkungen</b> (Freitext mit Verfasser und Datum).</p>
+        <p>Die Suche im Netz liefert einen <b>Vorschlag</b> – übernommen wird erst nach deiner Bestätigung. Passt das Ergebnis nicht (falsches Modell, Zubehör statt Gerät), kannst du Specs und Bild jederzeit von Hand ändern oder einen Referenz-Link zum Datenblatt angeben.</p>`, 'specs daten bild handbuch datenblatt bemerkung notiz produktdaten'],
+      ['rack', 'case', 'Rack-Belegung, Case Builder und Tour-Label', `
+        <p><b>Rack-Belegung:</b> Hat ein Case Höheneinheiten (im Case → Bearbeiten: HE und Nutztiefe), erscheint „Rack-Belegung“. Der Vollbild-Editor zeigt das Rack mit HE-Nummern vorne und hinten, auch in <b>3D</b>. Geräte und Bauteile (Schubladen, Steckdosenleiste, Blenden, Lüfter, Bürstenleiste) setzt du per Drag &amp; Drop, Doppelklick (automatisch) oder Antippen + Position. Fertige Gerätemodelle haben Vorder- und Rückseite. In der Cases-Übersicht plant <b>Rack-Case planen</b> ein Rack frei (Name, HE, Nutztiefe, Rollen).</p>
+        <p><b>Schubladen-Einlage:</b> Pro Schublade gibt es einen Draufsicht-Editor mit Aussparungen (Block, Handmikro, Taschensender, Clip). Die Einlage erscheint im 3D-Schubladenboden; Schubladen fahren animiert aus und ein.</p>
+        <p><b>Tour-Label:</b> Im Case unter <b>Tour-Label gestalten</b> entsteht eine dauerhafte Beschriftung mit Case-Name, QR-Code und Inhaltsliste (kommt aus dem Case, jede Zeile änderbar), in Standardgröße 177 × 127 mm oder frei. Export als PNG (300 dpi), Druck/PDF in Originalgröße oder Schnittkontur als SVG.</p>
+        <p><b>Außenmaße:</b> Im Case-Dialog gibt es die Felder Länge, Breite, Höhe (cm).</p>`, 'rack belegung he case builder schublade einlage tour label außenmaße 3d'],
+    ]],
+
+    ['Kabel, Material & Dateien', [
+      ['cables', 'plug', 'Kabel &amp; Material: Überblick', `
+        <p>Kabel werden <b>nicht einzeln</b>, sondern als Menge verwaltet: Im Menüpunkt <b>Kabel &amp; Material</b> legst du Kabelarten und Material (Gaffer-Tape, Spannfix …) mit Längen an, z. B. XLR 1, 2, 5, 10 m (mehrere Längen mit Komma, Dezimalstellen mit Punkt).</p>
+        <ul>
+          <li><b>Kisten:</b> Jede Kabelkiste hat einen eigenen QR-Code und einen Lagerort. Dieselbe Länge kann in mehreren Kisten und Lagern liegen; der Bestand wird je Kiste geführt, die Übersicht zeigt die Summe und warnt unter dem Mindestbestand.</li>
+          <li><b>Scannen am Handy:</b> QR-Code der Kiste scannen – die Kiste öffnet sich mit großen −/+ Tasten, die Hauptart (z. B. HDMI) steht oben. Mit „Fertig“ wird gespeichert.</li>
+          <li><b>Buchen:</b> <i>Entnehmen, Zurück, Zugang, Zählen</i>. Entnehmen kann einem Projekt zugeordnet werden (Projektseite → Kabel).</li>
+          <li><b>Unterwegs:</b> zeigt je Person, was noch draußen ist. Beim Zurückbringen buchst du <i>Zurück</i> (gezählt) und den Rest als <i>Schwund</i>; Schwund steht im Tab <i>Schwund</i> mit Datum, Person, Projekt und Notiz.</li>
+        </ul>`, 'kabel material kiste unterwegs schwund bestand'],
+      ['cable-kinds', 'sliders', 'Kabelarten, Anschlüsse und Material-Arten pflegen', `
+        <p>Die Listen findest du unter <b>Einstellungen → Stammdaten</b> (<i>Kabelarten und Anschlüsse</i> und <i>Material-Arten</i>). Es gibt keine Kategorien mehr: Eine Art ist einfach ein Eintrag mit Name und Symbol.</p>
+        <ul>
+          <li><b>Ändern:</b> Klick auf das Symbol öffnet das Fenster für Name und Symbol.</li>
+          <li><b>Löschen:</b> nur im selben Fenster. Wird eine Art noch von Kabeln, Adaptern oder Material verwendet, bleibt sie erhalten; dann lieber <b>ausblenden</b>.</li>
+          <li><b>Neu:</b> eigene Anschlüsse und Material-Arten mit „Hinzufügen“.</li>
+        </ul>`, 'stammdaten anschluss steckertyp material art symbol ausblenden loeschen'],
+      ['cable-labels', 'printer', 'Kabel-Etiketten drucken', `
+        <p>Vorlage für NIIMBOT M2/M3, 42 × 30 mm weiß/transparent (selbstlaminierend): Text „S-Event“ plus Meterlänge, entlang der 30-mm-Seite. Längen eintragen, Kopien wählen, als Bild exportieren oder im Browser drucken. Im Vorschaufenster lassen sich Text und Logo ziehen, vergrößern und um 90° drehen.</p>`, 'kabel etikett niimbot logo drehen'],
+      ['handover', 'vertraege', 'Verträge und Formulare', `
+        <p>Aktiviere im Projekt das Modul <b>Verträge</b>. Dort legst du aus einer Vorlage einen Vertrag an (Mietvertrag, Dienstleistung mit Personal, Leihvertrag, Selbstauskunft, Allgemeine Mietbedingungen). Kunde, Zeitraum, Geräteliste und Summe werden aus Projekt und Beleg eingesetzt; was fehlt, bleibt als Linie (________) stehen. Den Text kannst du direkt anpassen.</p>
+        <p>Beide Seiten tragen den Namen ein und unterschreiben auf dem iPad, dann <b>Abschließen</b>: der Vertrag ist gesperrt, das <b>PDF</b> verschickst du per Mail. Die Vorlagen pflegst du unter „Vorlagen“ (Platzhalter per Klick einfügen, mitgelieferte lassen sich zurücksetzen). Die mitgelieferten Texte sind Muster; lass sie einmal rechtlich prüfen.</p>`, 'vertrag vertraege formular miete mietvertrag leihvertrag vorlage unterschrift ipad pdf selbstauskunft'],
+      ['files', 'kabelplanung', 'Kabel im Projekt planen', `
+        <p>Im Projekt-Modul Equipment gibt es den Bereich <b>Kabel geplant</b>. Mit <b>+ Kabel</b> wählst du Kabelart, Länge und Menge, oder übernimmst ein ganzes Kabelpaket. Jede Zeile zeigt Lagerbestand, einen Hinweis bei Engpässen (auch gegen andere Projekte) und wie viele schon entnommen sind. Entnehmen und Zurückbuchen läuft weiter über „Kabel mitnehmen“.</p>`, 'kabel projekt planen paket menge entnehmen lager'],
+      ['files', 'statbestand', 'Statistik: Bestand und Auslastung', `
+        <p>In der <b>Statistik</b> schaltest du oben von <b>Umsatz</b> auf <b>Bestand &amp; Auslastung</b>. Ebene: Monat, Jahr oder frei, jeweils mit Auswahl von Monat und Jahr. <b>Jahresrückblick</b> blättert wie eine Story durch euer Jahr (Ausleihen, stärkster Monat, Spitzenreiter, Projekte, Verschlafenes). Du siehst Ausleihen (mit Vergleich zur Vorperiode), Auslastung, Meistgenutztes, Ladenhüter, Defekte, Projekte und erfasste Arbeitszeit, als CSV oder zum Drucken.</p>
+        <p>Geldzahlen (Anschaffung, Umsatz) siehst du nur mit Preis- oder Statistikrecht. Am Artikel zeigt die Karte <b>Vermietung</b> die Mietpreise, wie oft er vermietet wurde und ob er sich schon bezahlt gemacht hat: Mietumsatz im Verhältnis zum Anschaffungspreis, mit Hinweis, wie viele Vermietungen noch fehlen. Preise und Anschaffung trägst du über <b>Bearbeiten</b> ein. Eine Abschreibung gibt es nicht.</p>`, 'statistik bestand auslastung ladenhueter anschaffung report amortisation rentabilitaet eingespielt'],
+      ['files', 'kabelschaetzung', 'Kabel schätzen im Angebot', `
+        <p>Im Beleg fügt <b>Kabel schätzen</b> die Position „Kabel &amp; Kleinmaterial (geschätzt)“ ein. Automatisch werden die Kabelmeter aus dem Lageplan des Projekts mit einem Satz je Meter multipliziert; ohne Plan nimmt es Prozent der Gerätemiete. Alternativ feste Pauschale. Sätze und Prozent stellst du unter Belege → Einstellungen → Allgemein („Kabel in Angeboten“) ein. Der Betrag bleibt jederzeit frei änderbar.</p>`, 'kabel kleinmaterial schaetzen angebot pauschale prozent plan meter'],
+      ['files', 'navfiles', 'Dateien: Ablage für Presets, Shows und Cheatsheets', `
+        <p>Im Menüpunkt <b>Dateien</b> liegen Presets, gespeicherte Shows, Cheatsheets und alles, was ihr sonst gemeinsam braucht – wie eine kleine Cloud. Ordner und Unterordner legst du mit <b>+ Ordner</b> an; mit <b>Zurück</b> oben links gehst du eine Ebene nach oben.</p>
+        <ul>
+          <li><b>Gemeinsam und Privat:</b> Oben wechselst du zwischen <i>Gemeinsam</i> (für alle mit Zugriff auf Dateien) und <i>Privat</i> (nur du siehst es, auch Admins nicht). Privat hat ein Speicherlimit, zunächst 2 GB je Nutzer; wie viel schon belegt ist, steht neben dem Reiter. Admins ändern das Limit unter Einstellungen → Nutzer &amp; Rechte → „Dateien: privater Speicher“. Neue Ordner und Dateien landen im gerade gewählten Bereich. Zum Verschieben zwischen den Bereichen im Stift-Fenster den Ordner „Gemeinsam“ oder „Privat“ wählen – so gibst du etwas ins Team oder holst es zurück.</li>
+          <li><b>Hochladen:</b> auf „Hochladen“ tippen oder Dateien auf die Seite (oder direkt auf einen Ordner) ziehen. Der Fortschritt zeigt Menge, Tempo und Restzeit.</li>
+          <li><b>Ansehen:</b> Bilder, PDFs (alle Seiten), Textdateien, Audio und Video öffnen direkt; mit den Pfeiltasten blätterst du weiter. Alles andere wird heruntergeladen.</li>
+          <li><b>Drucken:</b> Bei PDFs, Bildern und Textdateien öffnet das Drucker-Symbol (in der Zeile oder in der Vorschau) direkt den Druckdialog des Browsers.</li>
+          <li><b>Ansichten:</b> große Symbole, Kacheln, Liste (große Vorschaubilder) oder Details (kompakte Tabelle); jeder Ordner merkt sich seine eigene Ansicht; der Größenregler gilt für alle. Die Suche durchsucht alle Ordner.</li>
+          <li><b>Sortieren:</b> nach Name (A–Z), Geändert, Geändert von, Größe oder Typ, auf- oder absteigend – per Auswahl oben oder Klick auf die Spaltenköpfe in der Detailansicht. Ordner stehen immer zuerst.</li>
+          <li><b>Mehrere auswählen:</b> Kästchen anklicken (oder Kästchen in der Kopfzeile für alle). Dann erscheint oben eine Leiste mit <b>Herunterladen</b> (mehrere Dateien oder Ordner kommen als ZIP) und <b>Freigeben</b> (für jeden Eintrag ein Link). Ganze Ordner lädst du auch mit dem Pfeil-Symbol am Ordner als ZIP herunter.</li>
+          <li><b>Ordnen:</b> Dateien per Ziehen in einen Ordner verschieben, oder über den Stift umbenennen, verschieben und mit einer Notiz versehen.</li>
+          <li><b>Gelöscht?</b> Dateien landen im Papierkorb (30 Tage, siehe „Verlauf und Papierkorb“). Die Dateien sind in der Sicherung enthalten.</li>
+        </ul>`, 'dateien ablage cloud ordner upload hochladen preset show cheatsheet sortieren zurueck'],
+      ['file-share', 'external', 'Datei oder Ordner per Link teilen (ohne Anmeldung)', `
+        <p>Mit dem Freigeben-Symbol bei einer Datei oder einem Ordner (oder „Freigeben“ bei einer Auswahl) kannst du einen <b>öffentlichen Link</b> erstellen. Das geht auch für private Dateien. Wer ihn hat, lädt ohne Anmeldung herunter; bei Ordnern alle Dateien darin (auch aus Unterordnern).</p>
+        <ul>
+          <li><b>Ein Link je Eintrag:</b> Es gibt immer nur einen Link. Die Gültigkeit (7 Tage, 30 Tage, unbegrenzt) änderst du im selben Fenster, der Link bleibt gleich.</li>
+          <li><b>Automatisch weg:</b> Abgelaufene Links werden vom Server stündlich entfernt und funktionieren dann nicht mehr.</li>
+          <li><b>Beenden:</b> „Beenden“ sperrt den Link sofort. Gelöschte Dateien und Ordner nehmen ihren Link mit.</li>
+          <li><b>Erkennen:</b> Geteilte Einträge tragen ein kleines Link-Symbol; im Fenster steht, wie oft heruntergeladen wurde.</li>
+          <li><b>Erreichbarkeit:</b> Der Link funktioniert nur dort, wo der Server erreichbar ist (im Heimnetz mit der LAN-Adresse). Von außen braucht es eine Freigabe, z. B. VPN oder Reverse-Proxy.</li>
+        </ul>
+        <div class="help-tip">Jeder, der den Link kennt, kommt an die Dateien. Nur an Personen schicken, die sie haben sollen, und Links befristen.</div>`, 'link teilen freigabe oeffentlich download extern ohne anmeldung'],
+      ['cable-sheet', 'printer', 'Etikettenbogen für den Laserdrucker (Mr-Label)', `
+        <p>Unter <b>Kabel &amp; Material → Etikettenbogen</b> gestaltest du einen ganzen Bogen Mr-Label „Selbstlaminierende Wrap-Around-Kabeletiketten“ (32 Etiketten, 57,2 × 25,4 mm, Druckfeld 25,4 × 19,1 mm) und druckst ihn über den normalen Druckdialog.</p>
+        <ul>
+          <li>Etiketten anklicken (Umschalt = Reihe, Strg/⌘ = mehrere) und mit 1–3 Zeilen beschriften. Die Schrift passt sich an.</li>
+          <li><b>Serie einfügen:</b> in einer Zeile <b>{n}</b> als Zähler (z. B. K{n}), Start, Stück je Nummer (2 = beide Kabelenden), Anzahl.</li>
+          <li><b>Belegt:</b> bereits benutzte Plätze überspringen, so lässt sich ein angebrochener Bogen weiter nutzen.</li>
+          <li><b>Logo:</b> Standard-Logo übernehmen (Kabel-Etikett, Firma, TechWaWi) oder eine Datei wählen, links oder rechts im Druckfeld, Breite in mm. Die Lage des Textes im Feld stellst du in einem 3 × 3-Raster ein. Der Text steht auf der kurzen Seite, 90° gedreht (umschaltbar).</li>
+        </ul>
+        <div class="help-tip"><b>Erst Testdruck:</b> Der Bogen ist laut Hersteller US-Letter, nicht A4, und die Lage der Etiketten ist nicht angegeben. Unter „Drucken &amp; Ausrichtung“ „Konturen mitdrucken“ aktivieren, auf Normalpapier drucken, gegen das Licht halten und den Versatz anpassen. Im Druckdialog 100 % („Tatsächliche Größe“) wählen.</div>`, 'etikettenbogen mr-label laser a4 letter kabel etikett bogen logo serie'],
+    ]],
+
+    ['Ausleihen & Zurückgeben', [
+      ['scan', 'scan', 'Per QR-Code aus- und einchecken', `
+        <ol>
+          <li><b>Scanner</b> öffnen (auf dem Handy unten in der Mitte) und <b>Kamera starten</b>.</li>
+          <li>QR-Code am Gerät oder ${esc(cl.s)} ins Bild halten. Alternativ den Namen oder die Seriennummer eintippen und <b>Suchen</b>.</li>
+          <li><b>Ausbuchen:</b> Ist der Artikel frei, tippst du auf <b>Ausbuchen auf mich</b> – optional vorher „Für Projekt“ auswählen. Für jemand anderen: „Für jemand anderen ausbuchen …“.</li>
+          <li><b>Zurückgeben:</b> Ist der Artikel ausgeliehen, erscheint direkt <b>Zurückgeben</b>. Hat er Zubehör, wird kurz abgefragt, ob alles dabei ist.</li>
+        </ol>
+        <div class="help-tip">Ohne Scanner geht es auch: auf der Artikelseite oder in der Liste auf <b>Ausleihen</b> bzw. <b>Zurückgeben</b> tippen. Deine Ausleihen findest du auf der Übersicht.</div>`, 'scannen qr ausbuchen einbuchen ausleihen zurückgeben check out check in kamera'],
+      ['station', 'pin', 'Lager-Station: viele Teile hintereinander', `
+        <p>Jedes Lager hat einen eigenen QR-Code (Etikett am Regal). Scannst du ihn – auch mit der normalen Handy-Kamera –, öffnet sich die <b>Lager-Station</b>:</p>
+        <ol>
+          <li>Du bist als du angemeldet. Wähle <b>Ausbuchen</b> oder <b>Einbuchen</b>.</li>
+          <li>Scanne Artikel und ${esc(cl.p)} hintereinander – jeder Scan wird sofort verbucht.</li>
+          <li>Beim <b>Einbuchen</b> wandert das Gerät (bzw. das ${esc(cl.s)} samt Inhalt) in dieses Lager. Fest verbaute Artikel werden abgelehnt.</li>
+        </ol>
+        <p>Ideal fürs Ein- und Ausräumen am Lager, wenn du viele Teile am Stück bewegst.</p>`, 'lager station regal viele hintereinander umlagern'],
+      ['partial', 'check', 'Teilrückgabe: nicht alles kommt auf einmal zurück', `
+        <p>Beim Abschließen eines Projekts steht bei jeder noch offenen Position <b>Noch nicht zurück (Teilrückgabe)</b>. Alles andere wird normal zurückgebucht, das Projekt bleibt aber <b>offen</b>, bis auch die letzte Position zurück ist. Die Meldung sagt, wie viele noch fehlen.</p>
+        <p>Kommt der Rest später, öffnest du das Projekt und schließt es erneut ab. Fehlt etwas dauerhaft, wählst du stattdessen <b>Fehlt</b> oder <b>Defekt</b>.</p>
+        <div class="help-tip"><b>Viele gleiche Geräte?</b> In der Projektliste sind gleiche Geräte gruppiert. Statt Einzel-Haken wählst du mit <b>+ / −</b> die Menge aus (z. B. 3 von 4). <b>Alle auswählen</b> und <b>Keine auswählen</b> stehen oben.</div>`, 'teilrückgabe teilweise zurück offen rest später plus minus menge gruppe'],
+      ['handover', 'doc', 'Übergabeprotokoll: Checkliste und Unterschriften', `
+        <p>Im Projekt <b>+ Neue Übergabe</b>, die Art wählen (Ausgabe, Rücknahme, bei Leihe von extern nur die Fremdgeräte). Die Liste ist mit den Projektgeräten schon gefüllt.</p>
+        <ul>
+          <li><b>Abhaken</b> per Tipp, Menge mit − / +, <b>⚠</b> für Mangel oder Bemerkung, neue Position mit Enter. Fortschrittsbalken und <b>Alle abhaken</b> helfen bei langen Listen.</li>
+          <li><b>Gegenstelle</b>: Beim Tippen kommen Vorschläge aus früheren Protokollen. Es wird automatisch gespeichert.</li>
+          <li><b>Unterschriften</b> sind große Tippflächen. Unten stehen <b>Alle</b>, <b>PDF</b> und <b>Abschließen</b>. Sind beim Abschließen noch Positionen offen, kommt eine Warnung.</li>
+        </ul>`, 'übergabe protokoll unterschrift checkliste mangel pdf ausgabe rücknahme'],
+    ]],
+
+    ['Planen', [
+      ['wann', 'calendar', 'Termin, Vormerkung oder Projekt – was nehme ich?', `
+        <ul>
+          <li><b>Projekt</b>: Eine Veranstaltung/ein Auftrag, für den Equipment gepackt, mitgenommen und zurückgebracht wird. Hat Zeitraum, Packliste, Termine, Dateien, Notizen und optional einen Kunden.</li>
+          <li><b>Termin</b>: Ein Zeitpunkt im Kalender (Aufbau, Show, Abbau, Besprechung) mit Uhrzeit und Personen. Gehört meist zu einem Projekt.</li>
+          <li><b>Vormerkung</b>: „Dieses Gerät soll in dem Zeitraum frei bleiben“ – ohne Projekt. Gut für Unsicheres. Wird’s ernst: <b>In Projekt umwandeln</b> (oder in Termin).</li>
+        </ul>
+        <div class="help-tip">Faustregel: Steht die Veranstaltung fest → Projekt. Ist es nur eine Option → Vormerkung.</div>`, 'termin vormerkung projekt unterschied reservieren kalender'],
+      ['projects', 'project', 'Projekte: Aufbau der Seite', `
+        <p>Die Projektseite ist ein Dashboard ohne Untermenüs: oben Zeitraum und Countdown, darunter ein <b>blauer Streifen mit dem nächsten Schritt</b> (z. B. „Alles packen“, „Zurückbuchen“, „Projekt abschließen“). Alles andere steht in Karten:</p>
+        <ul>
+          <li><b>Equipment</b> (links): Artikel und ${esc(cl.p)}, dazu Material und Kabel, sobald es welche gibt. Filter <i>Alle / Zu packen / Unterwegs / Erledigt</i>; Zeilen ankreuzen, dann erscheint unten eine Leiste mit <b>Packen</b>, <b>Zurückbuchen</b> und <b>Entfernen</b> – auch für Teilrückgaben. <b>⋯</b> bietet Material, Kabel und Nachtrag.</li>
+          <li><b>Zeitplan</b>: Aufbau- und Abbautage (auch mehrere) sowie weitere Termine nebeneinander, dazu iCal.</li>
+          <li><b>Module</b>: Nur der Zeitplan ist immer da. Über <b>Module</b> oben öffnest du die Galerie: Equipment, Dateien, Notizen &amp; Links, Pläne, Belege, Personen, Schichten &amp; Zutritt und weitere lassen sich dort hinzufügen oder abwählen. Hat ein Modul schon Inhalte, fragst du beim Abwählen: nur ausblenden (Daten bleiben) oder alles löschen. Belege bleiben immer erhalten. Beim Anlegen wählst du eine Vorlage (Klein, Standard, Event).</li>
+          <li><b>Dateien</b>: zeigt den Ordner <i>Projekte › Projektname</i> der <b>Dateiablage</b> (dieselben Dateien, mit Ordnern und Freigabelinks). Ältere Projektdateien übernimmst du mit einem Klick.</li>
+          <li><b>Notizen &amp; Links</b> und <b>Pläne</b>: leere Karten bleiben klein und stören nicht.</li>
+          <li><b>Personen, Schichten &amp; Zutritt</b> ist ein normales Modul in der Galerie.</li>
+          <li><b>Mehr</b>: PDF, Packliste, Beleg aus Nachträgen, <b>Projekt abschließen …</b> (zeigt, was noch unterwegs ist, und bucht es mit „Alles ist wieder da“ zurück), Papierkorb.</li>
+        </ul>`, 'projekt seite dashboard packliste export pdf material datei hinzufügen aufbau abbau teilrückgabe'],
+      ['termine', 'clock', 'Termine mit Projekten verknüpfen', `
+        <p>Im Kalender stehen die Termine eines Projekts direkt unter dem Projekt. <b>+ Termin</b> an der Projektkarte legt einen Termin für genau dieses Projekt an; im Termin-Formular kannst du sogar ein neues Projekt gleich mitanlegen.</p>
+        <p>Liegt ein Termin vor Projektbeginn oder nach Projektende, wird der Zeitraum des Projekts beim Speichern automatisch verlängert. Löschst du ein Projekt, bleiben seine Termine erhalten, nur ohne Projekt.</p>
+        <p>Mit <b>iCal</b> übernimmst du einzelne Termine, Vormerkungen oder ein ganzes Projekt in deinen Kalender (iPhone, Outlook, Google). <b>Alle als iCal</b> im Kalender (oder im Projekt unter Zeitplan) lädt alle Termine auf einmal als eine Datei.</p>`, 'termin kalender ical zeitraum verknüpfen'],
+      ['nachtrag', 'plus', 'Nachträge: Es wurde mehr mitgenommen als geplant', `
+        <p>Wird beim Packen etwas gescannt, das nicht auf der Liste steht, fragt TechWaWi nach einem <b>Nachtrag</b>. Nachträglich geht es auch über <b>Mehr → Nachtrag: zusätzlich mitgenommen …</b>, optional mit Bemerkung.</p>
+        <p>Nachträge sind in der Equipment-Liste und auf der Packliste markiert und werden in Belegen aus dem Projekt mit abgerechnet. Gibt es welche, bietet <b>Mehr → Beleg nur aus Nachträgen</b> eine eigene Rechnung nur dafür an.</p>`, 'nachtrag zusätzlich mehr mitgenommen nicht auf liste'],
+      ['history', 'history', 'Verlauf und Papierkorb', `
+        <p>Im <b>Verlauf</b> steht, wer wann was ausgeliehen, zurückgegeben oder geändert hat – praktisch, wenn mal etwas fehlt. Bei jedem Artikel und ${esc(cl.s)} gibt es zusätzlich einen eigenen Verlauf.</p>
+        <p>Gelöschte Artikel, ${esc(cl.p)}, Projekte, Dateien (und Belegentwürfe/Kunden) landen im <b>Papierkorb</b> und lassen sich dort 30 Tage lang wiederherstellen. Endgültig löschen dürfen nur Admins.</p>`, 'verlauf protokoll papierkorb gelöscht wiederherstellen wer hatte'],
+      ['modules', 'euro', 'Controlling, Advancing und Dokument-Studio', `
+        <p>Diese Module werden wie die anderen im Projekt dazugebucht.</p>
+        <p><b>Controlling</b> (Geld): Pro Projekt stehen Erlöse gegen Kosten mit Deckungsbeitrag in € und %. Erlöse kommen aus abgeschlossenen Rechnungen (netto, ohne stornierte), solange keine Rechnung da ist aus Auftragsbestätigung oder Angebot. Kosten sind Arbeitszeit × Stundensatz, gekaufte Crew-Verpflegung und selbst erfasste Fremdkosten (Fremdmiete, Subunternehmer, Transport), auch als „geplant“. Personen ohne Stundensatz werden markiert. Sichtbar nur mit Recht für Belege oder Finanzen.</p>
+        <p><b>Advancing</b> (Planung): Für jeden Künstler, Redner oder Dienstleister legst du einen <i>Act</i> an und schickst einen persönlichen Link. Ohne Anmeldung trägt er Ansprechpartner, Anreise, Auftritt, Technik (Rider, Input-Liste, Monitoring, Backline, Licht, Strom, Pyro) und Verpflegung selbst ein. Status: offen, eingegangen, geprüft; geprüfte Angaben kann der Act nicht mehr ändern. Ein neuer Link macht den alten ungültig. Die Projektkarte zeigt, wer noch offen ist.</p>
+        <p><b>Dokument-Studio</b> (Berichte): Oben steht immer Dokumentart, Status (Entwurf / in Abstimmung / freigegeben) und Version. Links eine Gliederung mit Zähler offener Angaben je Kapitel. Infokästen gibt es als Ausfüllhilfe und Intern (nur im Editor) sowie Info, Wichtig und Pflicht (kommen in den Bericht). „Als Vorlage“ speichert ein Dokument als eigenes Berichtsformat. Das PDF hat Deckblatt, Dokumentinformation, Verteiler und Unterschriftszeilen.</p>
+        <p><b>Ausfüllen direkt im Dokument</b> (seit 3.410.42): In der Mitte steht das Dokument so, wie es im PDF aussieht. Klick in einen Text, eine Tabellenzelle oder den Titel und schreib los, gespeichert wird automatisch. Offene Angaben in [Klammern] sind gelb markiert: Ein Klick markiert die ganze Klammer, Tippen ersetzt sie, <b>Tab</b> springt zur nächsten (Umschalt+Tab zurück). Rechts im Seitenfeld stehen dazu die Ausfüllhilfe des Kapitels, Vorschläge aus Projekt und Firmenprofil, „Entfällt“ und nach dem Ausfüllen „Überall gleich eintragen“, wenn dieselbe Angabe öfter vorkommt.</p>
+        <p><b>Infos einfügen:</b> Links unter „Nächste ausfüllen“. Kopiere hinein, was du hast (Mail vom Veranstalter, Notizen, Ablauf, Kontaktliste). TechWaWi schlägt für jede offene Angabe, die sich daraus ergibt, einen Wert vor. Du siehst alle Vorschläge mit ihrer Stelle im Dokument, kannst sie ändern oder abwählen und übernimmst sie dann mit einem Klick (Rückgängig möglich). Dafür wird der Claude-API-Schlüssel aus den Einstellungen gebraucht, der Text geht zur Auswertung an Anthropic. Erfunden wird nichts: Was nicht im Text steht, bleibt offen. Zuletzt eingetragene Werte erscheinen außerdem rechts als Vorschlag, wenn dieselbe Angabe wieder vorkommt.</p>
+        <p><b>Seiten:</b> Kurz nach dem Speichern zeigt eine gestrichelte Linie mit „Seite …“, wo im PDF eine neue Seite beginnt, und „geht auf Seite … weiter“, wo ein Block umbricht. Die Gliederung nennt zu jedem Kapitel die Seite, oben steht die Seitenzahl des PDFs.</p>
+        <p><b>Ohne Formatieren:</b> Listen aus Word oder einer Mail einfügen ergibt eine Liste, Zeilen aus Excel ergeben eine Tabelle, in einer Tabellenzelle werden sie auf die Zellen verteilt. „- “ am Anfang eines leeren Absatzes macht eine Liste, „1. “ eine nummerierte, „[] “ eine Checkliste. In Listen legt Enter einen neuen Punkt an, zweimal Enter beendet die Liste. In Tabellen springt Enter in die nächste Zeile und legt am Ende eine neue an.</p>
+        <p><b>Bausteine und Blöcke:</b> Links neben jedem Absatz erscheint beim Darüberfahren <b>+</b> (darunter einfügen) und <b>⋮⋮</b> (auswählen, zum Verschieben ziehen; Alt+↑/↓ verschiebt auch). Der gewählte Block lässt sich rechts umwandeln (Text, Liste, Checkliste, Kasten), duplizieren, als eigener Baustein speichern oder löschen. Gelöschtes lässt sich über „Rückgängig“ unten oder Strg/Cmd+Z zurückholen.</p>
+        <p><b>Platz:</b> Über dem Dokument blendest du die Gliederung und das Seitenfeld ein und aus, „Vollbreite“ blendet die Seitenleiste der App aus, A−/A+ ändert die Schriftgröße. Das Dokument wächst mit der Breite mit. Die Ränder zwischen den Spalten lassen sich ziehen (Doppelklick setzt zurück).</p>
+        <p><b>Seitenansicht und zweiter Bildschirm:</b> „Seitenansicht“ zeigt das exakte PDF mit Seitenumbrüchen, ein Klick auf eine Stelle springt im Editor dorthin. „2. Bildschirm“ öffnet die Seitenansicht in einem eigenen Fenster, das du auf einen zweiten Bildschirm ziehen kannst (Chrome und Edge können es nach einer Erlaubnis direkt dort öffnen). Es aktualisiert sich nach jedem Speichern, zeigt bis zu drei Seiten nebeneinander und markiert die Stelle, an der du gerade schreibst.</p>`, 'controlling deckungsbeitrag kosten erlös advancing künstler rider dokument studio bericht vorlage vorschau seitenansicht ausfüllen angabe klammer tab bildschirm vollbreite einfügen tabelle liste pdf spalte breite springen'],
+      ['people-dir', 'users', 'Personenverzeichnis und Schichtplan', `
+        <p>Personen werden <b>projektübergreifend</b> gespeichert. Beim Anlegen erscheinen beim Tippen schon bekannte Personen zum Übernehmen (Funktion, Firma, Kontakt, Foto). Gibt es Name oder E-Mail schon, fragt TechWaWi: <b>Vorhandene verwenden</b>, <b>Als neue Person</b> oder Abbrechen. Änderungen an Angaben und Foto gelten für die Person in allen Projekten. Beim CSV-Import werden Duplikate zusammengeführt.</p>
+        <p>Der <b>Schichtplan</b> ist ein gemeinsamer Plan je Tag mit Bereichen (Bar, Küche, Abwasch …) als Zeilen und Zeiten; abwesende Personen werden markiert (siehe Kalender → Abwesenheiten).</p>`, 'personen verzeichnis schicht schichtplan duplikat import'],
+      ['plan-cables', 'edit', 'Planer: Kabel, Kamera-Simulation und Export', `
+        <p><b>Kabel verlegen:</b> Zwischen zwei Geräten berechnet der Planer Varianten: kürzester Weg, Weg über Kabelbrücken/Defender/Gummimatten, Weg über Kabelkanal/Trasse und eine Empfehlung. Ein Panel zeigt Länge, Knicke und Anteil auf Kabelwegen, ein Klick legt den Weg fest. Vorhandene Kabelwege werden bevorzugt, Wände sind Hindernisse (Kabel gehen nur durch Türen und Tore). Die <i>Kabeltrasse (unsichtbar)</i> unter Strom &amp; Netz gibt dem Router einen bevorzugten Korridor. In 3D liegen Kabel unter Matten, in Defendern und Kanälen.</p>
+        <p><b>Kamera-Simulation:</b> Bei jeder Kamera stellst du Sensorformat (Vollformat, APS-C, MFT, Super 35, iPhone), Brennweite in mm, Bildformat und Schwenk ein. In 2D erscheint der Bildwinkel als Sichtkegel. In 3D zeigt ein Fenster das Bild aus ihrer Sicht, mit Schwenk-Wiedergabe.</p>
+        <p><b>Ansichten:</b> Objekte lassen sich in den Vorder-/Hintergrund stellen (Rechtsklick). Der Boden ist die untere Grenze: nichts sinkt darunter. Podeste auf angehobenen Räumen stehen auf dem Raum und haben schwarzen Molton an der Außenkante.</p>
+        <p><b>Export:</b> Bild, Bildmappe, Panorama, GLB/OBJ, <b>Isometrie</b> (Parallelperspektive, ganzer Plan, auch direkt im 2D-Export-Dialog) und <b>DXF</b> (Wände, Türen, Flächen, Objekte als Layer, in mm, aktuelle Etage). Bei Beschallung lassen sich Lautsprecher im Plan anklicken und im Eigenschaften-Feld (Modell, Anzahl, Drehung, Neigung, Höhe) ändern.</p>`, 'kabel routing kamera simulation brennweite sensor isometrie dxf export podest molton wand tür beschallung lautsprecher'],
+    ]],
+
+    ...(canBilling ? [['Geschäft (Belege & Kunden)', [
+      ['billing-flow', 'receipt', 'Von der Anfrage zur Rechnung', `
+        <ol>
+          <li><b>Kunde</b> anlegen oder wählen (Kundennummer wird automatisch vergeben, lässt sich aber von Hand ändern).</li>
+          <li><b>Belege → Neu</b> oder <b>Neu aus Projekt</b>: Positionen aus Artikeln, ${esc(cl.p)}, Material oder freien Zeilen. TechWaWi prüft, ob das Equipment im Zeitraum frei ist.</li>
+          <li><b>Angebot → Auftragsbestätigung → Rechnung</b> mit jeweils einem Klick.</li>
+          <li>Vor dem <b>Festschreiben</b> prüft TechWaWi die Pflichtangaben. Danach ist der Beleg unveränderlich; die Nummern sind lückenlos.</li>
+          <li>Zahlungen (auch Teilzahlungen) auf der Rechnung erfassen. Überfällige Rechnungen erscheinen auf der Übersicht, eine Zahlungserinnerung gibt es als PDF.</li>
+          <li>Dokument-Studio: Im Projekt über <strong>Module</strong> hinzufügen. Aus einer Vorlage (z. B. Technical Rider) entsteht ein Dokument aus Blöcken und Bausteinen im Branding deiner Firma, das du als PDF öffnest. Eigene Bausteine speicherst du aus jedem Block. Beim Anlegen fragt ein Assistent nach Ort, Besucherzahl und Besonderheiten und wählt passende Bausteine vor. Es gibt Vorlagen für Rider, Ablaufplan, Gefährdungsbeurteilung, Sicherheitskonzept, Brandschutzordnung und Genehmigungsunterlagen und Hygienekonzept Lebensmittel, Sicherheitskonzept mit Zufahrtsschutz, Zufahrtsschutzkonzept, Risikoanalyse, Riggingkonzept und Sicherheitscheck für einfache Veranstaltungen Drohnenflug-Antrag, Umzugsstreckenplanung und Sicherheitskonzept nach Vorlage, dazu ein Inhaltsverzeichnis und Projektdaten (Termine, Equipment).</li>
+          <li>Karten: Modul „Karten“ im Projekt. Umzugsstrecken, Umleitungen, Sperrflächen und Markierungen auf OpenStreetMap zeichnen, Längen und Flächen werden berechnet, Symbolbibliothek (Verkehrszeichen, Absperrmaterial, Fahrzeuge) mit Legende und Materialliste, Export als PDF, JPEG oder PNG mit Titel, Logo, Nordpfeil und Maßstab, im Dokument per Bildblock „Karte aus Projekt“ immer aktuell verknüpfbar.</li>
+          <li>Zeiterfassung: Im Projekt über <strong>Module</strong> hinzufügen. Uhr starten und stoppen oder Zeiten nachtragen. Die Seite <strong>Zeiten</strong> zeigt deine Woche und die Auswertung pro Person und Projekt (mit CSV-Export). Kosten über Stundensätze sehen nur Admins.</li>
+          <li>Bankabgleich: Unter <strong>Belege → Bankabgleich</strong> kannst du dein Geschäftskonto per FinTS anbinden. Zahlungseingänge mit passender Rechnungsnummer und Betrag werden automatisch als bezahlt verbucht, unsichere Treffer schlägt TechWaWi nur vor. Es wird nur gelesen, nie überwiesen.</li>
+        </ol>`, 'beleg rechnung angebot lieferschein festschreiben zahlung mahnung erinnerung'],
+      ['price', 'euro', 'Preise und Preisrechner', `
+        <p>In der <b>Preisliste</b> trägst du Tages-, Wochenend- und Wochenpreise je Produkt ein. Der Button <b>Berechnen</b> leitet den Tagespreis aus dem Wiederbeschaffungswert ab (günstige Geräte höherer Prozentsatz, teure niedrigerer). Erst mit <b>Änderungen speichern</b> wird es übernommen.</p>
+        <p>„Vermietbar“ gilt je Exemplar; ein Produkt erscheint in Belegen, solange mindestens ein Exemplar vermietbar ist. Defekte Geräte und Fremdbestand werden nie angeboten.</p>`, 'preis preisliste tagespreis vermietbar rechner'],
+    ]]] : []),
+
+    ['Dein Konto', [
+      ['password', 'key', 'Passwort ändern', `
+        <ol>
+          <li>Am Computer: unten links neben deinem Namen auf den <b>Schlüssel</b> klicken. Auf dem Handy: <b>Mehr</b> → Schlüssel neben deinem Namen.</li>
+          <li>Bisheriges Passwort und zweimal das neue eingeben, speichern.</li>
+        </ol>
+        <p>Nimm ein Passwort mit mindestens 8 Zeichen, das du nirgendwo sonst verwendest. Vergessen? Ein Admin kann es dir neu setzen. Meldest du dich ohnehin mit Pocket ID an, brauchst du das Passwort selten.</p>`, 'passwort ändern vergessen reset'],
+      ['logout', 'logout', 'Abmelden und automatische Abmeldung', `
+        <p>Unten links (auf dem Handy unter <b>Mehr</b>) neben deinem Namen auf das <b>Abmelden</b>-Symbol tippen. Auf fremden oder geteilten Geräten bitte immer abmelden.</p>
+        <p>Nach längerer Zeit ohne Aktivität meldet TechWaWi dich zur Sicherheit automatisch ab. Danach einfach wieder anmelden – du landest wieder auf derselben Seite.</p>`, 'abmelden logout automatisch inaktivität'],
+      ['theme', 'moon', 'Hell, dunkel oder wie das System', `
+        <p>Unter deinem Namen sitzt der Schalter für die Darstellung: <b>wie das System</b>, <b>hell</b> oder <b>dunkel</b>. Die Wahl gilt für dieses Gerät.</p>`, 'dark mode dunkel hell darstellung design'],
+    ]],
+
+    ['Häufige Fragen & Probleme', [
+      ['faq-find', 'search', 'Ich finde einen Artikel nicht', `
+        <ul>
+          <li>Filter prüfen: Steht oben noch ein Status-, Kategorie- oder Lagerort-Filter? <b>Alle</b> wählen.</li>
+          <li>Ist <b>FV / Privat ausblenden</b> angehakt? Dann sind fest verbaute Geräte weg.</li>
+          <li>Bei gleichen Geräten steht nur das <b>Produkt</b> in der Liste („4×“) – die Exemplare siehst du nach Klick auf die Produktseite.</li>
+          <li>Der Artikel steckt in einem ${esc(cl.s)}? Die Suche findet ihn trotzdem, in der Liste steht „Im ${esc(cl.s)}“.</li>
+          <li>Gelöscht? Schau im <b>Papierkorb</b> (30 Tage).</li>
+          <li>Die Suche durchsucht Name, Hersteller, Modell, Seriennummer und Zubehör – probiere ein anderes Stichwort.</li>
+        </ul>`, 'nicht gefunden suche fehlt verschwunden weg'],
+      ['faq-cam', 'camera', 'Die Kamera im Scanner startet nicht', `
+        <ul>
+          <li>Die Kamera-Erlaubnis wurde abgelehnt: In den Einstellungen des Browsers/Handys für diese Seite auf „Erlauben“ stellen und die Seite neu laden.</li>
+          <li>Eine andere App oder ein anderer Tab nutzt die Kamera gerade – schließen.</li>
+          <li>Die Kamera funktioniert nur über eine gesicherte Verbindung (https). Öffnest du TechWaWi über eine reine IP-Adresse ohne https, blockiert der Browser sie.</li>
+          <li>Notlösung: unten Namen oder Seriennummer eintippen und <b>Suchen</b>, oder direkt auf der Artikelseite ausleihen.</li>
+        </ul>`, 'kamera scanner startet nicht schwarz erlaubnis'],
+      ['faq-qr', 'scan', 'Ein QR-Code lässt sich nicht scannen', `
+        <ul>
+          <li>Etikett sauber? Abstand ändern (10–20&nbsp;cm), Licht verbessern, Spiegelungen vermeiden.</li>
+          <li>Notfalls den Artikel über die Suche (Name, Nummer, Seriennummer) im Scanner öffnen – dort geht Ausbuchen/Zurückgeben genauso.</li>
+          <li>Etikett beschädigt? Auf der Artikelseite <b>Etikett drucken</b> – der Code bleibt derselbe.</li>
+        </ul>`, 'qr code unleserlich kaputt etikett lesen'],
+      ['faq-case', 'case', 'Ich wollte nur ein Gerät ausbuchen – es kommt die Frage nach dem Case', `
+        <p>Das Gerät liegt in einem ${esc(cl.s)}. TechWaWi fragt, ob du <b>nur den Artikel</b> oder das <b>ganze ${esc(cl.s)}</b> mitnimmst. Nur den Artikel zu buchen ist in Ordnung; das ${esc(cl.s)} bleibt dann mit dem Rest im Lager.</p>`, 'case frage nur artikel ganzes'],
+      ['faq-notrent', 'euro', 'Warum erscheint ein Gerät nicht in Angebot oder Rechnung?', `
+        <p>Ein Exemplar wird nur angeboten, wenn es <b>vermietbar</b> ist, nicht <b>defekt</b>, kein <b>Fremdbestand</b> und nicht <b>fest verbaut/privat</b> ist. Außerdem muss es im Zeitraum frei sein. Prüfe auf der Produktseite pro Exemplar den Haken „Vermietbar“ und den Zustand.</p>`, 'beleg auswahl fehlt vermietbar angebot rechnung nicht sichtbar'],
+      ['faq-doublebook', 'alert', 'Warnung: Gerät steht schon in einem anderen Projekt', `
+        <p>Das Gerät ist zeitgleich einem anderen aktiven Projekt zugeordnet. Du kannst trotzdem buchen – sprich dich mit dem anderen Projekt ab. Siehst du die Warnung öfter, lohnt ein Blick in den Kalender, welche Projekte sich überschneiden.</p>`, 'konflikt doppelt gebucht überschneidung warnung anderes projekt'],
+      ['faq-nopacklist', 'list', 'Beim Packen steht etwas nicht auf der Packliste', `
+        <p>TechWaWi fragt, ob es als <b>Nachtrag</b> ergänzt werden soll. Bestätige das, wenn es wirklich mitgeht – dann steht es in der Liste (markiert als Nachtrag) und wird mit abgerechnet. Hast du den falschen Artikel gescannt, brich ab.</p>`, 'nachtrag packliste nicht drauf zusätzlich scan projekt'],
+      ['faq-close', 'project', 'Das Projekt lässt sich nicht sauber abschließen / es fehlt etwas', `
+        <p><b>Projekt abschließen …</b> listet alles, was noch unterwegs ist („Noch nicht zurück“). Ist alles da, tippe auf <b>Alles ist wieder da</b>, dann wird es eingebucht. Fehlt ein Teil wirklich, stell es auf „Fehlt“: Es bleibt beim letzten Benutzer ausgebucht, das Projekt lässt sich trotzdem abschließen.</p>
+        <p>Auf der Übersicht erscheint „Rückgabe offen“, solange bei einem beendeten Projekt noch Equipment fehlt.</p>`, 'abschließen fehlt rückgabe offen projekt beenden verloren'],
+      ['faq-damage', 'wrench', 'Ein Gerät kam kaputt zurück', `
+        <ol>
+          <li>Ganz normal <b>zurückgeben</b>, damit der Bestand stimmt.</li>
+          <li>Zustand auf <b>Defekt</b> setzen und eine Bemerkung schreiben (was, wie, wer hatte es – siehe Verlauf).</li>
+          <li>Das Gerät ist jetzt nicht mehr vermietbar und steht unter „Braucht Aufmerksamkeit“.</li>
+          <li>Nach der Reparatur Zustand zurücksetzen.</li>
+        </ol>`, 'defekt kaputt schaden zurück beschädigt'],
+      ['faq-wrongperson', 'user', 'Ich habe auf die falsche Person oder das falsche Projekt gebucht', `
+        <p>Gerät einfach <b>zurückgeben</b> und neu ausbuchen – diesmal auf die richtige Person und das richtige Projekt. Im Verlauf bleibt nachvollziehbar, was passiert ist. Bei Projekten kannst du außerdem im Projekt das Gerät entfernen und neu hinzufügen.</p>`, 'falsch gebucht person projekt korrigieren fehler ausbuchen'],
+      ['faq-who', 'search', 'Wer hat gerade das Gerät X?', `
+        <p>Artikelseite oder Liste: Bei ausgeliehenen Geräten steht „Projekt · Person“. Auf der Übersicht zeigt <i>Wer hat was?</i> alle Ausleihen pro Person. Der <b>Verlauf</b> zeigt, wer es zuletzt hatte.</p>`, 'wer hat ausgeliehen wo ist'],
+      ['faq-deleted', 'trash', 'Ich habe etwas versehentlich gelöscht', `
+        <p>Kein Problem: <b>Papierkorb</b> öffnen und wiederherstellen – 30 Tage lang, auch Projekte, ${esc(cl.p)}, Belegentwürfe und Kunden. Festgeschriebene Belege lassen sich nicht löschen (Aufbewahrungspflicht).</p>`, 'gelöscht versehentlich wiederherstellen papierkorb zurück'],
+      ['faq-share', 'external', 'Der Freigabe-Link funktioniert nicht', `
+        <p>Meist ist der Link <b>abgelaufen oder beendet</b> (die Seite sagt „nicht mehr gültig“): im Freigeben-Fenster der Datei einen neuen Zeitraum wählen, der Link bleibt gleich. Kommt gar keine Seite, ist der Server von außen nicht erreichbar – der Link gilt nur im selben Netz, sofern keine Freigabe nach außen besteht.</p>`, 'link freigabe teilen abgelaufen'],
+      ['faq-menu', 'menu', 'Ein Menüpunkt oder eine Kachel fehlt', `
+        <p>Menüpunkte hängen an deinen <b>Rechten</b>: Wer „keine“ Rechte für einen Bereich hat, sieht ihn nicht; mit „lesen“ gibt es keine Bearbeiten-Knöpfe. Ein Admin passt deine Rolle an. Kacheln auf der Übersicht kannst du selbst über das Regler-Symbol wählen; Beleg-Kacheln gibt es nur mit Beleg-Recht.</p>`, 'fehlt menü rechte kachel nicht sichtbar keine berechtigung 403 zugriff'],
+      ['faq-login', 'lock', 'Anmeldung klappt nicht', `
+        <ul>
+          <li><b>Passwort:</b> Groß-/Kleinschreibung prüfen. Nach 10 Fehlversuchen ist die Anmeldung 15 Minuten gesperrt – kurz warten oder einen Admin bitten.</li>
+          <li><b>Pocket ID:</b> Meldung „Konto nicht gefunden“ heißt meist, dass deine <b>E-Mail</b> in TechWaWi nicht hinterlegt ist oder anders lautet als in Pocket ID. Ein Admin trägt sie beim Nutzer ein. Gibt es den Button nicht, ist Pocket ID nicht eingerichtet.</li>
+          <li>Passwort vergessen: Ein Admin setzt es neu.</li>
+        </ul>`, 'login anmelden klappt nicht gesperrt pocket id email fehler'],
+      ['faq-logout', 'logout', 'Ich werde ständig abgemeldet', `
+        <p>TechWaWi meldet nach längerer Inaktivität ab (Standard 30 Minuten, ein Admin kann das ändern). Eine Minute vorher erscheint „Noch da?“ – dort <b>Angemeldet bleiben</b> wählen. Tippen, Klicken und Scannen zählen als Aktivität.</p>`, 'abgemeldet automatisch ausgeloggt timeout'],
+      ['faq-invoice', 'receipt', 'Eine Rechnung lässt sich nicht mehr ändern', `
+        <p>Festgeschriebene Belege sind aus rechtlichen Gründen unveränderlich. Fehler korrigierst du mit einer <b>Stornorechnung</b> und stellst eine neue aus. Entwürfe dagegen lassen sich jederzeit bearbeiten und löschen.</p>`, 'rechnung ändern festgeschrieben storno korrigieren'],
+      ['faq-multi', 'tag', 'Ich ändere einen Namen – warum ändern sich alle Exemplare?', `
+        <p>Name, Hersteller, Modell, Kategorie, technische Daten, Bilder, Dokumente und Preise gehören zum <b>Produkt</b> und gelten für alle Exemplare. Nur Nummer, Seriennummer, Zustand, Lagerort, Case, Zubehör, Notiz und „Vermietbar“ sind pro Exemplar.</p>`, 'name ändern alle exemplare produkt gleich'],
+      ['faq-phone', 'phone', 'Am Handy ist etwas zu klein oder springt', `
+        <p>Lade die Seite neu und füge TechWaWi zum Home-Bildschirm hinzu (siehe „TechWaWi als App“). Bei Artikeln und ${esc(cl.p)} regelt der Größenregler die Darstellung; in der Listenansicht ist alles am handlichsten. Tritt ein Problem trotzdem immer wieder auf, melde es einem Admin mit Seite und Gerät.</p>`, 'handy mobil iphone klein springt layout'],
+    ]],
+
+    ...(isAdmin ? [['Für Admins', [
+      ['admin-users', 'users', 'Nutzer anlegen, Rechte und Einführung zurücksetzen', `
+        <p><b>Einstellungen → Nutzer &amp; Rechte</b>: <b>+ Nutzer</b> mit Name, Farbe, E-Mail (für Pocket ID), Rolle(n) und Startpasswort anlegen. Rechte pro Bereich (keine / lesen / bearbeiten) legst du unter <b>Rollen &amp; Rechte</b> fest; bei mehreren Rollen gilt je Bereich die höchste Stufe. Der letzte Admin lässt sich nicht entfernen.</p>
+        <p><b>Einführung:</b> Neue Nutzer müssen den Rundgang beim ersten Öffnen einmal komplett durchklicken. In der Nutzerkarte siehst du den Stand und kannst ihn mit dem <b>Kreis-Pfeil-Knopf</b> für genau diesen Nutzer zurücksetzen – der Rundgang startet dann beim nächsten Öffnen erneut (z. B. zum Testen eines Kontos).</p>`, 'nutzer anlegen rechte rolle einführung zurücksetzen reset onboarding'],
+      ['admin-oidc', 'key', 'Pocket ID einrichten', `
+        <ol>
+          <li>In Pocket ID einen OIDC-Client anlegen; als Callback-URL die in TechWaWi angezeigte Adresse eintragen (<b>Einstellungen → Sicherheit &amp; Login → Anmeldung mit Pocket ID</b>).</li>
+          <li>Adresse von Pocket ID, Client-ID (und ggf. Secret) eintragen, Button-Text wählen, speichern und <b>Verbindung testen</b>.</li>
+          <li>Bei jedem Nutzer die <b>E-Mail</b> hinterlegen – darüber wird zugeordnet. Unbekannte E-Mails werden abgelehnt, Konten entstehen nicht automatisch.</li>
+        </ol>
+        <p>Die Passwort-Anmeldung bleibt parallel erhalten. Zeigt die Callback-URL „http“ statt „https“, trage die öffentliche Adresse von TechWaWi darunter ein.</p>`, 'pocket id oidc einrichten sso passkey callback'],
+      ['admin-cat', 'sliders', 'Kategorien und Lagerorte', `
+        <p><b>Stammdaten</b>: Kategorien haben zwei Ebenen (Hauptkategorie › Unterkategorie, z. B. Mikrofone › Funk), ein Symbol und eine Farbe; Unterkategorien erben die Farbe. Gelöscht werden kann nur, was leer ist.</p>
+        <p><b>Kabelarten, Anschlüsse und Material-Arten</b> stehen im gleichen Bereich (siehe „Kabelarten … pflegen“).</p>
+        <p>Jedem <b>Lagerort</b> lässt sich eine Person zuweisen. Das QR-Symbol am Lagerort druckt das Etikett für die Lager-Station.</p>`, 'kategorie lagerort stammdaten unterkategorie symbol'],
+      ['admin-specs', 'sparkles', 'Produktdaten-Suche einrichten', `
+        <p><b>Produktdaten</b>: Zuerst wird die kostenlose Produktdatenbank befragt, optional zusätzlich die Websuche mit einem Claude-API-Schlüssel (liegt nur auf dem Server). <b>Verbindung prüfen</b> testet Schlüssel, Modell und Datenbank. Den Rechercheauftrag kannst du anpassen; das Antwortformat bleibt fest.</p>
+        <p>Bilder werden automatisch verkleinert; „Vorhandene Bilder verkleinern“ erledigt den Bestand nachträglich.</p>`, 'produktdaten ki claude api schlüssel suche bilder'],
+      ['admin-backup', 'database', 'Sicherung und Wiederherstellung', `
+        <p>Täglich um 2 Uhr läuft eine automatische Sicherung; zusätzlich ein Netzwerkpfad (z. B. NAS) und die Aufbewahrung (Tage/Anzahl) sind unter <b>Sicherung</b> einstellbar. Manuell sichern und wiederherstellen geht ebenfalls dort.</p>
+        <div class="help-tip">Prüft vierteljährlich einmal, ob sich eine Sicherung wirklich wiederherstellen lässt. Hochgeladene Dateien (Projektdateien, Belege, Finanz-Belege) liegen in eigenen Ordnern auf dem Server – sichert sie mit.</div>`, 'backup sicherung wiederherstellen nas netzwerk'],
+      ['admin-update', 'upload', 'Update einspielen', `
+        <p><b>Einstellungen → System &amp; Update</b>: die Update-ZIP in das Feld ziehen und bestätigen. Der Server startet neu; danach prüft die Seite selbst, ob er wieder online ist. Was neu ist, steht im Änderungsprotokoll. Vor größeren Updates lohnt eine manuelle Sicherung.</p>`, 'update zip einspielen version neustart'],
+      ['admin-security', 'lock', 'Sicherheit', `
+        <p>Die <b>Sicherheitsübersicht</b> zeigt Standardpasswörter, automatische Abmeldung, HTTPS, Node-Version, letzte Sicherung und angemeldete Geräte – mit „Alle anderen Geräte abmelden“. Die Inaktivitäts-Zeit gilt für alle Nutzer. Endgültiges Löschen aus dem Papierkorb ist Admins vorbehalten.</p>`, 'sicherheit abmelden geräte https passwort standard'],
+      ['admin-files', 'navfiles', 'Dateien verwalten: Speicher, Rechte, Links, Papierkorb', `
+        <p>Was Admins zur Dateiablage wissen sollten:</p>
+        <ul>
+          <li><b>Zugriff:</b> Wer die Seite sieht und ändern darf, steuert das Recht „Dateien“ in den Rollen (Lesen = ansehen und herunterladen, Ändern = hochladen, ordnen, freigeben, löschen).</li>
+          <li><b>Speicherort:</b> Die Dateien liegen im Ordner <i>data/files</i> auf dem Server (Name = interne ID, Vorschaubilder im Unterordner .thumbs). Einzelne Dateien dürfen bis 500 MB groß sein; ein ZIP-Download ist auf 3,8 GB begrenzt.</li>
+          <li><b>Privater Speicher:</b> Im Bereich „Privat“ hat jeder Nutzer zunächst 2 GB. Pro Nutzer änderst du das unter Einstellungen → Nutzer &amp; Rechte → „Dateien: privater Speicher“ (leer = Standard). Der Papierkorb zählt mit. Der gemeinsame Bereich ist nicht begrenzt – freien Platz zeigt die Dateien-Seite oben.</li>
+          <li><b>Privat heißt privat:</b> Auch Admins sehen private Dateien weder in der Oberfläche noch im Papierkorb. Sie liegen aber auf dem Server und sind in der Sicherung enthalten.</li>
+          <li><b>Papierkorb:</b> Gelöschte Dateien bleiben 30 Tage, danach werden sie automatisch endgültig entfernt. Endgültig löschen und „Papierkorb leeren“ dürfen nur Admins (und nur bei Dateien, die sie sehen dürfen).</li>
+          <li><b>Freigabe-Links:</b> Wer einen Link kennt, lädt ohne Anmeldung herunter. Es gibt einen Link je Datei oder Ordner mit Ablauf (7 Tage, 30 Tage oder unbegrenzt); abgelaufene Links räumt der Server stündlich ab, Beenden sperrt sofort. Erstellen, Verlängern und jeder Download stehen im Log. Der Link funktioniert nur, wo der Server erreichbar ist – für den Zugriff von außen braucht es VPN oder einen Reverse-Proxy (die Adresse im Link ist die, mit der der Link erstellt wurde). Ist die Dateiablage gar nicht von außen erreichbar, bleiben Links im eigenen Netz.</li>
+          <li><b>Sicherung:</b> <i>data/files</i> ist in Vollsicherung und Wiederherstellung enthalten (ohne Vorschaubilder). Ist die Ablage größer als 1,5 GB, wird sie nicht ins Archiv gepackt und es steht ein Hinweis im Log – dann den Ordner separat sichern (z. B. aufs NAS).</li>
+          <li><b>Dashboard:</b> Kacheln zu Dateien (gemeinsam, privat, Speicher, neue Dateien, aktive Links) lassen sich auf der Übersicht über „Anpassen“ hinzufügen.</li>
+        </ul>
+        <div class="help-tip">Tipp: Läuft der Speicher voll, zuerst in der Dateien-Seite nach großen Dateien sortieren („Größe“, absteigend) und den Papierkorb leeren.</div>`, 'dateien speicher quota limit rechte freigabe link papierkorb sicherung privat admin'],
+      ['admin-fb', 'bulb', 'Feedback: Roadmap und Ideenwand', `
+        <p><b>Einstellungen → Feedback</b> hat zwei Bereiche:</p>
+        <ul>
+          <li><b>Roadmap</b>: Tickets mit Nummer, Priorität, Zuständigem und Kommentaren. Spalten: Geplant, In Arbeit, Zu prüfen, Rücksprache, Erledigt – per Drag &amp; Drop verschieben.</li>
+          <li><b>Ideenwand</b>: Zukunftsideen, die noch kein Ticket sind. Jeder kann Ideen eintragen, mit dem Pfeil eine Stimme geben und kommentieren. Mit <b>Zum Ticket machen</b> wandert eine Idee in die Spalte „Geplant“ der Roadmap.</li>
+        </ul>`, 'feedback roadmap ticket ideenwand idee wunsch'],
+    ]]] : [])
+  ];
+
+  function renderHelp() {
+    const q = document.getElementById('help-search').value.trim().toLowerCase();
+    const strip = (h) => h.replace(/<[^>]+>/g, ' ').toLowerCase();
+    let shown = 0;
+    const html = ARTICLES.map(([group, list]) => {
+      const items = list.filter(([, , t, b, kw]) => !q || q.split(/\s+/).every(w => (strip(t) + ' ' + strip(b) + ' ' + (kw || '')).toLowerCase().includes(w)));
+      shown += items.length;
+      if (!items.length) return '';
+      return `<div class="help-group">${esc(group)}</div>` + items.map(([id, ic, title, body]) => `
+        <details class="help-item" id="h-${id}" ${q || location.hash === '#h-' + id ? 'open' : ''}>
+          <summary><span class="help-ic">${icon(ic)}</span>${title}<span class="help-chev">${icon('chevron')}</span></summary>
+          <div class="help-body">${body}</div>
+        </details>`).join('');
+    }).join('');
+    document.getElementById('help-list').innerHTML = html;
+    document.getElementById('help-empty').style.display = shown ? 'none' : '';
+  }
+  document.getElementById('help-chips').innerHTML = ['zurückgeben', 'Scanner', 'Kamera', 'Projekt', 'defekt', 'Zubehör', 'Anmeldung', 'Passwort', 'Vormerkung', 'Rechnung'].map(w => `<button type="button" class="chip" data-w="${esc(w)}">${esc(w)}</button>`).join('');
+  document.getElementById('help-chips').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; const i = document.getElementById('help-search'); i.value = i.value === b.dataset.w ? '' : b.dataset.w; renderHelp(); });
+  document.getElementById('help-search').addEventListener('input', renderHelp);
+  renderHelp();
+
+  api.get('/api/me/onboarding').then(s => {
+    if (s.state === 'done' && s.done_at) document.getElementById('tour-status').textContent = `Du hast den Rundgang am ${formatDate(s.done_at)} abgeschlossen. Du kannst ihn jederzeit wiederholen.`;
+  }).catch(() => {});
+</script>
+</body>
+</html>
